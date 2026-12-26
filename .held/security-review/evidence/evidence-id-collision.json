@@ -1,0 +1,48 @@
+[
+  {
+    "tenant": "TENANT_ALPHA",
+    "evidence_id": "EVD-0001",
+    "status": 200,
+    "hash": "b7c261ffda7b88313f55ccb6253548002df6fd460e64eedaf8c0bee7e5c91823",
+    "own_marker": true,
+    "foreign_marker": false,
+    "headers": {
+      "cache-control": "private, no-store",
+      "connection": "keep-alive",
+      "content-disposition": "attachment; filename=\"EVD-A001-01.pdf\"",
+      "content-length": "77",
+      "content-security-policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/FvoVxvU3TIYXnBtv6I/441yPjSI1DswnPsUf5ayBJk=' 'sha256-7QP2bwbhLmNnQZBLWpGhIe45AukdXRDrAxjzDvbC7l8=' 'sha256-LkAG35gOcn8h6yy6jIApCpO2oWld6EhhWYZVzPjkI4I=' 'sha256-ZDc+PvKoMzOGjDxEe1eOqemVX8Stg0kuuVdOs11QYhU=' 'sha256-cUwGnvSpKmhFjmtXcl00QX2tCFx+WTw3RhT6Lr/Ieo4=' 'sha256-q8CTq881wvRcDkLFJyMmIyU0QMZkbFM8rUaVTElHBvY=' 'sha256-tnxPKRMGPCMPX9M33W/FSzuWEnqYsK8lsi8QNrC40WI=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com/gsi/ https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; frame-src 'self' https://accounts.google.com https://flavourly-27292.firebaseapp.com; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+      "content-type": "application/octet-stream",
+      "date": "Fri, 25 Dec 2026 18:15:07 GMT",
+      "etag": "W/\"4d-1UZVmffrpRxf+tBukAzAJVU7ajU\"",
+      "keep-alive": "timeout=5",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN"
+    },
+    "body": "%PDF-1.4\n% FICTIONAL ONLY EVD-A001-01 CLM-A001-SYN TENANT-MARKER-ALPHA\n%%EOF\n"
+  },
+  {
+    "tenant": "TENANT_BETA",
+    "evidence_id": "EVD-0001",
+    "status": 200,
+    "hash": "cc5cef8f08f9076be5ad35b457698784a36b9717313175fd55262ddb55cb4523",
+    "own_marker": true,
+    "foreign_marker": false,
+    "headers": {
+      "cache-control": "private, no-store",
+      "connection": "keep-alive",
+      "content-disposition": "attachment; filename=\"EVD-B001-01.pdf\"",
+      "content-length": "76",
+      "content-security-policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/FvoVxvU3TIYXnBtv6I/441yPjSI1DswnPsUf5ayBJk=' 'sha256-7QP2bwbhLmNnQZBLWpGhIe45AukdXRDrAxjzDvbC7l8=' 'sha256-LkAG35gOcn8h6yy6jIApCpO2oWld6EhhWYZVzPjkI4I=' 'sha256-ZDc+PvKoMzOGjDxEe1eOqemVX8Stg0kuuVdOs11QYhU=' 'sha256-cUwGnvSpKmhFjmtXcl00QX2tCFx+WTw3RhT6Lr/Ieo4=' 'sha256-q8CTq881wvRcDkLFJyMmIyU0QMZkbFM8rUaVTElHBvY=' 'sha256-tnxPKRMGPCMPX9M33W/FSzuWEnqYsK8lsi8QNrC40WI=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com/gsi/ https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; frame-src 'self' https://accounts.google.com https://flavourly-27292.firebaseapp.com; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+      "content-type": "application/octet-stream",
+      "date": "Fri, 25 Dec 2026 18:15:07 GMT",
+      "etag": "W/\"4c-JfbBTidNLdQPFSm53GMLALNDYLc\"",
+      "keep-alive": "timeout=5",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN"
+    },
+    "body": "%PDF-1.4\n% FICTIONAL ONLY EVD-B001-01 CLM-B001-SYN TENANT-MARKER-BETA\n%%EOF\n"
+  }
+]

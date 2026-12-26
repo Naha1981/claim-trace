@@ -1,0 +1,38 @@
+[
+  {
+    "input": "=1+1",
+    "output": "'=1+1"
+  },
+  {
+    "input": "+1+1",
+    "output": "'+1+1"
+  },
+  {
+    "input": "-1+1",
+    "output": "'-1+1"
+  },
+  {
+    "input": "@SUM(1)",
+    "output": "'@SUM(1)"
+  },
+  {
+    "input": "\t=1",
+    "output": "'\t=1"
+  },
+  {
+    "input": "\r=1",
+    "output": "\"'\r=1\""
+  },
+  {
+    "input": " =1",
+    "output": "' =1"
+  },
+  {
+    "input": "＝1",
+    "output": "'＝1"
+  },
+  {
+    "input": -120.5,
+    "output": "-120.5"
+  }
+]

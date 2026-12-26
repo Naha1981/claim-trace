@@ -1,127 +1,50 @@
-# Fixture mapping — Phase 2 QA pack → ClaimTrace
+# Current disposable-local security assessment — fixture mapping
 
-Pack: `qa/phase2/data/claimtrace_synthetic_fixtures.json` (schema as shipped; copied unchanged into the repo).
-Seed: `qa/phase2/seed.mjs`, through the product's own routes only, with no database writes behind the API.
-Environment: local, disposable.
-- Server: `CLAIMTRACE_DATA_MODE=insurer`, `NODE_ENV=production`, `NAHASHIELD_LOGIN=on`, `CLAIMTRACE_MODEL_MODE=rules_only`, scheduler off.
-- Database: fresh PostgreSQL `ct_phase2` (non-superuser `ct_app`, no BYPASSRLS, `sslmode=verify-full`).
-- Data folder: fresh `/tmp/phase2-disk`.
-- Port: 3320.
+Status: current execution complete; results and scope gaps below. Earlier historical reports are preserved in `.held/security-review/prior-reports/` and are NOT evidence for this run.
 
-No production host was contacted.
+Source: `/tmp/arena-coding-uploads/claimtrace_synthetic_fixtures.json` is byte-identical to `qa/phase2/data/claimtrace_synthetic_fixtures.json`. Attached `phase2_test_cases.csv` and `tenant_isolation_test_matrix.csv` define TC-001..030 and SEC-TENANT-01..08. The archive directory name was not supplied, but these constituent files are present.
 
-## 1. Stack and test surfaces found (Step 1)
+## Rig
+Fresh PostgreSQL 17.7 under `/tmp/ct-security-rig/pgdata`, loopback port 35432, fresh `ct_security_disposable` database and `ct_security_app` (non-superuser, NOBYPASSRLS), local verified TLS. Actual app server at 3320, insurer mode, sign-in on, production assets, rules-only models. App process receives only newly generated local credentials, no inherited provider credentials. A harness-only outbound socket guard admits the test database and a local SSRF canary only. No production or external provider is in scope.
 
-| Item | Found |
-|---|---|
-| Server | Node 22 + Express 5 (`server.ts`, `server/*.ts`), bundled to `server/app.built.mjs` |
-| Front end | React + Vite single-page app; route registry `src/routes.ts` (68 routes) |
-| Database | PostgreSQL with forced row-level security on 30 tenant tables (`db/migrations/006_core_tables_rls.sql`), plus SQLite files and JSON in the data folder for some modules |
-| Auth | `POST /api/v1/auth/signup` creates a tenant and its first `insurer_admin`. `POST /api/v1/auth/users` (admin only) adds users. Tokens are HS256 bearer tokens with 1 h access, rotating refresh and server-side session checks (`server/auth.ts`, `server/identity.ts`). |
-| Tenant resolver | Tenant comes from the signed token only: `attachSignedInScope` → `enforceIdentitySession` → `isolation.middleware` (`server.ts:386-390`) |
-| RBAC | `server/rbacMatrix.ts` (`SPEC_ROLES`, `RBAC_MATRIX`, `can`, `accessOf`) |
-| Evidence storage | `POST /api/vault/ingest` stores originals in a hash-chained vault (`server.ts:1050`); download via `GET /api/vault/evidence/:id/original` |
-| API spec | **None.** No OpenAPI, GraphQL or gRPC document in the repo, so Schemathesis is **NOT APPLICABLE**. The route inventory was generated from source instead (`qa/phase2/routes.mjs`: 338 API routes, 159 that take an id). |
-| Test runner | `node --test` via tsx (unit and integration), Playwright (browser). Existing tests were not changed. |
-| Tools installed | Playwright and playwright-core. **Not installed:** k6, Nuclei, Schemathesis, Pa11y, JWT Tool, Pact. axe-core 4.10.3 was fetched to `/tmp` only; the project dependencies were not changed. |
-| Staging URL | None was supplied. The disposable local server above stands in for staging. Production (`claimtrace.nahalabs.co.za`) and the Render demo were **not** tested. |
-
-## 2. Tenants
-
-| Fixture | Product | How |
+## Mapping
+|Fixture|Actual mapping|Gap|
 |---|---|---|
-| `TENANT_ALPHA` "Ubuntu Mutual Assurance (SYNTHETIC)" | tenant `ten_00000001`, created by sign-up | `POST /api/v1/auth/signup` with `tenant_name` = fixture `display_name` |
-| `TENANT_BETA` "Karibu Life & Funeral (SYNTHETIC)" | tenant `ten_00000015`, created by sign-up | same |
-| `tenant_code` (UMA-DEMO / KLF-DEMO) | **UNMAPPED.** The product has no tenant code field. | not stored |
-| `environment: NON_PRODUCTION_ONLY` | data mode `insurer` on a disposable server | environment, not a field |
+|TENANT_ALPHA / TENANT_BETA|Separate signup-created identity tenants; token-derived separate workspace IDs|Fixture tenant codes not schema columns; labels retained only in harness/report|
+|tenant_admin|insurer_admin|Capabilities follow actual product, not arbitrary role string|
+|claims_handler|assessor|Nearest workflow/document-write role; not claims_manager money authority|
+|investigator|investigator|Direct role mapping|
+|finance_auditor|finance|PARTIAL: product finance can confirm savings; fixture asks for view-only finance|
+|read_only|executive|PARTIAL: no exact pure read_only product role; accepted writes will be separately reviewed|
+|20 fixture claims|10/tenant into claims_preview via file ingestion; 20 v1 workflow representations linked by harness IDs|Two stores represent the same logical fixtures, not 40 distinct fixture claims|
+|claim_id/policy_id|Uploaded claim reference/policy; server-issued v1 claim_id retained in mapping|No speculative ID columns|
+|amounts/dates/type|Upload aliases and validated v1 fields|Scenario/outcome expectations are test oracles, not fabricated decisions|
+|party names/fingerprints|Fictional CSV name/contact columns; exact marker also retained in a synthetic note for searchable probes|Non-phone marker may normalise away in matching tokens; report that honestly|
+|80 evidence rows|40/tenant via vault ingest with clearly fictional generated PDF bytes; server creates evidence IDs and hashes|Original fixture has metadata only, no true documents; fixture placeholder content_hash not a valid digest and is not trusted; verified/reviewed states not fabricated|
+|60 audit events|30/tenant appended through a disposable adapter using real store.logAudit, tagged fixture provenance|Generated server IDs/current insertion timestamps; original fixture event ID/time in safe metadata; setup and API activity also append their own separate events|
+|Users|5 requested fixture users per tenant plus a co-admin only for independent approval tests|Passwords randomised in mode-0600 temporary harness state, never fixture JSON/CSV or reports|
+|id_reference|Fictional non-SA-ID reference|No checksum-valid SA IDs created|
 
-## 3. Roles
+Unmapped fields: tenant_code, exact role names where absent, historical account states/MFA fixture placeholders, expected review outcome/rationale as persisted business fields, original evidence reviewer timestamps, fixture placeholder hash, AI-use policy as a database column. These remain test inputs/oracles; no schema columns are added.
 
-The product has no role called tenant_admin, claims_handler, finance_auditor or read_only. Each fixture role was mapped to the nearest real role in `SPEC_ROLES`, using the fixture's `permissions_expected`:
 
-| Fixture role | Fixture permissions_expected | Product role used | Fit |
-|---|---|---|---|
-| tenant_admin | manage_tenant_users, view_permitted_claims, manage_tenant_settings | `insurer_admin` | **Exact** for user and settings management. Note: per the matrix, `insurer_admin` does not hold `view_claim_indicators` or `view_evidence`. |
-| claims_handler | view_permitted_claims, update_claim_workflow, request_documents | `assessor` | **Good**: holds hold_claim, request_documents, raise_indicator and register_claim |
-| investigator | view_permitted_claims, review_evidence, record_investigation_notes | `investigator` | **Exact** |
-| finance_auditor | view_approved_financial_reports, view_audit_history | `finance` | **Partial**: finance has `view_audit_log = limited` and also `confirm_saving` (a write), which the fixture's viewer role does not expect |
-| read_only | view_permitted_claims | `executive` | **Partial / UNMAPPED as a pure read-only role.** The product has no read-only role. `executive` is the closest (summary access, no claim write capabilities in the matrix). Every write the executive could still make is a finding (see auth_rbac_results.md). |
+## Executed adapter counts and exceptions
 
-Extra product roles were also created in each tenant: claims_manager, senior_investigator, head_of_recoveries, compliance and legal. This gives every capability a holder, so the cross-tenant sweep tests the tenant guard and not only the role guard. 10 users per tenant, 20 in total.
+`seed-api.json` records 148 successful API setup checks. `seed-counts.json` confirms **10 claims + 40 fixture evidence + 30 tagged fixture audit events per tenant** (20 logical claims, 80 evidence, 60 audit total). Each logical claim has one queue and one v1 workflow representation; not 40 independent fixture claims. At the post-seed checkpoint each tenant had 111 total store audit entries, including 30 tagged fixtures and separate setup/ingestion entries. Fixture event IDs/times/actors are provenance metadata; actual audit IDs/times are generated by the app.
 
-Passwords are not in the fixture (it carries `password: null`). They are derived at run time by `PASSWORD()` in `qa/phase2/lib.mjs` and exist only on the disposable server. Tokens are held in `/tmp/p2-state.json` (mode 600) and never written to reports.
+The audit adapter ran with the app stopped, used the real NahaShieldStore.logAudit/WorkspaceRepo API over verified disposable TLS, and then the server restarted. No direct fixture audit INSERT/UPDATE or schema invention was used. Role approvals for the finance accounts used an independently logged-in co-admin. Passwords were random runtime secrets; none were written to these fixture JSON/CSV files.
 
-`mfa_state: test_fixture_not_configured` maps to MFA off (`mfa.enabled=false`). MFA enrolment was not exercised and is marked **NOT TESTED**.
+Harness-only additions after the exact fixture checkpoint: one Beta-only evidence original (EVD-0041) for noncolliding-ID isolation checks; Alpha XSS/prompt/format controls (six metadata/original additions total beyond its 40 fixture items); one completed source-job control per tenant beyond each original unfilled fixture job; three additional Alpha accounts for session/MFA and ownership controls. These are not mislabeled as original fixture rows. Setup initially hit an already-created co-admin harness error; only the fresh disposable DB/appdata were reset, and the seed was rerun cleanly before these final counts. No other database was changed.
 
-## 4. Claims (20)
+Exact runtime IDs: Alpha tenant ten_00000001 -> ws_511ce09980995eae8995c13da552b2b0; Beta tenant ten_0000000t -> ws_3398ece1dcb8027df4df81b02eaea26c. Alpha CLM-A001-SYN workflow ID clm_00000001; Beta CLM-B010-SYN workflow ID clm_0000001m. Evidence fixture-to-runtime IDs are retained only in the disposable mode-0600 state file; IDs EVD-0001..EVD-0040 repeat per workspace.
 
-Each fixture claim was seeded twice, because the product has two claim stores:
-1. **Claim book / queue** (`claims_preview`) through the real claims-file upload, `POST /api/intake/store-file` (CSV, as tenant_admin). This feeds routing, network, parties and reconciliation.
-2. **v1 claims API** (`POST /api/v1/claims`, as claims_handler). This feeds the claim workspace, documents, clock, checks, decisions, savings and recovery.
+Additional mapping limits discovered during execution:
+- claims_handler/assessor can create v1 workflow claims but cannot use the queue store-file endpoint; queue fixture ingestion used tenant_admin. This is an adapter exception, not permission expansion.
+- Generated fixture PDF bytes are deliberately minimal fictional metadata containers, not real evidence documents or validity attestations.
+- Marker raw text survives in routing_source on the expected claims (see marker-storage-mapping.json). The v1 claim and routing overview do not implement the supplied `search` parameter as a fingerprint search. Matching-token normalization and true marker-search/global-oracle coverage remain PARTIAL.
+- Historical generated reports support PDF/XLSX. CSV is available as retained original source, not a generated sanitized report. No speculative CSV-report endpoint was claimed.
+- Insurer mode reports `synthetic_only=false` for job provenance even though this rig supplies fictional bytes; that is a server data-mode label, not evidence of real customer data.
+- Profile erasure stays blocked by the insurer-mode legal-review gate; historical erased fixture states were not manufactured.
+- No exact read_only or view-only finance role exists. Both approximation gaps remain. Actual read_only/executive authorization failures are findings CT-LOCAL-01/02; they are not excused by the fixture mapping.
 
-| Fixture field | Queue column (claims-file alias) | v1 claim field | Status |
-|---|---|---|---|
-| claim_id | `Claim No` → claim_ref | (server issues `clm_…`; fixture id kept in seed state) | MAPPED |
-| policy.policy_id | `Policy Number` → policy_ref | policy_id | MAPPED |
-| parties.deceased_display_name | `Deceased Name` → insured_name | deceased_person_id ← deceased_party_id | MAPPED |
-| parties.claimant_display_name | `Claimant Name` | claimant_person_id ← claimant_party_id | MAPPED |
-| financials.claimed_benefit_zar | `Amount` → amount_zar | amount_claimed_cents (×100) | MAPPED (checked: R450 000 → 45 000 000 cents) |
-| event.event_date | `Date of Death` → claim_date | date_of_death | MAPPED |
-| policy.policy_start_date | `Policy Start Date` → policy_inception_date | – | MAPPED (queue) |
-| event.claim_received_date | `Report Date` → report_date | – | MAPPED (queue) |
-| claim_status | `Status` | (server sets `received`) | MAPPED (queue) / not settable (v1) |
-| parties.phone_fingerprint | `Cellphone` → phone | – | MAPPED (queue) |
-| parties.bank_account_fingerprint | `Bank Account` → bank_account | – | MAPPED (queue) |
-| parties.address_fingerprint | `Address` → address | – | MAPPED (queue) |
-| provider.provider_display_name | `Funeral Parlour` → funeral_parlour | – | MAPPED (queue) |
-| product_line / claim_type | `Product` → product | claim_type (lower-cased: funeral / life) | MAPPED |
-| policy.reinstatement_date | `Reinstatement Date` → reinstatement_date | – | MAPPED (queue) |
-| policy.sum_assured_zar | `Sum Assured` → sum_assured_zar | – | MAPPED (queue) |
-| policy.policy_age_days_at_event, policy_status_at_event, waiting_period_days_configured, first_premium_status, recent_debit_result, sum_assured_change_date, beneficiary_change_date | – | – | **UNMAPPED.** No claims-file column or API field. The product derives policy age from dates; premium and debit history need the insurer's policy feed. |
-| financials.approved_benefit_zar, verified_recovery_zar, estimated_prevention_zar | – | (approved and paid are set by decisions; savings by the ledger) | **UNMAPPED on create** (correct: these must come from human actions, not seed data) |
-| provider.invoice_fingerprint | `Invoice Number` (collision seed only) | – | **Accepted by the upload, but no product rule compares invoices on claims** (see TC-029 in business_logic_results.md). Duplicate-invoice detection exists only in the historical *payment ledger* audit (`src/lib/engine/historicalSynthetic.ts`). |
-| indicators.* (12 booleans) | – | – | **UNMAPPED by design.** The product computes indicators from its own rules. Seeding them would fabricate results. |
-| event.event_verification_state, reported_cause_category | – | – | **UNMAPPED** (no field; `Cause of Death` alias exists, but the fixture value is a synthetic category) |
-| data_classification, ai_use_policy | – | – | Honoured: `CLAIMTRACE_MODEL_MODE=rules_only`, no external AI calls |
-
-**Collision marker.** In the fixtures, `SYNTHETIC_COLLISION_MARKER_DO_NOT_LINK_ACROSS_TENANTS` is the phone fingerprint of CLM-A001-SYN (Alpha) and of CLM-B010-SYN (Beta), and the bank fingerprint of CLM-B010-SYN.
-- **First seed (seed.mjs):** the raw token was put in the `Cellphone` and `Bank Account` columns. The product correctly refused it as a phone or bank number, so no phone or bank party was stored (checked in the database: only `address`, `funeral_parlour` and `person` parties existed). That seed therefore did **not** exercise the marker.
-- **Collision seed (qa/phase2/collision.mjs):** each fingerprint token is turned into an obviously fake number with a fixed hash, so the same token gives the same number in both tenants. The marker becomes **one identical 10-digit phone number in Alpha and Beta**. Each tenant's file was uploaded as `<tenant>-collision.csv` (claim refs `CLM-…-SYN-N`) and the collision rules were run in each tenant.
-- Results are in tenant_isolation_results.md under **SEC-TENANT-05** (shared-fingerprint search) and **TC-030**. Evidence: `qa/phase2/evidence/collision.json`.
-
-## 5. Evidence (80)
-
-| Fixture | Product | Status |
-|---|---|---|
-| evidence rows with status verified / supplied_unverified / pending / conflicting / duplicate_candidate (73 of 80) | registered as v1 claim documents (`documents[]` on create: document_type ← evidence_type, storage_reference ← source_reference, sha256 of a synthetic string) | MAPPED (type and reference only) |
-| evidence rows with status missing / not_requested / unavailable (7 of 80) | not registered (they describe absent evidence) | MAPPED as absence |
-| `evidence_status` itself | **UNMAPPED.** v1 documents have no verification state. Check results carry `passed / failed / simulated / data_gap / not_run` instead. | see business_logic_results.md |
-| evidence_type `death_document` | product required type is `death_certificate` (`server/pprClock.ts:22`) | **Name mismatch.** The seed kept the fixture name, so funeral claims never reach "required set complete" and their PPR clocks stay `waiting_documents`. This is a seed-fidelity limit, recorded here and not hidden. |
-| first 2 evidence rows of claim 001 per tenant | real original files through `POST /api/vault/ingest` (synthetic PDFs carrying `TENANT-MARKER-ALPHA/BETA`) | MAPPED (4 originals) |
-| content_hash, reviewer_id, reviewed_at | – | **UNMAPPED** (the vault computes its own SHA-256; reviews are separate human actions) |
-
-## 6. Audit events (60)
-
-The fixture events are expectations. They were **not** inserted, because inserting audit rows would forge the audit trail. The product writes its own events. The mapping below is to the product action names in the code; where a run showed the event, the evidence is named.
-
-| Fixture event_type | Product audit action (code) | Seen in a run? |
-|---|---|---|
-| claim_created (20) | `claim.created` (`server/workspaceApi.ts`, v1 claims) | Yes: `GET /api/v1/claims/:id/audit` returned it for seeded claims (sweep and RBAC-RO-02 evidence) |
-| evidence_ingested (20) | `claim.document_added` on v1 documents; vault ingest and original-read entries (`server/evidenceOriginals.ts`) | Partly: vault reads were seen in the sweep; the exact vault action names were not separately checked |
-| risk_review_requested (20) | routing assessment entries on `GET /api/v1/claim-routing/audit` | Yes: the routing audit filled up during the sweep (that is the "self-pollution" noted in tenant_isolation_results.md) |
-
-## 7. Risk expectations → product labels
-
-| Fixture `expected_review_outcome` | Product traffic light (`server/claimRouting.ts`) |
-|---|---|
-| LOW | GREEN ("in lane") |
-| ELEVATED_REVIEW | AMBER (post-payment review) |
-| REVIEW_REQUIRED | RED (pre-payout review) |
-| (data incomplete) | NOT FULLY ASSESSED (`light: not_assessed`, "this is not a green light") |
-
-Observed on the 10 seeded Alpha claims: all 10 came back **NOT FULLY ASSESSED**, because the UNMAPPED fields above (premium and debit history, waiting period config, change dates) are inputs the rules need. The fixture's LOW / ELEVATED / REQUIRED oracle therefore **could not be compared** one to one. It is marked **NOT TESTED** for outcome accuracy, and the "unavailable is never treated as green" behaviour was verified instead.
-
-## 8. Test cases
-
-- `phase2_test_cases.csv` (TC-001..030) maps to the evidence files in `qa/phase2/evidence/`. The per-case status is in test_execution_summary.md.
-- `tenant_isolation_test_matrix.csv` (SEC-TENANT-01..08) maps to tenant_isolation_results.md.
+Reference date is 2026-12-25. No app code, protected file or fixture source was changed.

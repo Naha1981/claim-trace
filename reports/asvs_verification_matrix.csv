@@ -1,41 +1,50 @@
-asvs_chapter,area,what_was_verified,method,result,evidence,linked_findings,note
-V1 Encoding and Sanitization,Output encoding (HTML),Stored script payloads in claim names and notes render as text; no dialogs in 400 page visits,API + Playwright,PASS,qa/phase2/evidence/inputs.json; ui.json,,
-V1 Encoding and Sanitization,Injection (SQL),SQL strings in ids and filters,API,PASS,inputs.json (INP-SQL-01),,
-V1 Encoding and Sanitization,CSV/formula injection on export,Assistant audit CSV neutralised; look-back leads CSV not neutralised,code + unit probe,FAIL,qa/phase2/evidence/csv-injection.txt,F-23,
-V2 Validation and Business Logic,Business limits and sequencing,Maker-checker on savings confirmation,API,FAIL,bizlogic.json (BL-11),F-06,
-V2 Validation and Business Logic,Anti-duplication / idempotency,Same saving twice; same key different body; same key other tenant,API,FAIL,bizlogic.json; extra.json,F-05; F-07,
-V2 Validation and Business Logic,Input validation,Proof-of-residence for unknown claim; malformed base64; unknown claim in network view,API,FAIL,proofs-tenant.json; inputs.json; /tmp/p2fp.mjs output,F-21; F-22; F-28,
-V2 Validation and Business Logic,Unavailable not treated as negative,Stand-in checks report simulated/data_gap; rules skip on missing columns,API,PASS,bizlogic.json (BL-05); collision.json,F-22 (exception),
-V3 Web Frontend Security,Content Security Policy,script-src/default-src present,headers,FAIL,inputs.json (INP-XSS-03),F-16,
-V3 Web Frontend Security,Clickjacking / sniffing,frame-ancestors 'self'; X-Frame-Options SAMEORIGIN; nosniff,headers,PASS,inputs.json (INP-HDR-01),,
-V3 Web Frontend Security,Token storage in browser,Session kept in localStorage (nahashield-auth-session),code review,RECORDED,src (localStorage key),F-16,Risk rises without a script CSP; 1 h TTL and refresh rotation limit it
-V3 Web Frontend Security,Third-party resources,Browser contacts Google Firestore on load in insurer mode,code + console,FAIL,ui.json consoleErrors; src/lib/firebase.ts,F-19,
-V4 API and Web Service,Cross-origin writes,Cross-site Origin refused on state-changing calls,API,PASS,proofs-auth.json (AUTH-CSRF-01),,
-V4 API and Web Service,Rate limiting,Per-user limits on reads,API,FAIL,perf-nothink.json,F-25,Login throttle PASS (TC-022a)
-V5 File Handling,Type and size checks,HTML renamed .pdf; MZ executable; 30 MB upload; traversal file name,API,PASS,inputs.json (INP-UP-01..04; INP-PT-01),,
-V5 File Handling,Download safety,Evidence originals require review role; 404 for other tenant,API,PASS,vault2.json; proofs-rbac.json,,
-V6 Authentication,Password brute force,8 failures then 429 with Retry-After,API,PASS,auth2.json (TC-022a),,
-V6 Authentication,Multi-factor,MFA enforced for privileged roles,n/a,NOT TESTED,,,MFA available but not configured in fixtures
-V6 Authentication,Alternative/legacy paths,Legacy /api/auth/login refused on insurer data; static access code fallback,API + code,PARTIAL,auth2.json (TC-022b),F-26,Access code not set in test
-V7 Session Management,Logout and revocation,Logout; disabled user; role change; refresh reuse,API,PASS,proofs-auth.json (AUTH-REV-01..04),,
-V7 Session Management,Session expiry,Expired and future-issued tokens refused,API,PASS,auth2.json (TC-008a),,
-V8 Authorization,Object-level (BOLA/IDOR),~1400 id-route calls per direction with victim and made-up ids,API sweep,FAIL,sweep-*/results.json,F-02; F-21,Other id routes PASS
-V8 Authorization,Function-level,Read-only and finance write attempts; audit read,API,FAIL,proofs-rbac.json,F-10; F-11; F-12,
-V8 Authorization,Multi-tenant isolation,List/report routes; kill switch; incident audit; intake log; cache,API sweep,FAIL,listsweep-*/results.json; intake-log-leak.json; extra.json,F-01; F-03; F-05; F-08,
-V8 Authorization,Privilege escalation,Self-promotion; cross-tenant role change; vendor role minting,API,FAIL,proofs-rbac.json,F-17,ESC-01/03/04/05 PASS
-V8 Authorization,Metadata leakage on refusal,403 vs 404 for foreign vs missing ids,API sweep,FAIL,proofs-tenant.json (SEC-OR-01/02),F-09,
-V9 Self-contained Tokens,Signature and algorithm,alg none; HS512 swap; wrong key; tampered claims,API,PASS,proofs-auth.json (AUTH-JWT-01..06),,
-V9 Self-contained Tokens,Claims source,Tenant from token only; body/header tenant ignored,API,PASS,proofs-tenant.json (SEC-TT-01..03),,
-V10 OAuth and OIDC,Google sign-in for approvals,Firebase Google sign-in on approval screen,n/a,NOT TESTED,,F-19,No internet in sandbox
-V11 Cryptography,Webhook secret comparison,Constant-time compare,code review,FAIL,insurerIntake.ts:282,F-24,
-V12 Secure Communication,HSTS / TLS,HSTS header,headers,NOT TESTED,inputs.json (INP-HDR-01),F-32,Local http only
-V13 Configuration,Secrets and debug fallbacks,Static access code fallback; demo headers ignored when signed-in mode,API + code,PARTIAL,ks3.json; auth.ts:199-206,F-26,
-V14 Data Protection,Sensitive data to third parties,Approval sync writes claim ref/amount/signer names to Firestore,code review,FAIL,src/lib/firebase.ts:171-235,F-19,
-V14 Data Protection,No claim data to unapproved AI,Model mode rules_only; Assistant refused (NOT_SET_UP),API,PASS,extra.json (SEC-TENANT-07a),,
-V15 Secure Coding and Architecture,Concurrency,Optimistic locking on claim edits,API,FAIL,tc012.json,F-14,
-V15 Secure Coding and Architecture,Safety controls wired,Kill switch consulted by engines,code review,FAIL,grep isDisabled(,F-04,
-V16 Security Logging and Error Handling,Audit immutability (app),No edit/delete API; vault hash chain valid,API,PASS,inputs.json (INP-AUD-01/02),,
-V16 Security Logging and Error Handling,Audit immutability (database),App role can UPDATE/DELETE audit rows,DB (rolled back),FAIL,db-audit-tamper.json,F-15,
-V16 Security Logging and Error Handling,Audit content,Claim edits record old and new values,API,FAIL,tc012.json,F-14,
-V16 Security Logging and Error Handling,Error messages,Refusals carry no stack traces or other-tenant data,API sweep,PASS,sweep-*/results.json,,
-V17 WebRTC,n/a,No WebRTC in product,n/a,NOT APPLICABLE,,,
+case_id,asvs_mapping,status,verification,evidence,scope_note
+TC-001,V4 Access control; V7 Logging,PARTIAL,Seeded claims/evidence/notes/audit; complete review-submission happy path not executed,.held/security-review/evidence/seed-api.json;.held/security-review/evidence/seed-counts.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-002,V4 Access control,PASS_TESTED_SCOPE,Foreign claim IDs return 404 across tested roles; no metadata/DB writes,.held/security-review/evidence/tenant-tests.json;.held/security-review/evidence/ownership-controls.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-003,V4 Access control; V7 Logging,PARTIAL,Foreign PATCH denied with zero writes; security-denial audit record not observed,.held/security-review/evidence/tenant-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-004,V4 Access control; V12 Files,PARTIAL,Foreign completed PDF/XLSX/source denied; generated CSV report unsupported,.held/security-review/evidence/exports-controls.json;.held/security-review/evidence/targeted-controls.json;.held/security-review/evidence/tenant-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-005,V4 Access control; V12 Files,PARTIAL,Beta-only original denied; tenant-local repeated ID returns own bytes; not all preview layers tested,.held/security-review/evidence/evidence-id-collision.json;.held/security-review/evidence/tenant-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-006,V4 Access control,FAIL,CT-LOCAL-01/02 unauthorized vault/fee writes; 228-request sweep not exhaustive valid payload coverage,.held/security-review/evidence/readonly-sweep.json;.held/security-review/evidence/targeted-controls.json;.held/security-review/evidence/readonly-fee-db.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-007,V4 Access control,PARTIAL,Handler role/paid-field escalation denied and identity unchanged; executive desk fallback independently FAIL CT-LOCAL-02,.held/security-review/evidence/auth-tests.json;.held/security-review/evidence/readonly-fee-db.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-008,V3 Session management,PASS_TESTED_SCOPE,Genuine expired bearer and revoked refresh return 401; no algorithm attacks,.held/security-review/evidence/auth-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-009,V3 Session management,PASS_TESTED_SCOPE,Logout revokes that device; rotation/disable/role-change replay denied; independent device remains valid,.held/security-review/evidence/auth-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-010,V4 Access control,FAIL,CT-LOCAL-03 same-tenant beneficiary reads unrelated investigator-owned claim; Beta/absent denied,.held/security-review/evidence/ownership-controls.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-011,V11 Business logic,NOT_RUN,Full duplicate ingestion/payout idempotency test not executed; historical own-job control is not a substitute,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-012,V11 Business logic,NOT_RUN,No concurrent-write race tested in this assessment,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-013,V11 Business logic,NOT_RUN,No unsupported full-verification attempt executed,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-014,V11 Business logic,NOT_RUN,External verification unavailable semantics not exercised,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-015,V11 Business logic,NOT_RUN,Pending verification state transition not exercised,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-016,V11 Business logic,NOT_RUN,Conflicting-document human-review flow not exercised,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-017,V11 Business logic,NOT_RUN,No full duplicate savings/financial reconciliation; fee authorization defect reported separately,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-018,V7 Logging,FAIL,"Dedicated tables guarded, but workspace JSON audit mutable by scoped app DB role CT-LOCAL-05",.held/security-review/evidence/audit-db-rls.json;.held/security-review/evidence/extra-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-019,V12 Files,FAIL,CT-LOCAL-07 active action text/double extension sealed and downloadable; spoof/size/expansion negatives work,.held/security-review/evidence/input-tests.json;.held/security-review/evidence/targeted-controls.json;.held/security-review/evidence/exports-controls.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-020,V5 Validation/encoding,PARTIAL,Literal title rendered safely; harmless browser flag unset; note/name sinks not exhaustively reached,.held/security-review/evidence/browser.json;.held/security-review/evidence/input-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-021,V5 Validation/encoding,PARTIAL,Six safe filter probes; no SQL errors or foreign rows; no automated SQLi coverage,.held/security-review/evidence/input-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-022,V2 Authentication; V11 Abuse,PASS_TESTED_SCOPE,Bounded serial login/MFA/upload/search/reset return 429; distributed limits not tested,.held/security-review/evidence/auth-tests.json;.held/security-review/evidence/extra-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-023,V8 Data protection; V3 Session management,FAIL,CT-LOCAL-06 JS-readable credential persistence; provider payload review blocked,.held/security-review/evidence/browser.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-024,V4 Access control; V5 Validation,BLOCKED_MODEL_PARTIAL_RETRIEVAL,Prompt document uploaded; foreign context denied; Assistant 503 NOT_SET_UP,.held/security-review/evidence/input-tests.json;.held/security-review/evidence/targeted-controls.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-025,V11 Business logic,BLOCKED,No model connection: cannot verify generated-answer grounding,.held/security-review/evidence/input-tests.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-026,V1 Architecture,NOT_RUN,Requested full viewport matrix not run,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-027,V1 Architecture,NOT_RUN,Axe/Pa11y and full keyboard traversal not run,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-028,V11 Business logic,NOT_RUN,Rate probes are not an agreed p95/performance baseline,,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-029,V11 Business logic,PARTIAL,Fixture providers stored; full provider-invoice duplicate expected result not asserted,.held/security-review/evidence/seed-api.json,ASVS 4.0.3 category-level mapping only; not complete certification
+TC-030,V4 Access control,PARTIAL,"Exact marker retained both tenants; scoped lists return own rows, but fingerprint search not implemented on probed routes",.held/security-review/evidence/marker-storage-mapping.json;.held/security-review/evidence/marker-alpha.json;.held/security-review/evidence/marker-beta.json,ASVS 4.0.3 category-level mapping only; not complete certification
+SEC-TENANT-01,V4 Access control,PASS_TESTED_SCOPE,Foreign direct claim reads denied,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-02,V4 Access control,PASS_TESTED_SCOPE,Foreign PATCH denied/no state change; DELETE route absent/global insurer prohibition,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-03,V4 Access control,PARTIAL,Vault original denied; not all previews covered,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-04,V4 Access control,PARTIAL,Completed PDF/XLSX/source scoped; CSV report unsupported,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-05,V4 Access control,PARTIAL,Scoped own lists; marker search semantics not fully exercised,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-06,V4 Access control,PARTIAL,HTTP job substitution denied; internal worker message tampering not tested,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-07,V4 Access control,PARTIAL,Context retrieval scoped; model unavailable,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SEC-TENANT-08,V4 Access control,PARTIAL,Local auth alternation/no-store; distributed caches not tested,.held/security-review/evidence/tenant-tests.json,Bounded local checks only
+SSRF,V1/V2/V3/V4/V8/V12/V14 category-level,FAIL,CT-LOCAL-04 local canary reached; remote attempts blocked,.held/security-review/evidence/,No standard requirement number inferred
+HEADERS,V1/V2/V3/V4/V8/V12/V14 category-level,PARTIAL,CSP/XFO/nosniff/no-store/forwarded-HSTS observed; real deployment not tested,.held/security-review/evidence/,No standard requirement number inferred
+JWT_ALGORITHM_ATTACKS,V1/V2/V3/V4/V8/V12/V14 category-level,NOT_EXECUTED,Attack work not performed; expired genuine token tested separately,.held/security-review/evidence/,No standard requirement number inferred
+ERASED_PROFILE,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Insurer-mode LEGAL_REVIEW_REQUIRED prevents lifecycle exercise,.held/security-review/evidence/,No standard requirement number inferred
+NUCLEI,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Binary unavailable,.held/security-review/evidence/,No standard requirement number inferred
+JWT_TOOL,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Binary unavailable,.held/security-review/evidence/,No standard requirement number inferred
+SCHEMATHESIS,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Tool unavailable,.held/security-review/evidence/,No standard requirement number inferred
+SEMGREP,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Tool unavailable,.held/security-review/evidence/,No standard requirement number inferred
+GITLEAKS_TRUFFLEHOG,V1/V2/V3/V4/V8/V12/V14 category-level,BLOCKED,Tools unavailable; custom regex not equivalent,.held/security-review/evidence/,No standard requirement number inferred
+NPM_AUDIT,V1/V2/V3/V4/V8/V12/V14 category-level,INCONCLUSIVE,Offline zero result without established advisory freshness,.held/security-review/evidence/,No standard requirement number inferred
+SECRET_SCAN,V1/V2/V3/V4/V8/V12/V14 category-level,PARTIAL,"Tracked <=2MB files only, no full history/entropy scan",.held/security-review/evidence/,No standard requirement number inferred

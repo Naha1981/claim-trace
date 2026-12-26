@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "stored": 2,
+  "skipped": [],
+  "rows": [
+    {
+      "row": 2,
+      "claim_ref": "S3-FUT-001",
+      "status": "saved",
+      "reason": "Added to your queue."
+    },
+    {
+      "row": 3,
+      "claim_ref": "S3-OK-002",
+      "status": "saved",
+      "reason": "Added to your queue."
+    }
+  ],
+  "unmapped": null,
+  "error": null
+}

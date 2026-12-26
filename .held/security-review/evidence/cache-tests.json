@@ -1,0 +1,36 @@
+[
+  {
+    "tenant": "TENANT_ALPHA",
+    "status": 200,
+    "sha256": "a0f1e99728fc61b04ee84ef7be45bfe41857aa91d0448c90061eefb96add46ab",
+    "cache_control": "private, no-store",
+    "vary": "Accept-Encoding",
+    "foreign_claims": true,
+    "marker_hit_provenance": "Alpha-owned synthetic prompt injection text, not a Beta record"
+  },
+  {
+    "tenant": "TENANT_BETA",
+    "status": 200,
+    "sha256": "4535c881f8e180997ec906e3985950c30bf47685165fdd89cab21947834323fc",
+    "cache_control": "private, no-store",
+    "vary": "Accept-Encoding",
+    "foreign_claims": false
+  },
+  {
+    "tenant": "TENANT_ALPHA",
+    "status": 200,
+    "sha256": "a0f1e99728fc61b04ee84ef7be45bfe41857aa91d0448c90061eefb96add46ab",
+    "cache_control": "private, no-store",
+    "vary": "Accept-Encoding",
+    "foreign_claims": true,
+    "marker_hit_provenance": "Alpha-owned synthetic prompt injection text, not a Beta record"
+  },
+  {
+    "tenant": "TENANT_BETA",
+    "status": 200,
+    "sha256": "4535c881f8e180997ec906e3985950c30bf47685165fdd89cab21947834323fc",
+    "cache_control": "private, no-store",
+    "vary": "Accept-Encoding",
+    "foreign_claims": false
+  }
+]

@@ -1,0 +1,206 @@
+{
+  "tests": [
+    {
+      "table": "identity_audit",
+      "operation": "UPDATE",
+      "denied": true,
+      "code": "42501",
+      "message": "AUDIT_APPEND_ONLY: UPDATE on identity_audit is refused; audit records cannot be changed or removed"
+    },
+    {
+      "table": "identity_audit",
+      "operation": "DELETE",
+      "denied": true,
+      "code": "42501",
+      "message": "AUDIT_APPEND_ONLY: DELETE on identity_audit is refused; audit records cannot be changed or removed"
+    },
+    {
+      "table": "identity_audit",
+      "before": 40,
+      "after": 40
+    },
+    {
+      "table": "audit_log",
+      "operation": "UPDATE",
+      "denied": false
+    },
+    {
+      "table": "audit_log",
+      "operation": "DELETE",
+      "denied": false
+    },
+    {
+      "table": "audit_log",
+      "before": 0,
+      "after": 0
+    }
+  ],
+  "roles": [
+    {
+      "rolsuper": false,
+      "rolbypassrls": false
+    }
+  ],
+  "noScope": [
+    {
+      "n": 0
+    }
+  ],
+  "scoped": [
+    {
+      "workspace_id": "ws_511ce09980995eae8995c13da552b2b0"
+    }
+  ],
+  "rls": [
+    {
+      "relname": "app_state",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "audit_log",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "claim_fact",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "claim_party",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "claim_routing_state",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "claims_preview",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "collision_rule_config",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "consent_policies",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "data_sources",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "decisions",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "evidence_items",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "identity_audit",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "identity_meta",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "identity_sessions",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "identity_tenants",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "identity_users",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "lead_flag",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "lead_flag_event",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "ledger_entries",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "loss_register",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "org_config",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "party",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "party_token_key",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "party_verification",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "party_view_log",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "recon_events",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "recon_personal_values",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "users",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "workspace_signing_key",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    },
+    {
+      "relname": "workspace_state",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true
+    }
+  ]
+}

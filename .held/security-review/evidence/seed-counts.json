@@ -1,0 +1,16 @@
+[
+  {
+    "fixture": "TENANT_ALPHA",
+    "claims": 10,
+    "evidence": 40,
+    "fixture_audit": 30,
+    "total_audit": 111
+  },
+  {
+    "fixture": "TENANT_BETA",
+    "claims": 10,
+    "evidence": 40,
+    "fixture_audit": 30,
+    "total_audit": 111
+  }
+]

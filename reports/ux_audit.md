@@ -54,3 +54,48 @@
   - "Leads, not findings · A person decides" on every page.
   - "AI drafts for human review; no bot decides a claim".
   - "Not fully assessed… information incomplete" instead of green.
+
+---
+
+# Phase-3 retest — 2026-12-25 (Playwright sweep on the 24,520-claim book)
+
+**Tool:** `.arena/security-review/ux2.mjs` (Playwright + local Chromium, egress blocked to same origin). Roles signed in by session-token injection into `localStorage` (the same harness pattern as Phase-2; not through the live form this time). 4 routes (`/`, `/claims`, `/intake`, `/vault`) × 4 viewports (1440×900, 1366×768, 768×1024, 390×844), a click-through of up to 8 visible buttons per route on `/claims`, `/vault`, `/savings-ledger`, and a sequential keyboard-focus walk — per role for all 5 roles (admin, claims_handler, investigator, finance_auditor, read_only). **48 page loads, all clean (0 navigation errors).** Evidence: `.held/security-review/evidence/ux-sweep.json` (48 load records + per-role click-through + focus walks + API-failure list).
+
+**Harness workarounds (no app code was touched):**
+- `GET /api/v1/claim-routing/**` was aborted at the browser network layer in every context. Reason: CT-PERF-01 (performance_baseline.md §4) — one server-side hit wedges the app for 8+ minutes. Consequence, honestly: **the routing screens' own behaviour under a working endpoint is UNTESTED this phase (BLOCKED)**; every other screen ran for real.
+- The environment blocks outbound internet, so `/api/ai/regulatory-feed` returns 502 — that failure is environmental, not an app defect, but its console-error spam is reported below.
+
+## Results (48/48 clean loads)
+
+| Check | Result |
+|---|---|
+| Page loads with navigation errors | **0 of 48** |
+| Horizontal overflow at any viewport (incl. 390×844) | **0 of 48** |
+| Screens with exactly one descriptive `<h1>` | **48 of 48** (“Daily Triage”, “Claims queue”, “Intake”, “Evidence vault”) |
+| Buttons found | 2,332 — **0 without an accessible name** |
+| Inputs without labels | **0** |
+| Images without `alt` | 1 per page = the decorative logo tile with `alt=""` inside an `aria-label`led link (`LayoutShell.tsx:230–231`) — correct practice, **not** a violation |
+| Visible focus on sequential keyboard walk | **100% of stops across all 5 roles**, first stop always “Skip to content” |
+| Contrast failures (custom WCAG walk) | **34 measurements, one component** — the `⌘K /` shortcut hint, **2.53:1** (details in accessibility_results.md → CT-A11Y-01) |
+| Text below 12px | 647 nodes across 48 loads (~13/screen) — flagged for manual review; no element text was captured by the checker, so no defect filed yet |
+| Client-observed settle time | p50 2.1s, **p95 6.8s** on localhost — driven by the 18.5MB `/api/state` fetch + render behind every navigation |
+| Loading / empty states seen | 61 honest markers: “Loading your workspace…”, “Loading the open red and amber totals from…”, “No feed or connector deliveries yet…”, “No paid-out amount is supplied by this claim” — the app never shows a fake zero as data (the Phase-2 UX-05/R0-tile finding was **not** reproduced this phase) |
+| Click-through (24 clicks × 5 roles) | every click produced a state change or an honest refusal; **no dead buttons found**; console errors during clicks were the two environmental/harness sources below |
+| Console errors | 494 across 40 loads — sources: `/api/ai/regulatory-feed` 502 ×18 (egress-blocked sandbox; the client keeps retrying and spams the console each time → CT-UX-02) and the harness's own claim-routing aborts (expected, not an app defect) |
+| API failures the browser saw | only `502 /api/ai/regulatory-feed` ×18 |
+
+## Findings
+
+| ID | Sev | Where | What a user sees | Why it matters |
+|---|---|---|---|---|
+| CT-UX-01 | P3 | Every navigation, every viewport | “Loading your workspace…” splash for ~1–2s (p95 6.8s to settle) because each page load pulls the whole 18.5MB book via `/api/state` | On a real pilot book this feels broken-slow; the fix is the same pagination as CT-PERF-02, not cosmetic |
+| CT-UX-02 | P4 | Console, all screens | `regulatory-feed` retries emit repeated 502 console errors when the network is unavailable | No visible breakage (the feed panel shows honest empty copy), but the console spam masks real errors during support triage; degrade quietly after first failure |
+| CT-A11Y-01 | P3 | Command bar hint (all screens) | `⌘K /` hint at **2.53:1** contrast | WCAG 1.4.3 AA fail for sighted low-vision users (the element is `aria-hidden`, so screen readers skip it — axe-style scans will miss it; see accessibility_results.md) |
+
+## Not covered this phase (honest)
+
+- The claim-routing screens themselves (harness abort per CT-PERF-01) — **BLOCKED**.
+- Double-submit behaviour was not re-exercised (Phase-2 TC-011 idempotency suite covers the API; the UI path was not retested).
+- 1024×768 (per Phase-2 note, 1366×768 was used instead, matching the brief's screenshot list).
+- Screen-reader reading order (no screen reader in the sandbox).
+- Prior Phase-2 findings CT-BL-01 (savings screen vs API contradiction) and the wording/cosmetic items remain open and were not re-verified here beyond what the sweep observed; cosmetics stay deferred until Pilot #1 signoff per the standing boundary.

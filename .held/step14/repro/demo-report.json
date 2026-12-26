@@ -1,0 +1,130 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "tag": "demo",
+  "at": "2026-12-25T11:46:32.379Z",
+  "probes": {
+    "landing": {
+      "url": "/",
+      "heads": [
+        "H1: Catch costly claims leakage without slowing 48-hour payouts.",
+        "H2: Sign in to your workspace"
+      ],
+      "tables": [],
+      "nav": [],
+      "alert": [],
+      "strip": [],
+      "runBtn": [],
+      "shell": "unknown",
+      "bodyHead": "CLAIMTRACE\nTRACE • DETECT • RECOVER\nCatch costly claims leakage without slowing 48-hour payouts.\nPOPIA-aligned tenant isolation\nDecision support only: people decide\nYour claims system keeps paying if ClaimTrace is offline\nNahaLabs (Pty) Ltd, Level 1 B-BBEE\nCIPC 2026/085731/07\nLevel 1 B-BBEE\nSARS Good Standing (valid to 13 Dec 2027)\n\nSouth Africa.\n\nSign in\nCreate organisation\nSign in to your workspace\nWork email\nPassword\nSign in\n\nForgot your password? Ask your organisation administrator for a one",
+      "v2_nav_ids": []
+    },
+    "after_cta": {
+      "url": "http://127.0.0.1:3000/"
+    },
+    "data_sources": {
+      "url": "/data-sources",
+      "heads": [
+        "H2: Integrations",
+        "H2: Run a check: Phone line, SIM owner, SIM swap and RICA"
+      ],
+      "tables": [
+        {
+          "headers": [
+            "Source",
+            "What it answers",
+            "State",
+            "Provider"
+          ],
+          "rows": [],
+          "row_count": 0
+        }
+      ],
+      "nav": [
+        "CLAIMTRACETRACE • DETECT • RECOVER",
+        "Daily Triage",
+        "Daily Triage",
+        "Needs your OK",
+        "Needs your OK",
+        "Claims & cases",
+        "Claims & cases",
+        "Recoveries",
+        "Recoveries",
+        "Savings ledger",
+        "Savings ledger",
+        "Reports",
+        "Reports",
+        "Integrations",
+        "Integrations",
+        "Evidence vault",
+        "Evidence vault",
+        "AI workforce",
+        "AI workforce",
+        "Consent review",
+        "Consent review",
+        "Audit controls",
+        "Audit controls"
+      ],
+      "alert": [
+        "You are signed out, or your sign-in has expired. Sign in again to do this."
+      ],
+      "strip": [
+        "SYNTHETIC DATA, no real people. Every source here gives made-up answers or is off. A real provider is plugged in through the server settings, and stays held until the pilot agreement and POPIA sign-off."
+      ],
+      "runBtn": [
+        {
+          "text": "Run check",
+          "disabled": true
+        }
+      ],
+      "shell": "v2",
+      "bodyHead": "Skip to main content\nCLAIMTRACE\nTRACE • DETECT • RECOVER\nPrivate sample workspace (Demo)\nDaily Triage\nNeeds your OK\nClaims & cases\nRecoveries\nSavings ledger\nReports\nIntegrations\nEvidence vault\nAI workforce\nConsent review\nAudit controls\n\nDemo Preview · Head of Forensics (no sign-in)\n\nSign in\nSynthetic data, no real people\n\nSYNTHETIC DATA, no real people. Every source here gives made-up answers or is off. A real provider is plugged in through the server settings, and stays held until the pilot agr"
+    },
+    "run_check": {
+      "present": true,
+      "disabled": true
+    },
+    "settings": {
+      "url": "/settings",
+      "heads": [
+        "H2: Sign in to manage your organisation"
+      ],
+      "tables": [],
+      "nav": [
+        "CLAIMTRACETRACE • DETECT • RECOVER",
+        "Daily Triage",
+        "Daily Triage",
+        "Needs your OK",
+        "Needs your OK",
+        "Claims & cases",
+        "Claims & cases",
+        "Recoveries",
+        "Recoveries",
+        "Savings ledger",
+        "Savings ledger",
+        "Reports",
+        "Reports",
+        "Integrations",
+        "Integrations",
+        "Evidence vault",
+        "Evidence vault",
+        "AI workforce",
+        "AI workforce",
+        "Consent review",
+        "Consent review",
+        "Audit controls",
+        "Audit controls"
+      ],
+      "alert": [],
+      "strip": [],
+      "runBtn": [],
+      "shell": "v2",
+      "bodyHead": "Skip to main content\nCLAIMTRACE\nTRACE • DETECT • RECOVER\nPrivate sample workspace (Demo)\nDaily Triage\nNeeds your OK\nClaims & cases\nRecoveries\nSavings ledger\nReports\nIntegrations\nEvidence vault\nAI workforce\nConsent review\nAudit controls\n\nDemo Preview · Head of Forensics (no sign-in)\n\nSign in\nSynthetic data, no real people\nSign in to manage your organisation\n\nUsers, roles, MFA, connected apps and data retention belong to a signed-in organisation account.\n\nInvite users and set roles\nTurn on MFA\nCon"
+    },
+    "integrations_alias": {
+      "status": 200,
+      "url": "http://127.0.0.1:3000/integrations",
+      "head": "Skip to main content\nCLAIMTRACE\nTRACE • DETECT • RECOVER\nPrivate sample workspace (Demo)\nDaily Triage\nNeeds your OK\n10\nClaims & cases\nRecoveries\nSavings ledger\nReports\nIntegrations\nEvidence vault\nAI w"
+    }
+  },
+  "page_errors": []
+}

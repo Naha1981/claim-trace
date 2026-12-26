@@ -1,0 +1,9 @@
+{
+  "finance": {
+    "bridge": "Claims-agents playbooks\n\nSwitched off: CLAIMTRACE_CLAIMS_AGENTS_URL is not set Agent chat and the chat room answer with the built-in rules. To switch it on, set CLAIMTRACE_CLAIMS_AGENTS_URL and CLAIMTRACE_CLAIMS_AGENTS_KEY on Render and redeploy.\n\nPlaybook answers are AI drafts for human review. When the bridge is off, refuses or fails, the built-in rules answer and the reply says so. The key stays on the server and is never shown.\n\nStatus as sent by the server",
+    "alerts": [],
+    "userMessage": 1,
+    "aiTestButtons": 0
+  },
+  "expiredSessionMessage": "Signed in\n\ns14b-finance-1798211128709@walk.test\n\nRole: finance. This is a sample role login, so there are no organisation settings to change.\n\nUsers, MFA and retention belong to an organisation account. Create one on the sign-in page.\n\nOpen sign-in"
+}

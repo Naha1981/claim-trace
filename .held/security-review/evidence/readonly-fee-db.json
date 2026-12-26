@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "tenant": "ws_511ce09980995eae8995c13da552b2b0",
+      "row": "{\"pilot_mode\":\"active\",\"result_reuse\":null,\"dedupe_window_hours\":24,\"retention_days\":90,\"fees\":{\"gain_share_pct\":1,\"min_platform_fee_cents\":1,\"monthly_operating_cents\":1}}"
+    }
+  ],
+  "role": "executive",
+  "note": "Modeled fee settings only. No real invoice, payment or provider contacted."
+}

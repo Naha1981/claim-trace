@@ -1,0 +1,293 @@
+{
+  "generated_at": "2026-12-25T18:59:17.248Z",
+  "files": [
+    {
+      "tag": "2k",
+      "rows": 2000,
+      "bytes": 318646
+    },
+    {
+      "tag": "10k",
+      "rows": 10000,
+      "bytes": 1635980
+    },
+    {
+      "tag": "20k",
+      "rows": 20000,
+      "bytes": 3305146
+    },
+    {
+      "tag": "2k-xlsx",
+      "rows": 2000,
+      "bytes": 126423
+    },
+    {
+      "tag": "10k-xlsx",
+      "rows": 10000,
+      "bytes": 602185
+    }
+  ],
+  "results": [
+    {
+      "tag": "2k",
+      "rows": 2000,
+      "file_mb": 0.3,
+      "kind": "csv",
+      "runs": [
+        {
+          "run": 1,
+          "ms": 1228,
+          "status": 200,
+          "stored": 0,
+          "rows_read": 2000,
+          "skipped": 2000,
+          "max_rows": 2000,
+          "rss_peak_mb": 274.5,
+          "proxy_p95_ms": 83,
+          "proxy_fail": 0
+        },
+        {
+          "run": 2,
+          "ms": 3843,
+          "status": 200,
+          "stored": 2000,
+          "rows_read": 2000,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 313.2,
+          "proxy_p95_ms": 19,
+          "proxy_fail": 0
+        },
+        {
+          "run": 3,
+          "ms": 4074,
+          "status": 200,
+          "stored": 2000,
+          "rows_read": 2000,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 331.5,
+          "proxy_p95_ms": 28,
+          "proxy_fail": 0
+        }
+      ],
+      "p50": 3843,
+      "p95": 4074,
+      "p99": 4074,
+      "note": null
+    },
+    {
+      "tag": "10k",
+      "rows": 10000,
+      "file_mb": 1.56,
+      "kind": "csv",
+      "runs": [
+        {
+          "run": 1,
+          "ms": 445,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 357.2,
+          "proxy_p95_ms": null,
+          "proxy_fail": 0
+        },
+        {
+          "run": 2,
+          "ms": 564,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 388,
+          "proxy_p95_ms": null,
+          "proxy_fail": 0
+        },
+        {
+          "run": 3,
+          "ms": 532,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 392.7,
+          "proxy_p95_ms": null,
+          "proxy_fail": 0
+        }
+      ],
+      "p50": 532,
+      "p95": 564,
+      "p99": 564,
+      "note": "MAX_STORED_ROWS=2000 per file (server cap)"
+    },
+    {
+      "tag": "20k",
+      "rows": 20000,
+      "file_mb": 3.15,
+      "kind": "csv",
+      "runs": [
+        {
+          "run": 1,
+          "ms": 975,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 417.4,
+          "proxy_p95_ms": null,
+          "proxy_fail": 0
+        },
+        {
+          "run": 2,
+          "ms": 1093,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 449.5,
+          "proxy_p95_ms": null,
+          "proxy_fail": 0
+        }
+      ],
+      "p50": 1093,
+      "p95": 1093,
+      "p99": 1093,
+      "note": "MAX_STORED_ROWS=2000 per file (server cap)"
+    },
+    {
+      "tag": "2k-xlsx",
+      "rows": 2000,
+      "file_mb": 0.12,
+      "kind": "xlsx",
+      "runs": [
+        {
+          "run": 1,
+          "ms": 1157,
+          "status": 200,
+          "stored": 0,
+          "rows_read": 2000,
+          "skipped": 2000,
+          "max_rows": 2000,
+          "rss_peak_mb": 500.7,
+          "proxy_p95_ms": 123,
+          "proxy_fail": 0
+        },
+        {
+          "run": 2,
+          "ms": 1196,
+          "status": 200,
+          "stored": 0,
+          "rows_read": 2000,
+          "skipped": 2000,
+          "max_rows": 2000,
+          "rss_peak_mb": 541.6,
+          "proxy_p95_ms": 50,
+          "proxy_fail": 0
+        },
+        {
+          "run": 3,
+          "ms": 1206,
+          "status": 200,
+          "stored": 0,
+          "rows_read": 2000,
+          "skipped": 2000,
+          "max_rows": 2000,
+          "rss_peak_mb": 564.2,
+          "proxy_p95_ms": 45,
+          "proxy_fail": 0
+        }
+      ],
+      "p50": 1196,
+      "p95": 1206,
+      "p99": 1206,
+      "note": null
+    },
+    {
+      "tag": "10k-xlsx",
+      "rows": 10000,
+      "file_mb": 0.57,
+      "kind": "xlsx",
+      "runs": [
+        {
+          "run": 1,
+          "ms": 982,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 559.9,
+          "proxy_p95_ms": 55,
+          "proxy_fail": 0
+        },
+        {
+          "run": 2,
+          "ms": 811,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 563.2,
+          "proxy_p95_ms": 24,
+          "proxy_fail": 0
+        },
+        {
+          "run": 3,
+          "ms": 822,
+          "status": 413,
+          "stored": 0,
+          "rows_read": 0,
+          "skipped": 0,
+          "max_rows": 2000,
+          "rss_peak_mb": 568.7,
+          "proxy_p95_ms": 39,
+          "proxy_fail": 0
+        }
+      ],
+      "p50": 822,
+      "p95": 982,
+      "p99": 982,
+      "note": "MAX_STORED_ROWS=2000 per file (server cap)"
+    },
+    {
+      "tag": "2vu-parallel-2k",
+      "rows": 2000,
+      "kind": "csv",
+      "runs": [
+        {
+          "status": 200,
+          "stored": 2000
+        },
+        {
+          "status": 200,
+          "stored": 2000
+        }
+      ],
+      "wall_ms": 7220,
+      "rss_peak_mb": 643.7,
+      "proxy_p95_ms": 1209
+    }
+  ],
+  "summary": {
+    "app_pid": 213513,
+    "total_import_requests": 16,
+    "http_error_count": 0,
+    "error_rate_pct": 0,
+    "rows_stored_total": 4000,
+    "rows_skipped_total": 8000,
+    "rss_before_mb": 552.9,
+    "rss_after_mb": 643.2,
+    "rss_peak_mb_suite": 643.7,
+    "proxy_health_p50_ms": 4,
+    "proxy_health_p95_ms": 1209,
+    "proxy_health_max_ms": 1458,
+    "proxy_samples": 28
+  }
+}

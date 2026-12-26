@@ -1,0 +1,143 @@
+{
+  "base": "http://127.0.0.1:3004",
+  "baseline": "origin/main ea6f1ba",
+  "probes": {
+    "oneAdmin": {
+      "rule": "Nobody can change their own role. Roles that can record a payment or a money decision (claims manager, senior investigator, head of recoveries, finance, legal) take effect only when a second administrator approves. Add a second administrator first so someone can approve.",
+      "helper": "Security rule: invite a second administrator to approve payment/approval roles — Segregation of Duties. While only one administrator exists, a new finance or claims_manager login starts paused until that second administrator approves it.",
+      "roles": [
+        "claims manager (needs 2nd admin)",
+        "assessor",
+        "investigator",
+        "senior investigator (needs 2nd admin)",
+        "head of recoveries (needs 2nd admin)",
+        "finance (needs 2nd admin)",
+        "compliance",
+        "legal (needs 2nd admin)",
+        "executive",
+        "insurer admin",
+        "agent",
+        "policyholder",
+        "beneficiary"
+      ],
+      "alerts": []
+    },
+    "pendingFinance": {
+      "text": "s14b-finance-1798212009822@walk.test\nSwitched off\nclaims manager (needs 2nd admin)\nassessor\ninvestigator\nsenior investigator (needs 2nd admin)\nhead of recoveries (needs 2nd admin)\nfinance (needs 2nd admin)\ncompliance\nlegal (needs 2nd admin)\nexecutive\ninsurer admin\nagent\npolicyholder\nbeneficiary\nMFA off\nReset link\nWaiting for a second administrator: new account as finance. Asked by you on 2026-12-25. The account stays switched off until approved.\nApprove\nWithdraw\nYou asked for this, so a different administrator must approve it.",
+      "approveDisabled": true,
+      "notices": [
+        "Account s14b-finance-1798212009822@walk.test created but switched off. A second administrator must approve the finance role before they can sign in.",
+        "Waiting for a second administrator: new account as finance. Asked by you on 2026-12-25. The account stays switched off until approved.ApproveWithdrawYou asked for this, so a different administrator must approve it."
+      ]
+    },
+    "sameMakerApprove": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "SECOND_ADMIN_REQUIRED",
+          "message": "You asked for this role, so a different administrator must approve it.",
+          "request_id": "req_bc5f4b9e6eb83555"
+        }
+      }
+    },
+    "pendingFinanceLogin": {
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "AWAITING_SECOND_ADMIN",
+          "message": "Your account is ready but a second administrator still has to approve your role. Ask your administrator.",
+          "request_id": "req_ee19b510e2c64a33"
+        }
+      }
+    },
+    "createForensic": {
+      "status": 201,
+      "role": "head_of_forensics"
+    },
+    "forensicPermissions": {
+      "listUsers": {
+        "status": 403,
+        "error": {
+          "code": "ADMIN_REQUIRED",
+          "message": "Only an insurer admin manages users and roles.",
+          "request_id": "req_5ed37d28a4d9f0b6"
+        }
+      },
+      "createUser": {
+        "status": 403,
+        "error": {
+          "code": "ADMIN_REQUIRED",
+          "message": "Only an insurer admin manages users and roles.",
+          "request_id": "req_dd65cd9cfee410d0"
+        }
+      },
+      "changeRole": {
+        "status": 403,
+        "error": {
+          "code": "ADMIN_REQUIRED",
+          "message": "Only an insurer admin manages users and roles.",
+          "request_id": "req_da9df0812fd23ce0"
+        }
+      },
+      "resetOtherAccount": {
+        "status": 403,
+        "error": {
+          "code": "ADMIN_REQUIRED",
+          "message": "Only an insurer admin manages users and roles.",
+          "request_id": "req_26fcbdf76ed8f798"
+        }
+      },
+      "testAI": {
+        "status": 403,
+        "error": "Only an administrator can test the AI connection."
+      },
+      "readAI": {
+        "status": 200,
+        "error": null
+      },
+      "readBridge": {
+        "status": 200,
+        "error": null
+      },
+      "ownMfaSetup": {
+        "status": 200,
+        "error": null
+      }
+    },
+    "invalidMfa": {
+      "alerts": [
+        "You are signed out, or your sign-in has expired. Sign in again to do this."
+      ],
+      "sessionMeStatus": 200
+    },
+    "unconfiguredAI": {
+      "text": "Not working: No AI connection is set up. On Render, add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL, CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL, then redeploy.\n\nProvider status: no answer · Model name: the provider has no list to check · 2026/12/25, 15:20:16",
+      "class": "iq-note is-bad"
+    },
+    "secondAdmin": {
+      "createdStatus": 201,
+      "active": "active",
+      "approvedStatus": 200,
+      "financeStatus": "active"
+    },
+    "twoAdminHelperCount": 0,
+    "controlledLastErrors": {
+      "ai": "AI connection\n\nProvider example.invalid. The key is kept on the server and never shown.\n\nModel set on this server (CLAIMTRACE_AI_MODEL): fictional-model.\n\nLast real call 2026/11/29, 08:00:00: failed (code CLOUD_MODEL_TIMEOUT).\n\nAI drafts run only on synthetic data; on a real insurer's data the AI connection refuses by design. ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed.\n\nTest connection",
+      "bridge": "Claims-agents playbooks\n\nSwitched on. Bridge at example.invalid: not answering: failed (BRIDGE_TIMEOUT).\n\nLast call 2026/11/29, 08:00:00: failed (code BRIDGE_HTTP_ERROR), so the built-in rules answered.\n\nPlaybook answers are AI drafts for human review. When the bridge is off, refuses or fails, the built-in rules answer and the reply says so. The key stays on the server and is never shown.\n\nStatus as sent by the server"
+    },
+    "rawBridge": "{\n  \"configured\": true,\n  \"bridge_host\": \"example.invalid\",\n  \"playbook_count\": null,\n  \"package\": null,\n  \"bridge_check\": \"failed (BRIDGE_TIMEOUT)\",\n  \"last_call\": {\n    \"outcome\": \"failed\",\n    \"code\": \"BRIDGE_HTTP_ERROR\",\n    \"http_status\": 502,\n    \"at\": \"2026-11-29T08:00:00Z\",\n    \"playbook\": null\n  }\n}",
+    "controlledRoleDenied": [
+      "ROLE_NOT_ALLOWED"
+    ],
+    "controlledNetworkErrors": [
+      "Failed to fetch",
+      "Failed to fetch"
+    ],
+    "forensicUI/settings": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage",
+    "forensicUI/data-sources": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage",
+    "visitorSettings": {
+      "text": "Integrations\nSign in to manage your organisation\n\nUsers, roles, MFA, connected apps and data retention belong to a signed-in organisation account.\n\nInvite users and set roles\nTurn on MFA\nConnect apps and set retention\nSign in\n\nVisitor mode keeps working with fictional data.",
+      "alerts": []
+    }
+  }
+}

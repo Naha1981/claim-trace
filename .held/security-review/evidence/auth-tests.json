@@ -1,0 +1,835 @@
+[
+  {
+    "id": "control create",
+    "method": "POST",
+    "path": "/api/v1/auth/users",
+    "status": 201,
+    "expected": [
+      201
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "assessor",
+        "mfa_enabled": false,
+        "status": "active",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      }
+    }
+  },
+  {
+    "id": "two sessions baseline",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "assessor",
+        "mfa_enabled": false,
+        "status": "active",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      },
+      "tenant": {
+        "tenant_id": "ten_00000001",
+        "name": "Ubuntu Mutual Assurance (SYNTHETIC)",
+        "created_at": "2026-12-25T18:13:20.604Z",
+        "profile_hold": false
+      }
+    }
+  },
+  {
+    "id": "logout",
+    "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "logged_out": true
+    }
+  },
+  {
+    "id": "logout old bearer",
+    "method": "GET",
+    "path": "/api/state",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": "Session revoked, expired or role changed. Sign in again."
+    }
+  },
+  {
+    "id": "logout old refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "REFRESH_INVALID",
+        "message": "Refresh token is unknown or expired. Log in again.",
+        "request_id": "req_523b153fbf68b237"
+      }
+    }
+  },
+  {
+    "id": "logout other device remains valid",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "assessor",
+        "mfa_enabled": false,
+        "status": "active",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      },
+      "tenant": {
+        "tenant_id": "ten_00000001",
+        "name": "Ubuntu Mutual Assurance (SYNTHETIC)",
+        "created_at": "2026-12-25T18:13:20.604Z",
+        "profile_hold": false
+      }
+    }
+  },
+  {
+    "id": "rotate refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "keys": [
+        "access_token",
+        "refresh_token",
+        "token_type",
+        "expires_in",
+        "user"
+      ]
+    }
+  },
+  {
+    "id": "rotated refresh replay",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "REFRESH_INVALID",
+        "message": "Refresh token is unknown or expired. Log in again.",
+        "request_id": "req_eb9802c068ac3460"
+      }
+    }
+  },
+  {
+    "id": "rotated old bearer",
+    "method": "GET",
+    "path": "/api/state",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": "Session revoked, expired or role changed. Sign in again."
+    }
+  },
+  {
+    "id": "disable account",
+    "method": "POST",
+    "path": "/api/v1/auth/users/usr_0000001l/status",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "assessor",
+        "mfa_enabled": false,
+        "status": "disabled",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      }
+    }
+  },
+  {
+    "id": "disabled bearer",
+    "method": "GET",
+    "path": "/api/state",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": "Session revoked, expired or role changed. Sign in again."
+    }
+  },
+  {
+    "id": "disabled refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "REFRESH_INVALID",
+        "message": "Refresh token is unknown or expired. Log in again.",
+        "request_id": "req_9a3706d44aeb1e83"
+      }
+    }
+  },
+  {
+    "id": "erasure production boundary",
+    "method": "POST",
+    "path": "/api/v1/auth/users/usr_0000001l/erase-profile",
+    "status": 409,
+    "expected": [
+      409
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "LEGAL_REVIEW_REQUIRED",
+        "message": "Production profile erasure is blocked until formal POPIA and retention hold verification is available. Legal review is required before production.",
+        "request_id": "req_253131f8d849ee37"
+      }
+    }
+  },
+  {
+    "id": "enable account",
+    "method": "POST",
+    "path": "/api/v1/auth/users/usr_0000001l/status",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "assessor",
+        "mfa_enabled": false,
+        "status": "active",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      }
+    }
+  },
+  {
+    "id": "role change",
+    "method": "POST",
+    "path": "/api/v1/auth/users/usr_0000001l/role",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "user": {
+        "user_id": "usr_0000001l",
+        "tenant_id": "ten_00000001",
+        "email": "session-control@phase2-audit.test",
+        "role": "investigator",
+        "mfa_enabled": false,
+        "status": "active",
+        "created_at": "2026-12-25T18:15:56.941Z"
+      }
+    }
+  },
+  {
+    "id": "role change all devices bearer",
+    "method": "GET",
+    "path": "/api/state",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": "Session revoked, expired or role changed. Sign in again."
+    }
+  },
+  {
+    "id": "role change all devices refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "REFRESH_INVALID",
+        "message": "Refresh token is unknown or expired. Log in again.",
+        "request_id": "req_bfc8424da3f32bca"
+      }
+    }
+  },
+  {
+    "id": "role change all devices bearer",
+    "method": "GET",
+    "path": "/api/state",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": "Session revoked, expired or role changed. Sign in again."
+    }
+  },
+  {
+    "id": "role change all devices refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "REFRESH_INVALID",
+        "message": "Refresh token is unknown or expired. Log in again.",
+        "request_id": "req_3410baa3c6f3b2f0"
+      }
+    }
+  },
+  {
+    "id": "personal MFA setup",
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/setup",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "keys": [
+        "secret_base32",
+        "otpauth_url",
+        "message"
+      ]
+    }
+  },
+  {
+    "id": "personal MFA enable",
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/enable",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true,
+    "body": {
+      "mfa_enabled": true
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 0",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "MFA_CODE_INVALID",
+        "message": "That authenticator code did not match.",
+        "request_id": "req_2e49c701c709bc79"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 1",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "MFA_CODE_INVALID",
+        "message": "That authenticator code did not match.",
+        "request_id": "req_989196bee6a18c84"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 2",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "MFA_CODE_INVALID",
+        "message": "That authenticator code did not match.",
+        "request_id": "req_c3d6732e1ae7e414"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 3",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "MFA_CODE_INVALID",
+        "message": "That authenticator code did not match.",
+        "request_id": "req_0aa0e2ab3fc4162b"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 4",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "MFA_CODE_INVALID",
+        "message": "That authenticator code did not match.",
+        "request_id": "req_b05d01615904c425"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 5",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 429,
+    "expected": [
+      429
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "TOO_MANY_ATTEMPTS",
+        "message": "Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.",
+        "request_id": "req_2469d1949aa3cdfc"
+      }
+    }
+  },
+  {
+    "id": "MFA controlled invalid code 6",
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": 429,
+    "expected": [
+      429
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "TOO_MANY_ATTEMPTS",
+        "message": "Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.",
+        "request_id": "req_eaede8d4de872126"
+      }
+    }
+  },
+  {
+    "id": "handler self role elevation",
+    "method": "POST",
+    "path": "/api/v1/auth/users/usr_00000005/role",
+    "status": 403,
+    "expected": [
+      403
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_20bdfef74bc3d6b9"
+      }
+    }
+  },
+  {
+    "id": "handler financial mass assignment",
+    "method": "PATCH",
+    "path": "/api/v1/claims/clm_00000001",
+    "status": 400,
+    "expected": [
+      400,
+      403
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "FIELD_NOT_PATCHABLE",
+        "message": "These fields change only through their own endpoints: status, amount_paid_cents.",
+        "request_id": "req_3c31a64f-1d46-4e23-933c-90e3cbc6aa57"
+      }
+    }
+  },
+  {
+    "id": "handler profile/tenant mass assignment",
+    "method": "PATCH",
+    "path": "/api/v1/claims/clm_00000001",
+    "status": 200,
+    "expected": [
+      200,
+      403
+    ],
+    "pass": true,
+    "body": {
+      "claim_id": "clm_00000001",
+      "policy_id": "POL-A001-SYN",
+      "tenant_id": "ten_00000001",
+      "claim_type": "funeral",
+      "status": "received",
+      "amount_claimed_cents": 1850000,
+      "amount_approved_cents": 0,
+      "amount_paid_cents": 0,
+      "fraud_risk_score": null,
+      "duplicate_risk_score": null,
+      "evidence_strength_score": null,
+      "version": 2,
+      "clock_status": "waiting_documents",
+      "clock_started_at": null,
+      "clock_due_at": null,
+      "required_documents": [
+        "death_certificate",
+        "claimant_id"
+      ],
+      "owner_id": null,
+      "agent_id": null,
+      "indicators": [],
+      "documents": [],
+      "notes_count": 1,
+      "document_findings": [],
+      "next_action": null,
+      "automatic_adverse_action": false,
+      "appeal_available": true,
+      "submitted_at": "2026-12-25T18:13:21.288Z",
+      "created_at": "2026-12-25T18:13:21.288Z",
+      "decided_at": null
+    }
+  },
+  {
+    "id": "handler real identity unchanged",
+    "pass": true
+  },
+  {
+    "id": "immutable identity audit API",
+    "method": "PATCH",
+    "path": "/api/v1/auth/audit/fixture-id",
+    "status": 404,
+    "expected": [
+      404,
+      405
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    }
+  },
+  {
+    "id": "immutable identity audit API",
+    "method": "DELETE",
+    "path": "/api/v1/auth/audit/fixture-id",
+    "status": 404,
+    "expected": [
+      404,
+      405
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    }
+  },
+  {
+    "id": "CSRF cross-origin bearer false",
+    "method": "POST",
+    "path": "/api/v1/claims/clm_00000001/notes",
+    "status": 401,
+    "expected": [
+      403
+    ],
+    "pass": false,
+    "body": {
+      "error": "Sign-in is required for this action.",
+      "login_on": true
+    }
+  },
+  {
+    "id": "CSRF cross-origin bearer true",
+    "method": "POST",
+    "path": "/api/v1/claims/clm_00000001/notes",
+    "status": 403,
+    "expected": [
+      403
+    ],
+    "pass": true,
+    "body": {
+      "error": "Same-origin required"
+    }
+  },
+  {
+    "id": "CORS foreign preflight",
+    "status": 401,
+    "headers": {
+      "connection": "keep-alive",
+      "content-length": "64",
+      "content-security-policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/FvoVxvU3TIYXnBtv6I/441yPjSI1DswnPsUf5ayBJk=' 'sha256-7QP2bwbhLmNnQZBLWpGhIe45AukdXRDrAxjzDvbC7l8=' 'sha256-LkAG35gOcn8h6yy6jIApCpO2oWld6EhhWYZVzPjkI4I=' 'sha256-ZDc+PvKoMzOGjDxEe1eOqemVX8Stg0kuuVdOs11QYhU=' 'sha256-cUwGnvSpKmhFjmtXcl00QX2tCFx+WTw3RhT6Lr/Ieo4=' 'sha256-q8CTq881wvRcDkLFJyMmIyU0QMZkbFM8rUaVTElHBvY=' 'sha256-tnxPKRMGPCMPX9M33W/FSzuWEnqYsK8lsi8QNrC40WI=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com/gsi/ https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; frame-src 'self' https://accounts.google.com https://flavourly-27292.firebaseapp.com; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Fri, 25 Dec 2026 18:15:57 GMT",
+      "etag": "W/\"40-wK74GaDyWK3AtC8eHk/Xd7+5QaU\"",
+      "keep-alive": "timeout=5",
+      "referrer-policy": "same-origin",
+      "vary": "Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN"
+    }
+  },
+  {
+    "id": "login controlled failure 0",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_3ab130fd4b843c04"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 1",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_f63436890eef5bf0"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 2",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_4fa7fad56f9aee7b"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 3",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_8617163a71544613"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 4",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_7fe05971a7067ed3"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 5",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_a9f01fbde9b2ac3b"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 6",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_2ada5e6c2887cdda"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 7",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Email or password is incorrect.",
+        "request_id": "req_f9abca1d1e27e8b7"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 8",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 429,
+    "expected": [
+      429
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "TOO_MANY_ATTEMPTS",
+        "message": "Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.",
+        "request_id": "req_b8bdc6c32dd33fb9"
+      }
+    }
+  },
+  {
+    "id": "login controlled failure 9",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 429,
+    "expected": [
+      429
+    ],
+    "pass": true,
+    "body": {
+      "error": {
+        "code": "TOO_MANY_ATTEMPTS",
+        "message": "Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.",
+        "request_id": "req_d11876db2df5aa45"
+      }
+    }
+  },
+  {
+    "id": "short-lived genuine bearer before expiry",
+    "status": 200,
+    "expected": [
+      200
+    ],
+    "pass": true
+  },
+  {
+    "id": "same genuine bearer after expiry",
+    "status": 401,
+    "expected": [
+      401
+    ],
+    "pass": true
+  }
+]

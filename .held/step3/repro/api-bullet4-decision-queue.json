@@ -1,0 +1,108 @@
+{
+  "review_id": "rrev_00000005",
+  "claim_ref": "SYN-CLM-002",
+  "kind": "red_pre_payout",
+  "action": "escalate_for_authorised_decision",
+  "post_status": 200,
+  "post": {
+    "synthetic": true,
+    "review": {
+      "review_id": "rrev_00000005",
+      "workspace_id": "ws_aba7d6de663cb5a56939c57ab99172b5",
+      "claim_ref": "SYN-CLM-002",
+      "policy_ref": "POL-SYN-5102",
+      "kind": "red_pre_payout",
+      "status": "disposed",
+      "owner": "Claims review team (pre-payout)",
+      "created_at": "2026-12-21T11:28:52.084Z",
+      "deadline_at": "2026-12-22T10:28:52.084Z",
+      "assessment_id": "asmt_000001jg",
+      "inputs_sha256": "85f4ef38b0454cd118d73d03ff7f0fb78aeae9d78042840c8e8ccfcdb0127441",
+      "catalogue_version": 1,
+      "amount_cents": 9500000,
+      "reasons": [
+        {
+          "rule_id": "H-02",
+          "rule_name": "Natural death inside the product's verified waiting period",
+          "detail": "Natural death on 2026-11-18, 92 days after cover started on 2026-08-18. Synthetic Family Funeral Standard's verified terms set a 6-month waiting period for natural death, ending 2027-02-18. No exception is on file."
+        },
+        {
+          "rule_id": "S-04",
+          "rule_name": "Unusual registration office",
+          "detail": "The registration office is unusual for this claim."
+        },
+        {
+          "rule_id": "S-05",
+          "rule_name": "Shared certifying doctor",
+          "detail": "The certifying doctor belongs to cluster CERT-CLU-09 in the book."
+        },
+        {
+          "rule_id": "S-06",
+          "rule_name": "Agent pattern",
+          "detail": "The selling agent shows an unusual pattern of early claims or lapses."
+        }
+      ],
+      "rules": [
+        "H-02",
+        "S-04",
+        "S-05",
+        "S-06"
+      ],
+      "evidence": [
+        {
+          "ref": "claims_preview:SYN-CLM-002#policy-schedule",
+          "label": "Insurer record"
+        },
+        {
+          "ref": "claims_preview:SYN-CLM-002#death-notification",
+          "label": "Insurer record"
+        },
+        {
+          "ref": "catalogue:SYN-FUN-STD:v3",
+          "label": "Synthetic Family Funeral Standard terms (Fictional product schedule SYN-FUN-STD v3)"
+        },
+        {
+          "ref": "claims_preview:SYN-CLM-002#registration",
+          "label": "Insurer record"
+        },
+        {
+          "ref": "claims_preview:SYN-CLM-002#medical-certificate",
+          "label": "Insurer record"
+        },
+        {
+          "ref": "claims_preview:SYN-CLM-002#agent-book",
+          "label": "Insurer record"
+        }
+      ],
+      "related_policies": [],
+      "required_verification": [
+        "Confirm the dates against the policy schedule and premium history, and the type of death against the death notification, before payout.",
+        "Confirm the registration with the office.",
+        "Confirm the certificate with the practice.",
+        "Look at the agent's recent book after payment."
+      ],
+      "payment": null,
+      "actions": [
+        {
+          "action": "escalate_for_authorised_decision",
+          "by": "usr_sample_claims_manager",
+          "by_role": "claims_manager",
+          "reason": "Step 3 probe: recording this decision must clear the queue row.",
+          "evidence_refs": [],
+          "confirmed_irregularity": null,
+          "at": "2026-12-23T19:49:28.071Z"
+        }
+      ],
+      "outcome": "escalate_for_authorised_decision",
+      "disposed_at": "2026-12-23T19:49:28.071Z",
+      "elapsed_minutes": 3381,
+      "elapsed_business_hours": 21.52,
+      "assessment_changed": null
+    },
+    "decides": false,
+    "next": "Escalated. Any decline or reduction still goes through the existing two-person decision and appeal route; this is not a decline."
+  },
+  "open_before": 8,
+  "open_after": 7,
+  "review_status_after": "disposed"
+}

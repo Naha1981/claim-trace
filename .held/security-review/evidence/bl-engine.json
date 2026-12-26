@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-12-25T18:41:06.906Z",
+  "module": "engine-level pure functions",
+  "results": [
+    {
+      "id": "BL-SAID",
+      "title": "SA ID Luhn / DOB / gender mismatches fire as data_check leads only",
+      "expected": "check-digit fail, gender mismatch and DOB mismatch each surface as a lead with innocent explanation; no live DHA claim",
+      "observed": "valid id 9001015800088 parsed checksum_ok=true birth=1990-01-01 gender=M; tampered digit detected=true; rules fired: ID number fails its check digit | ID gender digit differs from the recorded gender | Birth date differs from the ID number",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-SUICIDE",
+      "title": "12-month funeral/microinsurance suicide cap vs 24m life wording",
+      "expected": "funeral/microinsurance configured 730d -> effective 365d + compliance lead (U8); life keeps 730d (24m): death at day 400 is outside the capped 365d for funeral (clear) but inside the 730d life wording (lead)",
+      "observed": "funeral={\"days\":365,\"overCap\":true} micro={\"days\":365,\"overCap\":true} life={\"days\":730,\"overCap\":false} null={\"days\":null,\"overCap\":false}; U6(funeral,400d): clear/Policy 400 days old; exclusion 365 days; configured 730 days capped at 365 for this product class; U6(life,400d): lead/Policy 400 days old; exclusion 730 days; U8(funeral): lead",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-CONT",
+      "title": "<31d prior-insurer continuity waiver",
+      "expected": "waives only with prior end date + verified flag + gap 0-31 days; missing/unverified never waives",
+      "observed": "15d+verified=true, 15d+unverified=false, 40d+verified=false, no prior=false",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-ESTATE",
+      "title": "Direct beneficiary vs Letters of Executorship (E5)",
+      "expected": "executor claiming a benefit payable to a nominated beneficiary = lead; nominated-beneficiary claim with no estate letter = clear/not applicable",
+      "observed": "executor path E5: lead/Claim lodged by an executor although the policy names a beneficiary; direct path E5: clear/Claimant role fits the nomination",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-DATES",
+      "title": "Future date_of_death rejected; leap/month-end/day-first/SAST/Excel-serial handled",
+      "expected": "future DOD -> exceptions log, not the queue; 2024-02-29 valid; 2026-02-30 invalid; 31/01/2026 day-first; SAST datetime keeps SA date; Excel serial supported",
+      "observed": "future rejected=true (Date of death 2027-06-01 is in the future. Correct it in the source file and upload again.); leap=2024-02-29; feb30=; dayFirst=2026-01-31; sastMidnight=2026-01-01; serial=2025-12-09",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-AGE",
+      "title": "Waiting-period band arithmetic at leap/month-end boundaries",
+      "expected": "completed-month math never inflates a band: 29 Feb -> 1 Mar = 0 completed months (1 day); 31 Jan -> 28 Feb = 0 months; 31 Jan -> 1 Mar = 1 month",
+      "observed": "leap: 0m/1d band=waiting; monthEnd: 0m/28d; nextDay: 1m/29d",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-MONEY",
+      "title": "TC-017 money math: classes A/B/C/D + protected, dedupe, statement totals, display rounding",
+      "expected": "A credited 100% fee 15% -> fee_cents 11846250 (R 118 462,50 exact); B credited 39487500 fee 5923125; C/D zero; protected fee 0; duplicate saving refused (DUPLICATE_SAVING); statement totals reconcile to confirmed rows; headline exact cents=true",
+      "observed": "A={\"credited_cents\":78975000,\"fee_cents\":11846250} B={\"credited_cents\":39487500,\"fee_cents\":5923125} C={\"credited_cents\":0,\"fee_cents\":0} D={\"credited_cents\":0,\"fee_cents\":0} P={\"credited_cents\":5000000,\"fee_cents\":0}; statement entries=3 credited=123462500 (expect 123462500) fee=17769375 (expect 17769375); headline=\"R1234625.00 credited across 3 confirmed entries.\"; DISPLAY: fee card renders formatZar -> \"R 118 463\" while exact row value is R 118 462,50",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-WEBHOOK",
+      "title": "Webhook redelivery guard (checkWebhookFreshness)",
+      "expected": "first push ok; same X-Webhook-Id -> 409 WEBHOOK_REPLAYED; >5min stale -> 401; malformed headers -> 400",
+      "observed": "ok=null; replay=WEBHOOK_REPLAYED/409; stale=WEBHOOK_STALE/401; bad=WEBHOOK_REPLAY_HEADERS/400",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-FORMAT",
+      "title": "formatZar whole-rand rounding vs exact cents; formatDate",
+      "expected": "formatZar rounds (card layer loses cents); formatDate handles leap date",
+      "observed": "formatZar(118462.5)=\"R 118 463\"; formatZar(-0.4)=\"R 0\"; formatDate('2024-02-29')=\"29 Feb 2024\"",
+      "verdict": "PASS"
+    }
+  ]
+}

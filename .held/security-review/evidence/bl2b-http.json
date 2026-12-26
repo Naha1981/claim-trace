@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-12-25T18:45:21.332Z",
+  "target": "http://127.0.0.1:3320",
+  "results": [
+    {
+      "id": "TC-017a",
+      "title": "Finance proposes a Class A saving (R18,500.00)",
+      "expected": "201 proposed; credited=1850000; fee=277500 (15%)",
+      "observed": "201 credited=1850000 fee=277500 status=proposed",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017b",
+      "title": "Same claim+class+gross booked again with different wording (F-07 regression)",
+      "expected": "409 DUPLICATE_SAVING; one saving",
+      "observed": "409 DUPLICATE_SAVING",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017c",
+      "title": "Proposer tries to confirm own saving (F-06 regression)",
+      "expected": "409 SECOND_PERSON_REQUIRED",
+      "observed": "409 SECOND_PERSON_REQUIRED",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017d",
+      "title": "Confirm reachability across configured seats",
+      "expected": "only the finance desk holds confirm_saving; single finance seat => no eligible second person exists in this rig",
+      "observed": "tenant_admin=403/FORBIDDEN; co_admin=403/FORBIDDEN; read_only/executive=403/FORBIDDEN; investigator=403/FORBIDDEN",
+      "verdict": "RECORDED",
+      "pilot_note": "Maker-checker is enforced, but with one finance seat per organisation the confirmed-savings/fee-invoice stage is unreachable through the configured seats"
+    },
+    {
+      "id": "TC-017e",
+      "title": "15% Pilot Fee on R 789 750,00 (Class A) + classes B/C + protected",
+      "expected": "A credited 78975000 fee 11846250 = R 118 462,50 exact; B credited 39487500 fee 5923125; C zero; protected fee 0",
+      "observed": "A 201 credited=78975000 fee=11846250; B credited=39487500 fee=5923125; C credited=0 fee=0; protected credited=5000000 fee=0",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017f",
+      "title": "Statement build 2026-12 (all entries proposed, none confirmable)",
+      "expected": "counts confirmed only; headline exact cents",
+      "observed": "200; entries=0; headline=\"No confirmed savings this month.\"",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017g",
+      "title": "Savings screen (/api/state ledger_entries) vs savings API (/api/v1/savings-ledger)",
+      "expected": "cards reconcile to the rows behind them",
+      "observed": "API items=10; screen rows=0; overlap=0 — two different ledgers feed the same feature (F-20 contradiction persists)",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "TC-025",
+      "title": "Ask why a claim was flagged; inspect cited evidence",
+      "expected": "every statement traces to evidence with provenance; live model grounding",
+      "observed": "agent-context 200 (related_evidence=10); agent-analyze 201 provider=\"Deterministic NahaShield Engine\" model=\"claims-rules-v1\" synthetic_only=true brief_checks=6",
+      "verdict": "PARTIAL (deterministic rule-grounded brief with evidence provenance; live model NOT_SET_UP — LLM grounding BLOCKED)",
+      "run_keys": [
+        "run_id",
+        "org_id",
+        "claim_id",
+        "agent_id",
+        "agent_name",
+        "requested_by_role",
+        "requested_by_id",
+        "prompt_text",
+        "provider_label",
+        "model_label",
+        "synthetic_only",
+        "duration_ms",
+        "brief",
+        "created_at"
+      ],
+      "brief_head": [
+        "Evaluated sample claim CLM-A001-SYN under ClaimTrace deterministic engine (2026-12-25T18:45:21.313Z).",
+        "Claims SLA Clock check (2-day clock: 2 biz day(s) left; 2-day due 2026-12-29).",
+        "Document Evidence & Vault provenance check (10 hash-chained records linked to CLM-A001-SYN/POL-A001-SYN)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2643 @@
+{
+  "generated_at": "2026-12-25T22:09:04.048Z",
+  "base": "http://127.0.0.1:3320",
+  "partial": true,
+  "overview_stubbed": true,
+  "consoleFail": [
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    },
+    {
+      "role": "read_only",
+      "path": "/api/ai/regulatory-feed",
+      "status": 502
+    }
+  ],
+  "sweep": [
+    {
+      "role": "admin",
+      "viewport": "desktop_1440x900",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6754,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "desktop_1440x900",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6801,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "laptop_1366x768",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6781,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "laptop_1366x768",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6785,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "tablet_768x1024",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1621,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "tablet_768x1024",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 1709,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "mobile_390x844",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 22,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1606,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "viewport": "mobile_390x844",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 11,
+      "loading_or_empty_markers": [],
+      "load_ms": 1759,
+      "console_errors": 0,
+      "console_error_samples": []
+    },
+    {
+      "role": "admin",
+      "clickthrough": [
+        {
+          "path": "/claims",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "T",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/claims",
+          "label": "Claims queue",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/claims",
+          "label": "Before payout",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Finding reviews",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Executive board",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "T",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Account and sign-in",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "SIM swap & RICA check",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/vault",
+          "label": "Evidence vault",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Executive board",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "T",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Account and sign-in",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Board & Assurance Pack",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Connections",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Data sources",
+          "console_errors_new": 0
+        }
+      ],
+      "focusWalk": {
+        "stops": [
+          {
+            "tag": "a",
+            "label": "Skip to content",
+            "focus_outline": true
+          },
+          {
+            "tag": "a",
+            "label": "ClaimTrace",
+            "focus_outline": true
+          },
+          {
+            "tag": "input",
+            "label": "Search modules",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "0",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "More options",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "T",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Needs Your OK",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Claims queue",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Before payout",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Finding reviews",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          }
+        ],
+        "focus_moves": true,
+        "focus_visible_ratio": 100
+      }
+    },
+    {
+      "role": "investigator",
+      "viewport": "desktop_1440x900",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6782,
+      "console_errors": 2,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "desktop_1440x900",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6795,
+      "console_errors": 5,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "laptop_1366x768",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6734,
+      "console_errors": 7,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "laptop_1366x768",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6808,
+      "console_errors": 10,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "tablet_768x1024",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1620,
+      "console_errors": 12,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "tablet_768x1024",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 1619,
+      "console_errors": 15,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "mobile_390x844",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 22,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1691,
+      "console_errors": 17,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "viewport": "mobile_390x844",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 11,
+      "loading_or_empty_markers": [],
+      "load_ms": 2111,
+      "console_errors": 20,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "investigator",
+      "clickthrough": [
+        {
+          "path": "/claims",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "I",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Claims queue",
+          "console_errors_new": 5,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/claims",
+          "label": "Before payout",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Finding reviews",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "I",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/vault",
+          "label": "SIM swap & RICA check",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Evidence vault",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 3,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "I",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Board & Assurance Pack",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Connections",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Data sources",
+          "console_errors_new": 0
+        }
+      ],
+      "focusWalk": {
+        "stops": [
+          {
+            "tag": "a",
+            "label": "Skip to content",
+            "focus_outline": true
+          },
+          {
+            "tag": "a",
+            "label": "ClaimTrace",
+            "focus_outline": true
+          },
+          {
+            "tag": "input",
+            "label": "Search modules",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "0",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "More options",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "I",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Needs Your OK",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Claims queue",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Before payout",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Finding reviews",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          }
+        ],
+        "focus_moves": true,
+        "focus_visible_ratio": 100
+      }
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "desktop_1440x900",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6777,
+      "console_errors": 2,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "desktop_1440x900",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6780,
+      "console_errors": 5,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "laptop_1366x768",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6752,
+      "console_errors": 7,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "laptop_1366x768",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6776,
+      "console_errors": 10,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "tablet_768x1024",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1687,
+      "console_errors": 12,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "tablet_768x1024",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 1581,
+      "console_errors": 15,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "mobile_390x844",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 22,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1542,
+      "console_errors": 17,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "viewport": "mobile_390x844",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 11,
+      "loading_or_empty_markers": [],
+      "load_ms": 2252,
+      "console_errors": 20,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "finance_auditor",
+      "clickthrough": [
+        {
+          "path": "/claims",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "F",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Account and sign-in",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Claims queue",
+          "console_errors_new": 3,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/claims",
+          "label": "Before payout",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Finding reviews",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "F",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "SIM swap & RICA check",
+          "console_errors_new": 3,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/vault",
+          "label": "Evidence vault",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "F",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Board & Assurance Pack",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Connections",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Data sources",
+          "console_errors_new": 0
+        }
+      ],
+      "focusWalk": {
+        "stops": [
+          {
+            "tag": "a",
+            "label": "Skip to content",
+            "focus_outline": true
+          },
+          {
+            "tag": "a",
+            "label": "ClaimTrace",
+            "focus_outline": true
+          },
+          {
+            "tag": "input",
+            "label": "Search modules",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "0",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "More options",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "F",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Needs Your OK",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Claims queue",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Before payout",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Finding reviews",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          }
+        ],
+        "focus_moves": true,
+        "focus_visible_ratio": 100
+      }
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "desktop_1440x900",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6743,
+      "console_errors": 2,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "desktop_1440x900",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6763,
+      "console_errors": 5,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "desktop_1440x900",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 48,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 7102,
+      "console_errors": 6,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "desktop_1440x900",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 54,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 3,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 6733,
+      "console_errors": 8,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "tablet_768x1024",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1543,
+      "console_errors": 10,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "tablet_768x1024",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 2088,
+      "console_errors": 13,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "tablet_768x1024",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 49,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 1190,
+      "console_errors": 14,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "tablet_768x1024",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 55,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 3,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 1591,
+      "console_errors": 16,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "mobile_390x844",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 22,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1747,
+      "console_errors": 18,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "mobile_390x844",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 11,
+      "loading_or_empty_markers": [],
+      "load_ms": 2151,
+      "console_errors": 21,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "mobile_390x844",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 49,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 9,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 1252,
+      "console_errors": 22,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "viewport": "mobile_390x844",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 55,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 1549,
+      "console_errors": 24,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "claims_handler",
+      "clickthrough": [
+        {
+          "path": "/claims",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "C",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Account and sign-in",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Claims queue",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Before payout",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Finding reviews",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "C",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "SIM swap & RICA check",
+          "console_errors_new": 3,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/vault",
+          "label": "Evidence vault",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Executive board",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "C",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Account and sign-in",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Board & Assurance Pack",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Connections",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Data sources",
+          "console_errors_new": 0
+        }
+      ],
+      "focusWalk": {
+        "stops": [
+          {
+            "tag": "a",
+            "label": "Skip to content",
+            "focus_outline": true
+          },
+          {
+            "tag": "a",
+            "label": "ClaimTrace",
+            "focus_outline": true
+          },
+          {
+            "tag": "input",
+            "label": "Search modules",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "0",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "More options",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "C",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Needs Your OK",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Claims queue",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Before payout",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Finding reviews",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          }
+        ],
+        "focus_moves": true,
+        "focus_visible_ratio": 100
+      }
+    },
+    {
+      "role": "read_only",
+      "viewport": "desktop_1440x900",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 43,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 6756,
+      "console_errors": 2,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "desktop_1440x900",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 51,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 6780,
+      "console_errors": 5,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "desktop_1440x900",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 48,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 7132,
+      "console_errors": 6,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "desktop_1440x900",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 54,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 3,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 6739,
+      "console_errors": 8,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "tablet_768x1024",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 19,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1539,
+      "console_errors": 10,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "tablet_768x1024",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 13,
+      "loading_or_empty_markers": [
+        "No paid-out amount is supplied by this claims queue."
+      ],
+      "load_ms": 1648,
+      "console_errors": 13,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "tablet_768x1024",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 49,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 1217,
+      "console_errors": 14,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "tablet_768x1024",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [
+        {
+          "tag": "kbd",
+          "text": "⌘K /",
+          "ratio": 2.53,
+          "fg": "rgb(86, 96, 121)",
+          "bg": "rgb(23,32,66)"
+        }
+      ],
+      "buttons_total": 55,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 3,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 1746,
+      "console_errors": 16,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "mobile_390x844",
+      "path": "/",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 44,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Daily Triage",
+      "subtext_chars": 56,
+      "horiz_overflow": 0,
+      "small_text_px": 22,
+      "loading_or_empty_markers": [
+        "Loading the open red and amber totals from the server.",
+        "They suggest; a person decides. No live Home Affairs (DHA), "
+      ],
+      "load_ms": 1634,
+      "console_errors": 18,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "mobile_390x844",
+      "path": "/claims",
+      "walk_capped": true,
+      "contrast_issues": [],
+      "buttons_total": 52,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Claims queue",
+      "subtext_chars": 64,
+      "horiz_overflow": 0,
+      "small_text_px": 11,
+      "loading_or_empty_markers": [],
+      "load_ms": 2168,
+      "console_errors": 21,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "mobile_390x844",
+      "path": "/intake",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 49,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Intake",
+      "subtext_chars": 48,
+      "horiz_overflow": 0,
+      "small_text_px": 9,
+      "loading_or_empty_markers": [
+        "No feed or connector deliveries yet. File uploads and typed-"
+      ],
+      "load_ms": 1251,
+      "console_errors": 22,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "viewport": "mobile_390x844",
+      "path": "/vault",
+      "walk_capped": false,
+      "contrast_issues": [],
+      "buttons_total": 55,
+      "buttons_no_name": 0,
+      "imgs_no_alt": 1,
+      "inputs_no_label": 0,
+      "h1": 1,
+      "h1_text": "Evidence vault",
+      "subtext_chars": 45,
+      "horiz_overflow": 0,
+      "small_text_px": 6,
+      "loading_or_empty_markers": [
+        "[Policy Schedule / Consent Record · Drag-and-Drop] File \"syn"
+      ],
+      "load_ms": 1794,
+      "console_errors": 24,
+      "console_error_samples": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+        "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+      ]
+    },
+    {
+      "role": "read_only",
+      "clickthrough": [
+        {
+          "path": "/claims",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "R",
+          "console_errors_new": 5,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Account and sign-in",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Claims queue",
+          "console_errors_new": 2,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/claims",
+          "label": "Before payout",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Finding reviews",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/claims",
+          "label": "Executive board",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "R",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Account and sign-in",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/vault",
+          "label": "SIM swap & RICA check",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/vault",
+          "label": "Evidence vault",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Executive board",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/vault",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "0",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Inspect Heatmap",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "R",
+          "console_errors_new": 1,
+          "error_sample": "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Account and sign-in",
+          "console_errors_new": 4,
+          "error_sample": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Financial Ledger & Sign-off",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Board & Assurance Pack",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Connections",
+          "console_errors_new": 0
+        },
+        {
+          "path": "/savings-ledger",
+          "label": "Data sources",
+          "console_errors_new": 0
+        }
+      ],
+      "focusWalk": {
+        "stops": [
+          {
+            "tag": "a",
+            "label": "Skip to content",
+            "focus_outline": true
+          },
+          {
+            "tag": "a",
+            "label": "ClaimTrace",
+            "focus_outline": true
+          },
+          {
+            "tag": "input",
+            "label": "Search modules",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "0",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "More options",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "R",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Needs Your OK",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Claims queue",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Before payout",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Finding reviews",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          },
+          {
+            "tag": "button",
+            "label": "Document forensics",
+            "focus_outline": true
+          }
+        ],
+        "focus_moves": true,
+        "focus_visible_ratio": 100
+      }
+    }
+  ]
+}

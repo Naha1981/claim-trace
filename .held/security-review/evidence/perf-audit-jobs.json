@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-25T19:07:22.832Z",
+  "app_pid": 216504,
+  "runs": [
+    {
+      "rows": 10000,
+      "job_id": "4c4ea2b0-6653-48d4-bc80-fc39325cc5a8",
+      "create_status": 201,
+      "upload_ms": 64,
+      "run_status": 202,
+      "process_ms": 3071,
+      "final_state": "completed",
+      "polls": 3,
+      "rss_after_mb": 376.9,
+      "result_keys": [
+        "file_name",
+        "synthetic",
+        "format",
+        "source_sha256",
+        "source_bytes",
+        "ingest_report",
+        "summary",
+        "findings",
+        "checks_not_used",
+        "recovery_candidates",
+        "death_checklist",
+        "tracing_sources"
+      ],
+      "flagged": 10000
+    },
+    {
+      "rows": 20000,
+      "job_id": "200f4da1-1073-4032-8716-b8de4a60781f",
+      "create_status": 201,
+      "upload_ms": 40,
+      "run_status": 202,
+      "process_ms": 7076,
+      "final_state": "completed",
+      "polls": 6,
+      "rss_after_mb": 569.7,
+      "result_keys": [
+        "file_name",
+        "synthetic",
+        "format",
+        "source_sha256",
+        "source_bytes",
+        "ingest_report",
+        "summary",
+        "findings",
+        "checks_not_used",
+        "recovery_candidates",
+        "death_checklist",
+        "tracing_sources"
+      ],
+      "flagged": 20000
+    }
+  ]
+}

@@ -1,0 +1,691 @@
+[
+  {
+    "tenant": "TENANT_ALPHA",
+    "claims": [
+      {
+        "claim_id": "CLM-A001-SYN",
+        "marker_present": true,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A002-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A003-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A004-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A005-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A006-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A007-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A008-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A009-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-A010-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EVD-0001",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0002",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0003",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0004",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0005",
+        "case_ref": "CLM-A002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0006",
+        "case_ref": "CLM-A002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0007",
+        "case_ref": "CLM-A002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0008",
+        "case_ref": "CLM-A002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0009",
+        "case_ref": "CLM-A003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0010",
+        "case_ref": "CLM-A003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0011",
+        "case_ref": "CLM-A003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0012",
+        "case_ref": "CLM-A003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0013",
+        "case_ref": "CLM-A004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0014",
+        "case_ref": "CLM-A004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0015",
+        "case_ref": "CLM-A004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0016",
+        "case_ref": "CLM-A004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0017",
+        "case_ref": "CLM-A005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0018",
+        "case_ref": "CLM-A005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0019",
+        "case_ref": "CLM-A005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0020",
+        "case_ref": "CLM-A005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0021",
+        "case_ref": "CLM-A006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0022",
+        "case_ref": "CLM-A006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0023",
+        "case_ref": "CLM-A006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0024",
+        "case_ref": "CLM-A006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0025",
+        "case_ref": "CLM-A007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0026",
+        "case_ref": "CLM-A007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0027",
+        "case_ref": "CLM-A007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0028",
+        "case_ref": "CLM-A007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0029",
+        "case_ref": "CLM-A008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0030",
+        "case_ref": "CLM-A008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0031",
+        "case_ref": "CLM-A008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0032",
+        "case_ref": "CLM-A008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0033",
+        "case_ref": "CLM-A009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0034",
+        "case_ref": "CLM-A009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0035",
+        "case_ref": "CLM-A009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0036",
+        "case_ref": "CLM-A009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0037",
+        "case_ref": "CLM-A010-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0038",
+        "case_ref": "CLM-A010-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0039",
+        "case_ref": "CLM-A010-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0040",
+        "case_ref": "CLM-A010-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0041",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0042",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0043",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0044",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0045",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": true
+      },
+      {
+        "id": "EVD-0046",
+        "case_ref": "CLM-A001-SYN",
+        "contains_beta_reference": false
+      }
+    ]
+  },
+  {
+    "tenant": "TENANT_BETA",
+    "claims": [
+      {
+        "claim_id": "CLM-B001-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B002-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B003-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B004-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B005-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B006-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B007-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B008-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B009-SYN",
+        "marker_present": false,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      },
+      {
+        "claim_id": "CLM-B010-SYN",
+        "marker_present": true,
+        "routing_source_keys": [
+          "phone",
+          "bank_account",
+          "product_code",
+          "date_of_death",
+          "funeral_parlour",
+          "policy_inception_date"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EVD-0001",
+        "case_ref": "CLM-B001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0002",
+        "case_ref": "CLM-B001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0003",
+        "case_ref": "CLM-B001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0004",
+        "case_ref": "CLM-B001-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0005",
+        "case_ref": "CLM-B002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0006",
+        "case_ref": "CLM-B002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0007",
+        "case_ref": "CLM-B002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0008",
+        "case_ref": "CLM-B002-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0009",
+        "case_ref": "CLM-B003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0010",
+        "case_ref": "CLM-B003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0011",
+        "case_ref": "CLM-B003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0012",
+        "case_ref": "CLM-B003-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0013",
+        "case_ref": "CLM-B004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0014",
+        "case_ref": "CLM-B004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0015",
+        "case_ref": "CLM-B004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0016",
+        "case_ref": "CLM-B004-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0017",
+        "case_ref": "CLM-B005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0018",
+        "case_ref": "CLM-B005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0019",
+        "case_ref": "CLM-B005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0020",
+        "case_ref": "CLM-B005-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0021",
+        "case_ref": "CLM-B006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0022",
+        "case_ref": "CLM-B006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0023",
+        "case_ref": "CLM-B006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0024",
+        "case_ref": "CLM-B006-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0025",
+        "case_ref": "CLM-B007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0026",
+        "case_ref": "CLM-B007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0027",
+        "case_ref": "CLM-B007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0028",
+        "case_ref": "CLM-B007-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0029",
+        "case_ref": "CLM-B008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0030",
+        "case_ref": "CLM-B008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0031",
+        "case_ref": "CLM-B008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0032",
+        "case_ref": "CLM-B008-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0033",
+        "case_ref": "CLM-B009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0034",
+        "case_ref": "CLM-B009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0035",
+        "case_ref": "CLM-B009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0036",
+        "case_ref": "CLM-B009-SYN",
+        "contains_beta_reference": false
+      },
+      {
+        "id": "EVD-0037",
+        "case_ref": "CLM-B010-SYN",
+        "contains_beta_reference": true
+      },
+      {
+        "id": "EVD-0038",
+        "case_ref": "CLM-B010-SYN",
+        "contains_beta_reference": true
+      },
+      {
+        "id": "EVD-0039",
+        "case_ref": "CLM-B010-SYN",
+        "contains_beta_reference": true
+      },
+      {
+        "id": "EVD-0040",
+        "case_ref": "CLM-B010-SYN",
+        "contains_beta_reference": true
+      },
+      {
+        "id": "EVD-0041",
+        "case_ref": "CLM-B010-SYN",
+        "contains_beta_reference": true
+      }
+    ]
+  }
+]
