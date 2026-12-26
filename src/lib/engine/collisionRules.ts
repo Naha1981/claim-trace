@@ -556,14 +556,25 @@ function ruleD(ctx: Ctx, claims: NetClaim[]) {
       shared++;
       if (hh.size < p.minHouseholds) continue;
       const proxy = [...hh.values()].some((b) => b !== 'household');
-      const hold = kind === 'bank_account' && p.holdMinHouseholds > 0 && hh.size >= p.holdMinHouseholds;
+      // Funeral Parlour Cession Safeguard ("Lawrence's Rule"): when the shared account
+      // is the cession account of the ONE funeral parlour named on every claim in the
+      // group, frequency alone never holds a payment — the lead stays visible with an
+      // innocent note, the hold goes. Parlour-area (rule c), duplicate-invoice (rule m)
+      // and parlour–doctor collusion rules are unaffected and still fire on their own facts.
+      const parlourKeys = kind === 'bank_account' ? new Set(s.claims.map((c) => partyOf(c, 'funeral_parlour')?.key).filter(Boolean)) : new Set<string>();
+      // Collusion guard: the same doctor on every claim too (parlour + doctor + account)
+      // is the ring pattern, not a plain cession — the hold stays for that.
+      const doctorKeys = kind === 'bank_account' ? new Set(s.claims.map((c) => partyOf(c, 'doctor')?.key).filter(Boolean)) : new Set<string>();
+      const sharedDoctor = doctorKeys.size === 1 && s.claims.every((c) => partyOf(c, 'doctor') !== undefined);
+      const parlourCession = kind === 'bank_account' && !sharedDoctor && parlourKeys.size === 1 && s.claims.every((c) => partyOf(c, 'funeral_parlour') !== undefined);
+      const hold = kind === 'bank_account' && !parlourCession && p.holdMinHouseholds > 0 && hh.size >= p.holdMinHouseholds;
       const word = kind === 'bank_account' ? 'bank account' : kind === 'email' ? 'e-mail address' : 'phone';
       lead(ctx, 'd', {
         pattern: `One ${word} on claims from ${hh.size} unrelated households`,
         subject_kind: kind, subject_label: s.label, subject_key: s.key, variant: kind,
         claim_refs: s.claims.map((c) => c.ref).sort(),
         matched: matchedFor(s.claims, kind),
-        measure: { basis: 'book_baseline', count: hh.size, total: s.claims.length, rate: null, peer_rate: null, multiple: null, observed: `${plural(hh.size, 'household')} across ${plural(s.claims.length, 'claim')}${proxy ? ' (households judged by claimant where no household column)' : ''}`, baseline: '' },
+        measure: { basis: 'book_baseline', count: hh.size, total: s.claims.length, rate: null, peer_rate: null, multiple: null, observed: `${plural(hh.size, 'household')} across ${plural(s.claims.length, 'claim')}${proxy ? ' (households judged by claimant where no household column)' : ''}${parlourCession ? ' Shared account is the cession account of the funeral parlour named on every claim — frequency alone does not hold these payouts.' : ''}`, baseline: '' },
         match_confidence: minConfidence(s.claims, kind, s.key), match_basis: CONFIDENCE_BASIS[kind],
         strength: hh.size >= Math.max(3, p.minHouseholds + 1) ? 'strong' : 'moderate',
         hold, hold_reason: hold ? `One bank account would receive payouts for ${hh.size} unrelated households. Confirm the account holder before paying.` : null,

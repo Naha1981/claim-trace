@@ -18,7 +18,7 @@ import type {
 } from '../lib/engine/types';
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
-import { apiFetch, formatZar } from '../utils/format';
+import { apiFetch, formatZar, formatZarExact } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
 import { auditUi, downloadText } from './v2/api';
 import { csvRow } from '../lib/csvCell';
@@ -207,7 +207,7 @@ export const ReportsView: React.FC<{
             <ol className="mt-3 space-y-3">
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
                 <p className="text-xs text-slate-400">Slide 1 · Money position</p>
-                <p className="text-lg font-semibold text-slate-100 mt-1 break-words">{formatZar(summary.incremental_protected_live)} protected live · {formatZar(summary.bank_reconciled_cash_received)} recovered and bank-reconciled</p>
+                <p className="text-lg font-semibold text-slate-100 mt-1 break-words">{formatZarExact(summary.incremental_protected_live)} protected live · {formatZarExact(summary.bank_reconciled_cash_received)} recovered and bank-reconciled</p>
                 <Source label="Savings Ledger" route="/savings-ledger" />
               </li>
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
@@ -227,7 +227,7 @@ export const ReportsView: React.FC<{
               </li>
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
                 <p className="text-xs text-slate-400">Slide 5 · Assurance and boundaries</p>
-                <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p>
+                <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZarExact(summary.would_have_protected_backtest)} is excluded from live outcomes.</p>
                 <Source label="Audit & assurance" route="/compliance" />
               </li>
             </ol>
@@ -263,7 +263,7 @@ export const ReportsView: React.FC<{
                     <tr key={e.entry_id} className="border-b border-slate-800 align-top">
                       <td className="py-2 pr-3 text-slate-100 font-semibold whitespace-nowrap">{e.case_ref}</td>
                       <td className="py-2 pr-3 text-slate-300">{classOf.get(e.entry_id)?.cls ? `Class ${classOf.get(e.entry_id)!.cls} · ${Math.round(classOf.get(e.entry_id)!.rate * 100)}%` : 'Not counted (duplicate)'}</td>
-                      <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZar(e.amount_at_stake)}</td>
+                      <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZarExact(e.amount_at_stake)}</td>
                       <td className="py-2 pr-3 text-slate-300">{e.forensics_signoff && e.finance_signoff ? `Dual · ${e.forensics_signoff_by ?? 'forensics'} + ${e.finance_signoff_by ?? 'finance'}` : 'Pending'}</td>
                       <td className="py-2 text-slate-300">{e.bank_reconciled ? 'Bank-reconciled' : 'Not bank-reconciled'}</td>
                     </tr>
@@ -317,7 +317,7 @@ export const ReportsView: React.FC<{
           {open === 'certificate' && (
             <div className="mt-3">
               <AttributionCertificate sav={sav} attr={attr} preview={preview} />
-              <p className="ct-no-print text-xs text-slate-400 mt-2">Totals are the same engine sums the Savings ledger shows (Net {formatZar(sav.net)} = protected {formatZar(sav.protected_live)} + saved {formatZar(sav.saved)} − review cost {formatZar(sav.review_cost)} − legal {formatZar(sav.legal)}).{preview ? ' Printed from the Demo Preview: no audit record while signed out.' : ' The print is audit-logged.'}</p>
+              <p className="ct-no-print text-xs text-slate-400 mt-2">Totals are the same engine sums the Savings ledger shows (Net {formatZarExact(sav.net)} = protected {formatZarExact(sav.protected_live)} + saved {formatZarExact(sav.saved)} − review cost {formatZarExact(sav.review_cost)} − legal {formatZarExact(sav.legal)}).{preview ? ' Printed from the Demo Preview: no audit record while signed out.' : ' The print is audit-logged.'}</p>
             </div>
           )}
 
@@ -346,17 +346,17 @@ export const ReportsView: React.FC<{
 function AttributionCertificate({ sav, attr, preview }: { sav: ReturnType<typeof savingsModel>; attr: ReturnType<typeof attributionModel>; preview: boolean }) {
   const today = new Date().toISOString().slice(0, 10);
   const rows: Array<[string, string]> = [
-    ['Protected before payout (live)', formatZar(sav.protected_live)],
-    ['Legal / review spend saved', formatZar(sav.saved)],
-    ['Cash recovered and bank-reconciled', formatZar(sav.recovered_cash)],
-    ['Review cost', `\u2212 ${formatZar(sav.review_cost)}`],
-    ['Legal cost', `\u2212 ${formatZar(sav.legal)}`],
-    ['Net value', formatZar(sav.net)],
-    [CLASS_LABEL.A, formatZar(attr.totals.A.creditable)],
-    [CLASS_LABEL.B, formatZar(attr.totals.B.creditable)],
-    [CLASS_LABEL.C, `${formatZar(0)} (${attr.totals.C.count} line${attr.totals.C.count === 1 ? '' : 's'} flagged first by the insurer's existing control)`],
-    ['Creditable value (Class A + B)', formatZar(attr.creditable)],
-    [`${Math.round(PILOT_FEE_RATE * 100)}% Illustrative Pilot Fee`, formatZar(attr.fee)],
+    ['Protected before payout (live)', formatZarExact(sav.protected_live)],
+    ['Legal / review spend saved', formatZarExact(sav.saved)],
+    ['Cash recovered and bank-reconciled', formatZarExact(sav.recovered_cash)],
+    ['Review cost', `\u2212 ${formatZarExact(sav.review_cost)}`],
+    ['Legal cost', `\u2212 ${formatZarExact(sav.legal)}`],
+    ['Net value', formatZarExact(sav.net)],
+    [CLASS_LABEL.A, formatZarExact(attr.totals.A.creditable)],
+    [CLASS_LABEL.B, formatZarExact(attr.totals.B.creditable)],
+    [CLASS_LABEL.C, `${formatZarExact(0)} (${attr.totals.C.count} line${attr.totals.C.count === 1 ? '' : 's'} flagged first by the insurer's existing control)`],
+    ['Creditable value (Class A + B)', formatZarExact(attr.creditable)],
+    [`${Math.round(PILOT_FEE_RATE * 100)}% Illustrative Pilot Fee`, formatZarExact(attr.fee)],
   ];
   return (
     <div className="v2-cert v2-cert-print" data-testid="v2-attribution-certificate">

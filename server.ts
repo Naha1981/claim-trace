@@ -513,7 +513,9 @@ async function startServer() {
   // Work analytics from the signed-in organisation's own audit trail (counts only; admin roles).
   app.use('/api/v1/analytics', activityAnalyticsRoutes({ snapshot: () => store.getSnapshot() as never }));
   if (process.env.NAHASHIELD_SCHEDULER !== 'off') startScheduler(process.env.NAHASHIELD_SCHEDULER_TENANT ?? 'ten_demo');
-  app.use('/api/ops', incidentControlRoutes());
+  // Demo headers are honoured only outside insurer-data mode (sample/demo server);
+  // on an insurer-data server the bare factory fails closed without a sign-in.
+  app.use('/api/ops', incidentControlRoutes({ allowDemoHeaders: !insurerData() }));
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
   const synthChat = new SynthChat({
     sink: (e) => store.logAudit({ actor_role: 'head_of_forensics', actor_id: e.actor_id, action: e.action, object_type: 'claim', object_id: e.object_id, details: e.details }),

@@ -10,6 +10,20 @@ export function formatZar(amount: number): string {
   return rounded < 0 ? `-R ${abs}` : `R ${abs}`;
 }
 
+/**
+ * Rand with exact cents for fee, attribution and invoice figures: "R 118 462.50".
+ * The money engine works in integer cents, so these figures are never rounded to
+ * whole rand (a 15% fee on R 789 750 is R 118 462.50, not R 118 463).
+ */
+export function formatZarExact(amount: number): string {
+  const cents = Math.round(amount * 100);
+  const neg = cents < 0;
+  const abs = Math.abs(cents);
+  const rands = Math.floor(abs / 100).toLocaleString('en-ZA');
+  const rem = String(abs % 100).padStart(2, '0');
+  return `${neg ? '-' : ''}R ${rands}.${rem}`;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** Plain date for people: "8 Dec 2026". Accepts ISO strings or Date; returns '' for nothing valid. */
 export function formatDate(value: string | Date | null | undefined): string {

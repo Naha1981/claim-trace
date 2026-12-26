@@ -2,7 +2,7 @@ import { InfoNote } from './Note';
 import React from 'react';
 import '../manager.css';
 import * as V from '../lib/engine/valueBoard';
-import { formatZar } from '../utils/format';
+import { formatZar, formatZarExact } from '../utils/format';
 import { getSession, can, getToken } from '../lib/engine/tenantAccess';
 import { deskToken, roleMaySignOff, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { csvRow } from '../lib/csvCell';
@@ -71,7 +71,7 @@ export function ValueBoard() {
     </div>
     <div role="tabpanel" id="vb-panel-ledger" aria-labelledby="vb-tab-ledger" hidden={tab !== 'ledger'}>
     <section className="mw-panel" aria-label="Ledger">
-      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
+      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZarExact(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZarExact(V.fee(e))}</td>
         <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
       {!mayApprove && <div data-testid="signin-needed" className="mw-grey ct-inline-note">{acct ? `View only. As ${roleLabel(acct)} you cannot sign off; Finance or a claims manager does.` : 'Sign in as Finance or a claims manager to sign off.'}<InfoNote title="About sign-off"><p>Sign-off and bank match need a signed-in manager or finance user. Two different people must sign.</p><p>Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p></InfoNote></div>}
       {srvMsg && <p role="alert">{srvMsg}</p>}
