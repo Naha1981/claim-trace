@@ -1,63 +1,112 @@
-# Business-logic results
+# Business logic, financial integrity & contradictions: Prompt 2
 
-These tests check the brief's business rules:
-- Evidence states stay distinct.
-- No double-counted savings.
-- Estimated, assisted, verified and recovered amounts stay separate.
-- Idempotency.
-- Unavailable is never treated as negative.
-- No fabricated scores.
+**Date:** 2026-12-26 · **Code:** `main` at `7ba80b9` · **Mode:** report-only — no application code changed.
+**Method:** pure-function edge probes against current source + an in-process harness driving the real `workspaceApiRoutes` with signed tokens for two tenants (`ten_P2A`, `ten_P2B`), reusing the `qa/phase2/` equivalents and the Phase 2 BL register as the retest baseline (prior report preserved in `reports/prior-79230e0/business_logic_results.md`). The attached fixture pack was again absent from the workspace; repo equivalents used. Disposable only — no production, no external calls (the engine is pure functions; no Home Affairs/bank lookups were made or claimed).
 
-Scripts: `qa/phase2/bizlogic.mjs`, `collision.mjs`, `extra.mjs`, `tc012.mjs`, plus ad-hoc probes `/tmp/p2bl2.mjs` and `/tmp/p2c45.mjs`, whose output is quoted below. Evidence: `qa/phase2/evidence/bizlogic.json`, `collision.json`, `extra.json`, `tc012.json`.
+## Summary
 
-**Script errors corrected.** Four `bizlogic.mjs` verdicts were wrong because of mistakes in my test script. They were re-checked by hand, and the corrected verdicts are below. The original JSON is kept unedited, so the change is visible.
-- **BL-04:** the script picked a claim whose required list was empty, so its PASS did not test the rule.
-- **BL-08:** it read an undefined scenario name.
-- **BL-15:** this one is limited by the data, not the script.
+| Area | Verdict |
+|---|---|
+| Duplicate submission / Idempotency-Key / double-clicks / repeated webhooks | **PASS** (all four) |
+| F-14 concurrent overwrite | **REPRODUCED** — exact mechanism + fix spec below (P2, still open) |
+| States stay distinct (`pending`/`unavailable`/`missing`/`conflicting`/`verified`/`rejected`) | **PASS** in API/check layer, one P4 nit |
+| Duplicate invoice = lead, not fraud; parlour scheme payouts not falsely Red | PASS on wording; **one P3** (payment hold can fire on legitimate cessions) |
+| Statutory/date edges (SA ID, future death, SAST, suicide cap, continuity, employer G/H, beneficiary≠executorship) | **PASS** (6/6 areas) |
+| Money zero-double-counting | **PASS in cents ledger**; **one P3** — whole-rand display vs cents (`R 118 462,50` shows as `R 118 463`) |
+| Contradiction & false-confidence audit | 2 structural items open (F-20 screen/ledger split; formatZar), several historical ones confirmed fixed |
 
-| ID | Rule | Expected | Observed | Result |
-|---|---|---|---|---|
-| BL-01 (TC-011) | Uploading the same 10 claims again | nothing added | 200, stored=0, skipped=10, "Already in your queue. Not added twice." | PASS |
-| BL-02 (TC-011) | Same Idempotency-Key twice, same body | one claim | first 201 `clm_0000003w`, replay 201 same id, 1 stored | PASS |
-| BL-03 | Same key, different body | 409 | 201 replay of the first reply | **FAIL**. Root cause is F-05: the shared maps and telco cache answers before the claims router's own (correct) check. |
-| SEC-TENANT-08a | Same key, different tenant | separate claims | Beta received Alpha's reply; Beta's claim not created | **FAIL F-05 (P1)** |
-| BL-04 (TC-013) | "documents" check with required documents missing | failed | Corrected by hand: funeral claim `clm_00000045` with only `claim_form` (required: `death_certificate`, `claimant_id`). Check returned `passed / documents_present`; the same claim's clock says `waiting_documents`. | **FAIL F-13 (P2)** |
-| BL-05 (TC-014) | Identity, death, beneficiary and fraud stand-ins never report "passed" | data_gap or simulated | identity=`data_gap/not_run`; death, beneficiary and fraud = `simulated/not_run` | PASS |
-| TC-014 (collision rules) | Missing columns are not treated as "clear" | rule skipped with reason | Rules a, b, c: `state: skipped`, e.g. "This file has no ID number of the deceased." | PASS |
-| BL-17 | Unknown claim ref in the network view | not found or not assessed | `lane: in_lane`, `hold_reasons: []` for a ref that is not in the book | **FAIL F-22 (P3)** |
-| BL-06 | No fraud or evidence-strength score unless an engine computed one | null | 10 of 10 null | PASS |
-| BL-07 | Read-only user runs a duplicate check | 403; score stays null | 200; `duplicate_risk_score` null → 0 | **FAIL F-12 (P2)**: a write by a read-only role, and a fabricated 0 |
-| BL-08 / TC-029 | Repeated provider invoice (CLM-A001 + CLM-A009, `SYN_INVOICE_ALPHA_DUPLICATE_01`) | candidate surfaced for human review, not called fraud | Corrected by hand via `collision.mjs`: invoice uploaded in an `Invoice Number` column; rules ran; **no lead** joins A001 and A009. No claim-side duplicate-invoice rule exists (only for historical payment ledgers). No "fraud" wording anywhere in leads. | **FAIL F-18 (P2)** |
-| BL-09 | Fee on a proposed saving | 15% | R18,500 credited → R2,775 fee | RECORDED (matches the stated 15%) |
-| BL-10 (TC-017) | Same saving booked twice (different description) | 409 | 201 twice | **FAIL F-07 (P1)** |
-| BL-11 | Proposer confirms own saving | refused | 200 confirmed | **FAIL F-06 (P1)** |
-| BL-12 | Confirming the same entry twice | no double | 200, still one confirmed entry | PASS |
-| BL-13 (TC-017) | Statement totals | one saving counted once | 2026-12 statement: 2 entries, R37,000 gross, R5,550 fee (should be R18,500 and R2,775) | **FAIL** (same root cause as F-07) |
-| BL-14 | Uploads alone add nothing to the value ledger | 0 | `ledger_entries=0` | PASS |
-| BL-15 | Traffic light matches the fixture's expected outcome (12 ELEVATED, 6 REVIEW_REQUIRED, 2 LOW) | per fixture | All 10 Alpha queue claims `not_assessed` ("information incomplete"), because premium and debit history, waiting period and change dates have no claims-file column (see fixture_mapping.md §4). Never shown as green. | **NOT TESTED** for accuracy; "unavailable is not green" PASS |
-| BL-16 | Re-running the assessment | idempotent | 200, added=0, idempotent=true | PASS |
-| BL-SAV-01 (TC-017) | Savings screen agrees with the savings ledger | same totals | Screen: R0 in every state. API ledger: 2 confirmed entries. | **FAIL F-20 (P2)** |
-| TC-012 | Concurrent conflicting edits | explicit conflict | both 200; last write wins; audit has no old or new values | **FAIL F-14 (P2)** |
+## 1. Duplicates, idempotency, double-clicks, webhooks
 
-## Evidence-state rules (TC-013 to TC-016)
+| Probe | Expected | Observed | Result |
+|---|---|---|---|
+| BL-IDM-01 Same `Idempotency-Key` + same body, claims create ×2 | one claim, replay returns it | `201 clm_00000001`, replay `201` same id, stored count 1 | PASS |
+| BL-IDM-02 Same key, **different** body | 409 | `409 IDEMPOTENCY_CONFLICT` | PASS (F-05 fix confirmed live-flavoured) |
+| BL-IDM-03 Same key, **different tenant** | separate claims | Tenant B `201 clm_00000003`, distinct from A's | PASS (SEC-TENANT-08a/F-05 confirmed) |
+| BL-IDM-04 Double-click: savings POST with **no key**, twice | refused, nothing created | `400 IDEMPOTENCY_KEY_REQUIRED` both times | PASS (fail-closed) |
+| BL-IDM-04b Double-click with fresh keys (debug retest) | second refused as duplicate | `409 DUPLICATE_SAVING` | PASS (F-07 confirmed) |
+| BL-IDM-05 Statement after 1 confirmed saving (BL-13 retest) | counted once | totals `gross 1_850_000, fee 277_500, entries 1` | PASS (was double-counted pre-F-07) |
+| BL-WH-01 Webhook replay guard (`checkWebhookFreshness`, `server/insurerIntake.ts:54`) | fresh ok; replay refused; stale refused; headerless refused | fresh `null`, replay `409 WEBHOOK_REPLAYED`, 6-min-old `401 WEBHOOK_STALE`, missing `400 WEBHOOK_REPLAY_HEADERS` | PASS — a repeated webhook is never processed twice |
+| Ingest duplicate rows (BL-ING-02) | flagged, not silently double-used | report `duplicate_rows_retained: 1`; queue-level dedupe was PASS in Phase 2 (BL-01: re-upload stored 0, skipped 10) and is unchanged code | PASS (report transparency retested; live re-upload not re-run) |
 
-| TC | Result | Note |
+## 2. F-14 — concurrent-update overwrite: exact reproduction and fix spec
+
+**Repro (this run, `ten_P2A` claim `clm_00000004`):**
+1. Create claim → `version: 1`, `owner_id: null`.
+2. `PATCH {owner_id: "usr_p2_one"}` → 200, version → 2.
+3. `PATCH {owner_id: "usr_p2_two"}` → **200**, version → 3. (A third PATCH carrying the stale `version: 1` → also **200**, version → 4.)
+4. Final state: `owner_id = usr_p2_two` (last writer wins). The intermediate value is overwritten with no signal to either writer.
+
+**What the server already does:** increments `version` on every PATCH; the audit trail records `{"owner_id": {"from": null, "to": "usr_p2_one"}}` with the new version (Phase 2's "audit has no old/new values" is fixed). Unknown PATCH fields are rejected (`400 VALIDATION_ERROR … Editable fields: owner_id, agent_id, channel`).
+
+**The gap:** `version` is written but never *checked*. A client holding version 1 can overwrite version 3 silently.
+
+**Fix spec (for the fix step — not applied):**
+- PATCH accepts an optional `version` precondition. If supplied and ≠ current version → `409 VERSION_CONFLICT` returning the current version + `owner_id`/updated fields so the client can re-read and re-apply. If absent → current behaviour (back-compat), but the web client should always send it.
+- Regression test: PATCH v1 → 200 (now v2); replay PATCH with v1 → 409; PATCH with v2 → 200.
+- Severity stays **P2**: silent data loss between two staff members, mitigated only by the audit trail after the fact.
+
+## 3. Evidence states stay distinct
+
+Mapped to the check layer (`src/lib/engine/checkResult.ts`: `lead | clear | gap | not_applicable`; API checks `status/result` pairs):
+
+| Probe | Observed | Result |
 |---|---|---|
-| TC-013 missing documents → "fully verified" | **FAIL (F-13)** | The product has no "fully verified" claim status to abuse, which is good. But the documents check gives a green "passed" with required documents missing. |
-| TC-014 unavailable is not negative | **PASS** (with the P3 exception F-22) | Stand-ins say `simulated` or `data_gap`; missing columns make rules `skipped`; incomplete claims are "not fully assessed", "this is not a green light". |
-| TC-015 pending stays distinct | **NOT TESTED (UNMAPPED)** | v1 documents carry no verification state. The fixture's `pending`, `supplied_unverified` and `conflicting` cannot be represented (fixture_mapping.md §5). |
-| TC-016 conflicting dates | **NOT TESTED (UNMAPPED)** | Same reason. No conflict view was found for v1 documents. |
+| BL-F13-01 Documents check, funeral claim with **no** documents (required: `death_certificate`, `claimant_id`) | `documents / failed / documents_missing`, missing list named | **PASS — F-13 FIXED** (was `passed` with docs missing) |
+| Identity/death/beneficiary/fraud stand-ins on empty claim | `data_gap/not_run` etc.; **none** report `passed` | PASS (BL-05 confirmed) |
+| BL-SAID-02 Conflicting data (SA ID birth date ≠ supplied DOB) | stays a visible `ID1 lead` naming the mismatch; never silently cleared | PASS (conflicting stays conflicted) |
+| BL-STATE-01 All-null estate facts | zero `lead` statuses — unavailable never turns adverse | PASS, with P4 nit below |
+| Fresh claim scores | `fraud_risk_score / duplicate_risk_score / evidence_strength_score = null` | PASS — unknown is null, never a fabricated 0 |
 
-## Money kept separate (TC-017)
+**P4 nit (NEW-P2-03):** `estateChecks` E5/E6 return `clear` (not `gap`) when fields are `undefined` rather than `null`, because the guards test `=== null` (`src/lib/engine/estateRules.ts:95`). Production fact-builders pass nulls, so this is robustness, not a live false-confidence: change guards to `== null` when next touched.
 
-- **Separation holds:** the Savings ledger screen keeps six separate states, and never mixes them:
-  1. Potentially protected.
-  2. Human-confirmed protected.
-  3. Recovery initiated.
-  4. Cash received.
-  5. Bank reconciled.
-  6. Fees settled (labelled "a cost, never a saving").
-- **Still broken:**
-  - the same saving can be counted twice (F-07);
-  - the screen does not show the API ledger's confirmed savings (F-20);
-  - the "dual sign-off" it promises is not enforced (F-06).
+`pending`/`verified`/`rejected` as *document* states (TC-015/016) remain **not representable** on v1 documents — unchanged from Phase 2, recorded honestly rather than forced.
+
+## 4. Duplicate invoice & parlour scheme payouts
+
+| Probe | Observed | Result |
+|---|---|---|
+| BL-INV-01 Same parlour invoice `INV-P2-01` on two claims (A001-style + A009-style) | Rule `m` lead: *"One parlour invoice on claims for 2 different people"*, refs joined; the word "fraud" appears nowhere in the lead | PASS — flagged as a lead for a person, not called fraud (F-18 confirmed fixed) |
+| BL-PARL-01 Legitimate cessions: 5 claims, one parlour, one cession bank account | Rule `d` lead fires **with `hold=true`** (same bank account ≥3 households); no fraud wording | **REVIEW (P3, NEW-P2-02)** — wording is safe, but a payment *hold* recommendation can land on lawful parlour scheme payouts. Fix direction: when the shared account is the parlour's own (payee = funeral_parlour party on those claims), downgrade hold→lead or exclude; keep the lead visible. |
+
+## 5. Statutory & date edges — all PASS
+
+| Area | Probe | Observed |
+|---|---|---|
+| SA ID (BL-SAID-01) | Luhn-valid generated IDs (M `8001015009087`, F `9002154999087`); flipped check digit; month-13 ID; internal ref | DOB/gender/citizenship parsed correctly (`1980-01-01` M, `1990-02-15` F); flipped digit `checksum_ok=false`; impossible date → `birth_date: null`; `SYN-INS-0001` → null (never judged as an ID). Century picked by `onOrBefore` so 2025 beats 2125 |
+| Future `date_of_death` (BL-ING-01) | ingest row dated 2027-01-15 (today in-run: 2026-12-26) | Excluded from rows; `report.rejected_rows: [{source_row: 2, claim_ref: "FUT-001", reason: "Date of death 2027-01-15 is in the future…"}]`, `rows_rejected: 1` |
+| SAST timers (BL-TIME-01/02/03) | holidays, business-day adds, PPR timer, midnight rollover | 25 Dec + 16 Dec are holidays; `24 Dec 2026 +1bd → Mon 28 Dec`; leap `28 Feb 2024 +1bd → 29 Feb 2024`; month-end `30 Jan 2026 +1bd → 2 Feb 2026`; Saturday not a business day; deadline lands on a business day (29 Dec), breach flags only after it passes, dispute notice suppresses the initial breach; `22:30Z → "02 Jan 2026, 00:30 SAST"`; exactly-at-deadline reads "Due", not "Overdue" |
+| Suicide cap PPR 2A.7.2 (BL-SUI-01) | `effectiveSuicideExclusionDays` (`deceasedIdentityRules.ts:109`) | Funeral wording 730d → **365d, overCap=true**; life 730d → 730d unchanged; microinsurance 365d clean; null stays null |
+| Continuity waiver `<31d` (BL-CONT-01) | gap 31 / 32 / unverified / missing end / end-after-inception / gap 0 | only gap 0–31 **with** verified flag waives; everything else false. Missing data never waives |
+| Employer G/H (BL-EMP-01) | A9 on retail vs group (`applicationRules.ts:100`) | Retail → `not_applicable` ("never counted as missing"); group without sections → lead |
+| Beneficiary ≠ executorship (BL-EST-01/02) | E12/E5 (`estateRules.ts:93-137`) | Direct nominated-beneficiary payout → E12 `not_applicable`, *"Letters of Executorship are not required"*; executor claiming a beneficiary's benefit → E5 lead |
+
+## 6. Money: zero double-counting, and the `formatZar` flag
+
+**Ledger arithmetic (cents-exact, BL-MONEY-02):** Class A `R 789 750` gross → creditable R789,750, fee `11_846_250` cents = **R118 462,50 exact**; Class B → credited 50% (R394 875), fee 15% of credited (R59 231,25); Class C → credited 0, fee 0; `protected` kind → full credit, fee 0. Kinds are mutually exclusive per entry (one saving cannot be both `protected` and `saved`), `Estimated` (triage's capped expected recovery) is a separate surface never summed into ledger totals, and statement totals counted the confirmed saving **once** (BL-IDM-05). The locked demo figures reconcile: R789,750 × 15% = R118,462.50; net R518,375 = credited − fee − review/legal costs (Step 8 definitions).
+
+**⚠ NEW-P2-01 (P3) — whole-rand display vs cents ledger.** `formatZar` (`src/utils/format.ts:7`) does `Math.round(amount)`: `formatZar(118462.50) = "R 118 463"`, `formatZar(118462.49) = "R 118 462"`. Every fee/saving shown through `formatZar` (savings screens, `ChecksLab` totals, `ReportsView`) can therefore differ from the cents ledger by up to R0.50 per line — and the headline pilot fee displays as **R118,463 while the ledger says R118,462.50**. Lines rounded independently may also fail to sum to the displayed total. Fix direction: a cents-exact formatter (`R 118 462,50`) for money screens/statements, or an explicit "rounded" footnote applied consistently. Display-only; no money is miscalculated.
+
+## 7. Contradiction & false-confidence audit (UI / API / DB / exports / READMEs)
+
+| # | Contradiction checked | Verdict |
+|---|---|---|
+| C-1 | Documents check green while required docs missing (F-13) | **FIXED** — `failed/documents_missing` with the missing list (BL-F13-01) |
+| C-2 | Read-only role runs checks / fabricated score 0 (F-12/BL-07) | **FIXED** (Prompt 1: 403; scores `null` on fresh claim this run) |
+| C-3 | Unknown claim ref shows `in_lane` (F-22) | **FIXED (code-verified)** — `server/collisionRules.ts:239` returns `lane: 'not_assessed'` when the ref is not in the book; live route needs the DB store |
+| C-4 | Savings **screen** vs savings **ledger API** (F-20) | **STILL SPLIT (P2, unverified live)** — `SavingsLedgerView` summarises the client engine ledger from app state (`summarizeLedger`, `src/components/SavingsLedgerView.tsx:14`); it does not read `GET /v1/savings-ledger`. API side is now correct (deduped, maker-checker, statement-once), but whether a confirmed saving appears on the screen was **not** retested (no browser in sandbox). Treat F-20 as open until a UI retest or wiring fix |
+| C-5 | Displayed fee (whole rand) vs ledger fee (cents) | NEW-P2-01 above |
+| C-6 | Public wording promising "fully verified" | Clean — no `fully verified` string in `src/`; checks speak of missing documents plainly |
+| C-7 | README/docs promises vs behaviour | No root README exists; no contradictory promise surface found in-repo (`docs/` claim-level wording spot-checked via code strings). The two real contradictions are C-4/C-5 |
+| C-8 | Exports vs screens | Statement/board-pack totals are computed in cents server-side (`server/savingsLedger.ts:42`) and counted once (BL-IDM-05); any export rendered through `formatZar` inherits C-5's rounding |
+
+## Top 5 real pre-pilot fixes (owner's list — nothing applied in this run)
+
+1. **F-14 (P2)** — version-precondition PATCH: `409 VERSION_CONFLICT` on stale write (spec §2). Server already tracks `version` and audits from→to; the check is the missing piece.
+2. **F-20 (P2)** — confirm with a UI retest, then wire the Savings ledger screen to the workspace savings-ledger API (one ledger, not two).
+3. **NEW-P2-01 (P3)** — cents-exact money display (`R 118 462,50`) on financial screens/fee totals, or a consistent rounding footnote.
+4. **NEW-P2-02 (P3)** — rule `d`: don't recommend a payment hold when the shared account is the funeral parlour's own cession account (keep the lead, drop the hold).
+5. **Prompt 1 P3 bundle (one hardening PR)** — NEW-01 fail-closed kill-switch factory; NEW-02 double-extension filename cleaning; NEW-03 flag active-content PDFs; `npm audit` jsdom/fabric chain upgrade. (NEW-P2-03 `== null` guard nit can ride along.)
+
+**Not retested (honest):** live browser screens (no Chromium in sandbox) incl. F-20's visual half; live store-file re-upload dedupe (PASS stands from Phase 2, code unchanged); DB-store lane endpoint live (F-22 code-verified); `Estimated` surfacing on RecoveryDesk UI (API/locked figures only).
+
+*Evidence: probe output `/tmp/p2/probe-results.json` (25 probes) from this run; scratch files removed from the repo after execution. Register updated in `defect_register.csv`.*
