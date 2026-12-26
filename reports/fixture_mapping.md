@@ -47,4 +47,81 @@ Additional mapping limits discovered during execution:
 - Profile erasure stays blocked by the insurer-mode legal-review gate; historical erased fixture states were not manufactured.
 - No exact read_only or view-only finance role exists. Both approximation gaps remain. Actual read_only/executive authorization failures are findings CT-LOCAL-01/02; they are not excused by the fixture mapping.
 
+| Fixture field | Queue column (claims-file alias) | v1 claim field | Status |
+|---|---|---|---|
+| claim_id | `Claim No` → claim_ref | (server issues `clm_…`; fixture id kept in seed state) | MAPPED |
+| policy.policy_id | `Policy Number` → policy_ref | policy_id | MAPPED |
+| parties.deceased_display_name | `Deceased Name` → insured_name | deceased_person_id ← deceased_party_id | MAPPED |
+| parties.claimant_display_name | `Claimant Name` | claimant_person_id ← claimant_party_id | MAPPED |
+| financials.claimed_benefit_zar | `Amount` → amount_zar | amount_claimed_cents (×100) | MAPPED (checked: R450 000 → 45 000 000 cents) |
+| event.event_date | `Date of Death` → claim_date | date_of_death | MAPPED |
+| policy.policy_start_date | `Policy Start Date` → policy_inception_date | – | MAPPED (queue) |
+| event.claim_received_date | `Report Date` → report_date | – | MAPPED (queue) |
+| claim_status | `Status` | (server sets `received`) | MAPPED (queue) / not settable (v1) |
+| parties.phone_fingerprint | `Cellphone` → phone | – | MAPPED (queue) |
+| parties.bank_account_fingerprint | `Bank Account` → bank_account | – | MAPPED (queue) |
+| parties.address_fingerprint | `Address` → address | – | MAPPED (queue) |
+| provider.provider_display_name | `Funeral Parlour` → funeral_parlour | – | MAPPED (queue) |
+| product_line / claim_type | `Product` → product | claim_type (lower-cased: funeral / life) | MAPPED |
+| policy.reinstatement_date | `Reinstatement Date` → reinstatement_date | – | MAPPED (queue) |
+| policy.sum_assured_zar | `Sum Assured` → sum_assured_zar | – | MAPPED (queue) |
+| policy.policy_age_days_at_event, policy_status_at_event, waiting_period_days_configured, first_premium_status, recent_debit_result, sum_assured_change_date, beneficiary_change_date | – | – | **UNMAPPED.** No claims-file column or API field. The product derives policy age from dates; premium and debit history need the insurer's policy feed. |
+| financials.approved_benefit_zar, verified_recovery_zar, estimated_prevention_zar | – | (approved and paid are set by decisions; savings by the ledger) | **UNMAPPED on create** (correct: these must come from human actions, not seed data) |
+| provider.invoice_fingerprint | `Invoice Number` (collision seed only) | – | **Accepted by the upload, but no product rule compares invoices on claims** (see TC-029 in business_logic_results.md). Duplicate-invoice detection exists only in the historical *payment ledger* audit (`src/lib/engine/historicalSynthetic.ts`). |
+| indicators.* (12 booleans) | – | – | **UNMAPPED by design.** The product computes indicators from its own rules. Seeding them would fabricate results. |
+| event.event_verification_state, reported_cause_category | – | – | **UNMAPPED** (no field; `Cause of Death` alias exists, but the fixture value is a synthetic category) |
+| data_classification, ai_use_policy | – | – | Honoured: `CLAIMTRACE_MODEL_MODE=rules_only`, no external AI calls |
+
+**Collision marker.** In the fixtures, `SYNTHETIC_COLLISION_MARKER_DO_NOT_LINK_ACROSS_TENANTS` is the phone fingerprint of CLM-A001-SYN (Alpha) and of CLM-B010-SYN (Beta), and the bank fingerprint of CLM-B010-SYN.
+- **First seed (seed.mjs):** the raw token was put in the `Cellphone` and `Bank Account` columns. The product correctly refused it as a phone or bank number, so no phone or bank party was stored (checked in the database: only `address`, `funeral_parlour` and `person` parties existed). That seed therefore did **not** exercise the marker.
+- **Collision seed (qa/phase2/collision.mjs):** each fingerprint token is turned into an obviously fake number with a fixed hash, so the same token gives the same number in both tenants. The marker becomes **one identical 10-digit phone number in Alpha and Beta**. Each tenant's file was uploaded as `<tenant>-collision.csv` (claim refs `CLM-…-SYN-N`) and the collision rules were run in each tenant.
+- Results are in tenant_isolation_results.md under **SEC-TENANT-05** (shared-fingerprint search) and **TC-030**. Evidence: `qa/phase2/evidence/collision.json`.
+
+## 5. Evidence (80)
+
+| Fixture | Product | Status |
+|---|---|---|
+| evidence rows with status verified / supplied_unverified / pending / conflicting / duplicate_candidate (73 of 80) | registered as v1 claim documents (`documents[]` on create: document_type ← evidence_type, storage_reference ← source_reference, sha256 of a synthetic string) | MAPPED (type and reference only) |
+| evidence rows with status missing / not_requested / unavailable (7 of 80) | not registered (they describe absent evidence) | MAPPED as absence |
+| `evidence_status` itself | **UNMAPPED.** v1 documents have no verification state. Check results carry `passed / failed / simulated / data_gap / not_run` instead. | see business_logic_results.md |
+| evidence_type `death_document` | product required type is `death_certificate` (`server/pprClock.ts:22`) | **Name mismatch.** The seed kept the fixture name, so funeral claims never reach "required set complete" and their PPR clocks stay `waiting_documents`. This is a seed-fidelity limit, recorded here and not hidden. |
+| first 2 evidence rows of claim 001 per tenant | real original files through `POST /api/vault/ingest` (synthetic PDFs carrying `TENANT-MARKER-ALPHA/BETA`) | MAPPED (4 originals) |
+| content_hash, reviewer_id, reviewed_at | – | **UNMAPPED** (the vault computes its own SHA-256; reviews are separate human actions) |
+
+## 6. Audit events (60)
+
+The fixture events are expectations. They were **not** inserted, because inserting audit rows would forge the audit trail. The product writes its own events. The mapping below is to the product action names in the code; where a run showed the event, the evidence is named.
+
+| Fixture event_type | Product audit action (code) | Seen in a run? |
+|---|---|---|
+| claim_created (20) | `claim.created` (`server/workspaceApi.ts`, v1 claims) | Yes: `GET /api/v1/claims/:id/audit` returned it for seeded claims (sweep and RBAC-RO-02 evidence) |
+| evidence_ingested (20) | `claim.document_added` on v1 documents; vault ingest and original-read entries (`server/evidenceOriginals.ts`) | Partly: vault reads were seen in the sweep; the exact vault action names were not separately checked |
+| risk_review_requested (20) | routing assessment entries on `GET /api/v1/claim-routing/audit` | Yes: the routing audit filled up during the sweep (that is the "self-pollution" noted in tenant_isolation_results.md) |
+
+## 7. Risk expectations → product labels
+
+| Fixture `expected_review_outcome` | Product traffic light (`server/claimRouting.ts`) |
+|---|---|
+| LOW | GREEN ("in lane") |
+| ELEVATED_REVIEW | AMBER (post-payment review) |
+| REVIEW_REQUIRED | RED (pre-payout review) |
+| (data incomplete) | NOT FULLY ASSESSED (`light: not_assessed`, "this is not a green light") |
+
+Observed on the 10 seeded Alpha claims: all 10 came back **NOT FULLY ASSESSED**, because the UNMAPPED fields above (premium and debit history, waiting period config, change dates) are inputs the rules need. The fixture's LOW / ELEVATED / REQUIRED oracle therefore **could not be compared** one to one. It is marked **NOT TESTED** for outcome accuracy, and the "unavailable is never treated as green" behaviour was verified instead.
+
+## 8. Test cases
+
+- `phase2_test_cases.csv` (TC-001..030) maps to the evidence files in `qa/phase2/evidence/`. The per-case status is in test_execution_summary.md.
+- `tenant_isolation_test_matrix.csv` (SEC-TENANT-01..08) maps to tenant_isolation_results.md.
+
+---
+
+## Addendum — Prompt 3 fixtures, 2026-12-26
+
+Synthetic fixtures only, all in-process (`reports/p3_probe_results.json`): tenants `ten_00000001`/`ten_p3aaaa`/`ten_p3bbbb` via real signup + manager-signed tokens; users admin/admin2/handler (approval-gated)/investigator/assessor; claims created via API (incl. duplicate pair with consent + SA-ID-shaped synthetic identifiers solely to exercise the duplicate engine); assistant ledger seeded with one `awaiting_approval` proposal under `ten_p3bbbb` to make scoping observable. No production or insurer data touched.
+
+---
+
+# Note from parallel run (2026-12-26, merged from origin/main #151)
+
 Reference date is 2026-12-25. No app code, protected file or fixture source was changed.

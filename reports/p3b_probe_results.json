@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-26T12:38:12.439Z",
+  "dataDir": "/tmp/p3b-gateway-ITMSBC",
+  "results": [
+    {
+      "id": "SEC-TENANT-07a",
+      "verdict": "PASS",
+      "detail": "tokenA+headerB status=200 awaiting_approval=0 (B seeded 1; expect 0 when scoped to A) dirs=ten_p3aaaa,ten_p3bbbb cache=private, no-store"
+    },
+    {
+      "id": "SEC-TENANT-07b",
+      "verdict": "PASS",
+      "detail": "tokenB status=200 awaiting_approval=1 (expect 1, own ledger)"
+    },
+    {
+      "id": "SEC-TENANT-07c",
+      "verdict": "PASS",
+      "detail": "no-token+headerB status=401 (expect 401)"
+    },
+    {
+      "id": "SEC-TENANT-08",
+      "verdict": "REVIEW",
+      "detail": "create=201 getA=200 cache-controlA=\"(absent)\" etagA=\"v1\" getB=404 cacheB=\"(absent)\" assistantCache=\"private, no-store\""
+    }
+  ]
+}

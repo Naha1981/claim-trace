@@ -50,9 +50,8 @@ const ReportsView = lazyNamed(() => import('./components/ReportsView'), 'Reports
 const ValueEvidencePage = lazyNamed(() => import('./components/ValueEvidencePage'), 'ValueEvidencePage');
 const RecoveryDeskView = lazyNamed(() => import('./components/RecoveryDeskView'), 'RecoveryDeskView');
 const EvidenceVaultView = lazyNamed(() => import('./components/EvidenceVaultView'), 'EvidenceVaultView');
-// ConsentDeskView (the v1 consent tools) is hidden, not deleted: /consent renders the one
-// ConsentLead screen (SectionScreens) in every UI mode instead. Step 13 took its simulator,
-// alert queue and stacked panels out of view before any code-removal decision.
+// Consent review is the one ConsentLead screen (SectionScreens) in every UI mode; the old
+// v1 ConsentDeskView (simulator and stacked alert panels) was deleted in Step 13.
 const AuthScreenV2 = lazyNamed(() => import('./components/v2/AuthScreen'), 'AuthScreen');
 const TriageScreenV2 = lazyNamed(() => import('./components/v2/TriageScreen'), 'TriageScreen');
 const ClaimsScreenV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), 'ClaimsScreen');

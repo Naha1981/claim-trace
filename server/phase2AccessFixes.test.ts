@@ -58,7 +58,7 @@ test('F-09 another insurer\'s claim, evidence or incident answers exactly like a
   } finally { ws.close(); }
 
   resetIncidentStore();
-  const ops = await serve((a) => a.use('/ops', incidentControlRoutes()));
+  const ops = await serve((a) => a.use('/ops', incidentControlRoutes({ allowDemoHeaders: true })));
   try {
     const inc = (await ops.call('POST', '/ops/incidents', { severity: 'S3', trigger: 'Synthetic drill.', affected_target: { type: 'rule', id: 'DUP-01' } })).body;
     assert.ok(inc.incident_id);

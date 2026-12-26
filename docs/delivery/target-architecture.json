@@ -946,7 +946,7 @@
       "inventory_snapshot_status": "partial",
       "module_id": "M09",
       "source_paths": [
-        "src/components/ConsentDeskView.tsx",
+        "src/lib/routing/consentScreen.ts", "src/components/v2/SectionScreens.tsx",
         "src/components/ComplianceAuditView.tsx",
         "server/popiaApi.ts",
         "src/lib/engine/popia.ts"

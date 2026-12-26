@@ -314,7 +314,7 @@ test('a collision rule switched off with the kill switch does not run, and only 
   resetIncidentStore();
   const ops = express();
   ops.use(express.json());
-  ops.use('/ops', incidentControlRoutes());
+  ops.use('/ops', incidentControlRoutes({ allowDemoHeaders: true }));
   const srv = ops.listen(0);
   const opsBase = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
   const opsCall = (p: string, tenant: string, body?: unknown) => fetch(opsBase + p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-nahashield-demo-role': 'compliance', 'x-tenant-id': tenant }, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ status: r.status, json: await r.json() }));

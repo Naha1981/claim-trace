@@ -14,7 +14,9 @@ import type { LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
 import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
-import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { apiFetch, formatZar, formatZarExact, ROLE_LABELS } from '../utils/format';
+import { authHeader, storedAuth } from '../lib/auth/clientAuth';
+import { summariseApiSavings, type ApiSavingsItem, type ApiSavingsSummary } from '../lib/savings/apiSavingsSummary';
 import { safeErrorText } from '../lib/friendlyError';
 import { ApiSavingsPanel } from './ApiSavingsPanel';
 
@@ -28,15 +30,6 @@ type LedgerTab = typeof LEDGER_TABS[number]['id'];
 // A link such as /savings-ledger#transactions opens that tab.
 function ledgerTabFromHash(): LedgerTab {
   try { const h = window.location.hash.slice(1); return LEDGER_TABS.find((t) => t.id === h)?.id ?? 'position'; } catch { return 'position'; }
-}
-
-function formatZarExact(amount: number): string {
-  const cents = Math.round(amount * 100);
-  const neg = cents < 0;
-  const abs = Math.abs(cents);
-  const rands = Math.floor(abs / 100).toLocaleString('en-ZA');
-  const rem = String(abs % 100).padStart(2, '0');
-  return `${neg ? '-' : ''}R ${rands}.${rem}`;
 }
 
 function approvalState(e: LedgerEntryInput): { label: string; tone: string } {
@@ -62,12 +55,41 @@ export const SavingsLedgerView: React.FC<{
     setFocus(['net', 'protected', 'saved', 'recovered'].includes(next ?? '') ? next : null);
     if (next) setTabState('transactions');
   }, [search]);
+  // F-20 single source: the confirmed figure on this screen is the claims-system
+  // savings ledger's own total (GET /api/v1/savings-ledger), fetched once here and
+  // passed to the panel below — the screen and the ledger can never diverge.
+  const [apiSummary, setApiSummary] = React.useState<ApiSavingsSummary | null>(null);
+  const [apiReady, setApiReady] = React.useState(false);
+  const [apiNote, setApiNote] = React.useState('Loading confirmed savings…');
+  React.useEffect(() => {
+    let live = true;
+    if (!storedAuth()) { setApiNote('Sign in to see savings confirmed through the claims system.'); return () => { live = false; }; }
+    fetch('/api/v1/savings-ledger', { headers: { ...authHeader() } })
+      .then(async (r) => {
+        if (!live) return;
+        if (r.status === 401) return setApiNote('Sign in to see savings confirmed through the claims system.');
+        if (r.status === 403) return setApiNote('Your role does not see the confirmed savings ledger.');
+        if (!r.ok) return setApiNote(`Confirmed savings did not load (status ${r.status}).`);
+        const j = await r.json() as { items?: ApiSavingsItem[] };
+        setApiSummary(summariseApiSavings(j.items ?? []));
+        setApiReady(true);
+        setApiNote('');
+      })
+      .catch(() => { if (live) setApiNote('Confirmed savings did not load: the server could not be reached.'); });
+    return () => { live = false; };
+  }, []);
   const setTab = (id: LedgerTab) => { setTabState(id); try { window.history.replaceState(window.history.state, '', id === 'position' ? window.location.pathname : `#${id}`); } catch { /* history unavailable */ } };
   const summary = React.useMemo(
     () => summarizeLedger(entries, summarizeRecoveryPortfolio(recoveryCases).total_lost),
     [entries, recoveryCases],
   );
   const stages = React.useMemo(() => lifecycleStages(entries, summary), [entries, summary]);
+  // Canonical confirmed figure: once the claims-system ledger has loaded, State 2
+  // (Human-confirmed protected) shows ITS confirmed total, not the sample book's.
+  const displayStages = React.useMemo(
+    () => (apiReady && apiSummary ? stages.map((s) => (s.n === 2 ? { ...s, amount: apiSummary.confirmed_cents / 100 } : s)) : stages),
+    [stages, apiReady, apiSummary],
+  );
   const rows = React.useMemo(
     () => entries.map((entry) => ({ entry, out: evaluateLedgerEntry(entry) })),
     [entries],
@@ -79,7 +101,7 @@ export const SavingsLedgerView: React.FC<{
     if (focus === 'net') return entry.basis === 'Live' && (out.live_protected > 0 || out.futile_spend_avoided > 0 || out.net_cash_recovered > 0 || out.fp_review_cost > 0 || entry.legal_costs > 0);
     return true;
   }), [rows, focus]);
-  const grossProtected = stages[0].amount + stages[1].amount;
+  const grossProtected = displayStages[0].amount + displayStages[1].amount;
   // Step 8 (D7): the fee is 15% of creditable value (see the attribution model);
   // the old hardcoded worked-example panel was removed so one model shows everywhere.
 
@@ -95,16 +117,16 @@ export const SavingsLedgerView: React.FC<{
 
       {/* Financial position: six lifecycle states */}
       <ol className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {stages.map((s) => (
+        {displayStages.map((s) => (
           <li key={s.n} className={`ct-stage rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0${STAGE_STATE[s.n] ? ` is-${STAGE_STATE[s.n]}` : ''}`}>
             <div className="ct-stage-top"><p className="text-xs text-slate-400">State {s.n}</p>{STAGE_STATE[s.n] && <MoneyBadge state={STAGE_STATE[s.n] as MoneyStateId} />}</div>
             <p className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{s.label}</p>
-            <p className={`text-xl font-semibold mt-1 break-words ${s.isCost ? 'text-slate-400' : 'text-slate-100'}`}>{formatZar(s.amount)}</p>
+            <p className={`text-xl font-semibold mt-1 break-words ${s.isCost ? 'text-slate-400' : 'text-slate-100'}`}>{formatZarExact(s.amount)}</p>
             <p className="text-xs text-slate-400 mt-1 break-words">{s.meaning}</p>
           </li>
         ))}
       </ol>
-      <ApiSavingsPanel />
+      <ApiSavingsPanel summary={apiSummary} note={apiNote} />
 
       </div>
 
@@ -113,13 +135,13 @@ export const SavingsLedgerView: React.FC<{
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Reconciliation bridge</h2>
         <dl className="mt-3 space-y-2 text-[13px]">
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(grossProtected)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZar(stages[0].amount)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Protected: {MONEY_MEANING.protected.toLowerCase()} (net attributable, live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.incremental_protected_live)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Recovered: cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.bank_reconciled_cash_received)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Saved: {MONEY_MEANING.saved.toLowerCase()} (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(summary.futile_spend_avoided)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Legal costs and fees spent</dt><dd className="font-semibold text-slate-400 shrink-0">-{formatZar(summary.legal_costs_spent)}</dd></div>
-          <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Would have protected (backtest only, never a live outcome)</dt><dd className="font-semibold text-slate-400 shrink-0">{formatZar(summary.would_have_protected_backtest)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(grossProtected)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZarExact(displayStages[0].amount)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Protected: {MONEY_MEANING.protected.toLowerCase()} (net attributable, live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(summary.incremental_protected_live)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Recovered: cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(summary.bank_reconciled_cash_received)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Saved: {MONEY_MEANING.saved.toLowerCase()} (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(summary.futile_spend_avoided)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Legal costs and fees spent</dt><dd className="font-semibold text-slate-400 shrink-0">-{formatZarExact(summary.legal_costs_spent)}</dd></div>
+          <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Would have protected (backtest only, never a live outcome)</dt><dd className="font-semibold text-slate-400 shrink-0">{formatZarExact(summary.would_have_protected_backtest)}</dd></div>
         </dl>
       </div>
 
@@ -214,7 +236,7 @@ export const RandFoundView: React.FC<{
       <p className="text-xs text-slate-400 mt-2 break-words" data-testid="rand-found-breakdown">
         {formatZarExact(parts.protected_live)} confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. Unreconciled cash and unsigned estimates are left out.
       </p>
-      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></InfoNote>
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZarExact(summary.bank_reconciled_cash_received)} reconciled so far).</p></InfoNote>
 
       <ul className="mt-4 space-y-2">
         {found.countable.map(({ entry, out }) => (

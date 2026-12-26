@@ -99,3 +99,11 @@
 - 1024×768 (per Phase-2 note, 1366×768 was used instead, matching the brief's screenshot list).
 - Screen-reader reading order (no screen reader in the sandbox).
 - Prior Phase-2 findings CT-BL-01 (savings screen vs API contradiction) and the wording/cosmetic items remain open and were not re-verified here beyond what the sweep observed; cosmetics stay deferred until Pilot #1 signoff per the standing boundary.
+
+---
+
+# Addendum — Parallel Prompt re-run (2026-12-26, merged from origin/main #151)
+
+## Addendum — Prompt 3, 2026-12-26 (TC-026 mobile/tablet)
+
+**Static evidence (executed):** viewport meta present (`index.html`); 19 of 21 CSS files declare `@media` breakpoints; document-intelligence components stack to a single column at ≤767 px with 44 px minimum touch targets; 766 buttons across 205 TSX files. **Runtime evidence: BLOCKED** — no Chromium in the sandbox, so rendering at 375 px / 768 px / 1024 px viewports and tap-target measurement on a real device-width browser were **not executed**. TC-026 verdict: PARTIAL (static PASS, runtime NOT EXECUTED). Re-run on staging with Playwright device emulation before any pilot claim.

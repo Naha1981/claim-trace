@@ -133,3 +133,18 @@ Largest chunks: `maplibre-gl` 1.07MB, `workforceImports` 930KB, `StakeholderAppr
 - >2 VU / soak / production-size books: **BLOCKED** (brief limit; no production access).
 - `pg_stat_statements` slow-query table: **BLOCKED** (not loadable in embedded PG).
 - Double-submission is covered by the Phase-2 idempotency suite (TC-011) and was not re-run this phase.
+
+---
+
+# Addendum — Parallel Prompt re-run (2026-12-26, merged from origin/main #151)
+
+## Addendum — Prompt 3, 2026-12-26 (TC-028 baseline)
+
+k6 is not installed in the sandbox, so the scripted load test is BLOCKED and no concurrency claim is made. Substitute executed measurement (sequential loopback against the in-process server, synthetic data, evidence `reports/p3_probe_results.json`):
+
+| Operation | n | p50 | p95 | max | errors |
+|---|---|---|---|---|---|
+| GET claims list | 200 | 1.0 ms | 1.7 ms | 4.4 ms | 0 |
+| POST claim checks | 60 | 1.2 ms | 1.4 ms | 1.7 ms | 0 |
+
+Interpretation: single-request latency headroom is large; this is a **baseline only**, not a load result. TC-028 remains open for a k6 run at the pack's concurrency on staging.
