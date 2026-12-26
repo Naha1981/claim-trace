@@ -31,3 +31,9 @@
 - axe finds only about a third of WCAG issues. A clean axe run is not a WCAG pass.
 
 **TC-027 verdict: PARTIAL.** There are no critical automated violations, but there are 2 serious rules to fix, and the keyboard check is still owed.
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (TC-027 accessibility)
+
+**Static evidence (executed):** `aria-label` ×606, `aria-hidden` ×240, `aria-labelledby` ×64, plus `aria-selected/pressed/expanded/current/modal` in use across 205 TSX files; `:focus-visible` outlines in 11 CSS files; `prefers-reduced-motion` honoured in 3 CSS files; all 19 `<img>` usages carry `alt`. No `violates()`-style gaps were found by inspection of the static patterns. **Runtime evidence: BLOCKED** — axe/Pa11y and a keyboard-only walkthrough need a browser; none is available in the sandbox, so TC-027 is PARTIAL (static PASS, automated + keyboard runtime NOT EXECUTED). Do not read this as a WCAG pass.

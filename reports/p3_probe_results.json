@@ -1,0 +1,107 @@
+[
+  {
+    "id": "ID-J-01",
+    "verdict": "PASS",
+    "note": "signup=201 tenant=ten_00000001 adminRole=insurer_admin"
+  },
+  {
+    "id": "ID-J-02",
+    "verdict": "REVIEW",
+    "note": "handler create=201 status=disabled login=403"
+  },
+  {
+    "id": "ID-J-02b",
+    "verdict": "PASS",
+    "note": "admin2 create=201 selfApprove=409 (expect 409) secondAdminApprove=200 handlerLoginAfter=200"
+  },
+  {
+    "id": "ID-J-03",
+    "verdict": "PASS",
+    "note": "investigator create=201 login=200"
+  },
+  {
+    "id": "ID-J-04",
+    "verdict": "PASS",
+    "note": "assessor /me=200 role=assessor"
+  },
+  {
+    "id": "TC-009",
+    "verdict": "PASS",
+    "note": "logout=200 replayAccessOnMe=401 (expect 401 if session-checked)"
+  },
+  {
+    "id": "TC-008",
+    "verdict": "PASS",
+    "note": "refresh replay after logout=401 code=REFRESH_INVALID (expect REFRESH_INVALID)"
+  },
+  {
+    "id": "TC-008b",
+    "verdict": "PASS",
+    "note": "refresh rotate=200 replayOldRefresh=401 (one-use rotation)"
+  },
+  {
+    "id": "JWT-EXP",
+    "verdict": "PASS",
+    "note": "status=401 tenantLeak=false body={\"error\":\"Invalid or expired session. Sign in again.\"}"
+  },
+  {
+    "id": "JWT-NONE",
+    "verdict": "PASS",
+    "note": "status=401 tenantLeak=false body={\"error\":\"Invalid or expired session. Sign in again.\"}"
+  },
+  {
+    "id": "JWT-WRONGSECRET",
+    "verdict": "PASS",
+    "note": "status=401 tenantLeak=false body={\"error\":\"Invalid or expired session. Sign in again.\"}"
+  },
+  {
+    "id": "JWT-ESCALATED",
+    "verdict": "PASS",
+    "note": "status=401 tenantLeak=false body={\"error\":\"Invalid or expired session. Sign in again.\"}"
+  },
+  {
+    "id": "JWT-FUTUREIAT",
+    "verdict": "PASS",
+    "note": "status=401 tenantLeak=false body={\"error\":\"Invalid or expired session. Sign in again.\"}"
+  },
+  {
+    "id": "TC-001-a",
+    "verdict": "PASS",
+    "note": "handler create claim=201 id=clm_00000001"
+  },
+  {
+    "id": "TC-001-b",
+    "verdict": "PASS",
+    "note": "add note=201"
+  },
+  {
+    "id": "TC-001-c",
+    "verdict": "PASS",
+    "note": "docs=201/201 clock=running"
+  },
+  {
+    "id": "TC-001-d",
+    "verdict": "PASS",
+    "note": "investigator pause=200 (fallback handler=not needed) pause=200 clock=paused"
+  },
+  {
+    "id": "TC-001-e",
+    "verdict": "PASS",
+    "note": "audit=200 entries=5 timestampsOk=true actions=claim.created@usr_00000005 claim.document_added@usr_00000005 claim.document_added@usr_00000005 claim.clock_started@usr_00000005 claim.clock_paused@usr_0000000i"
+  },
+  {
+    "id": "TC-025",
+    "verdict": "PASS",
+    "note": "checks=200 indicators=0 allGrounded(rule+summary)=true sample=null"
+  },
+  {
+    "id": "SEC-TENANT-06",
+    "verdict": "PASS",
+    "note": "trigger=200 runTenant=ten_00000001 callerTenant=ten_00000001 body={\"run_id\":\"run_00000001\",\"job_id\":\"monthly_security_review\",\"tenant_id\":\"ten_00000001\",\"started_at\":\"2026-12-26T12:37:13.951Z\",\"finished_at\":\"2026-12-26T12:37:1"
+  },
+  {
+    "id": "TC-028",
+    "verdict": "PASS",
+    "note": "LIST×200 p50=1.0ms p95=1.7ms max=4.4ms err=0; CHECKS×60 p50=1.2ms p95=1.4ms max=1.7ms err=0 (sequential loopback, in-process; k6 not installed = BLOCKED)"
+  }
+]

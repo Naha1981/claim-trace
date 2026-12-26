@@ -39,3 +39,9 @@ V16 Security Logging and Error Handling,Audit immutability (database),App role c
 V16 Security Logging and Error Handling,Audit content,Claim edits record old and new values,API,FAIL,tc012.json,F-14,
 V16 Security Logging and Error Handling,Error messages,Refusals carry no stack traces or other-tenant data,API sweep,PASS,sweep-*/results.json,,
 V17 WebRTC,n/a,No WebRTC in product,n/a,NOT APPLICABLE,,,
+V2 Authentication,Session expiry and replay,Logout revokes access+refresh server-side; refresh one-use rotation; expired/alg-none/wrong-secret/escalated/future-iat JWTs all 401,API,PASS,"reports/p3_probe_results.json TC-008/008b/009 JWT-*",,
+V3 Session Management,Role approval lifecycle,Money roles need second-admin approval; self-approval 409; disabled until approved,API,PASS,"reports/p3_probe_results.json ID-J-01..04/02b",,
+V4 Access Control,Scheduler tenant substitution,Spoofed tenant_id in job-run body ignored; run scoped to caller,API,PASS,"reports/p3_probe_results.json SEC-TENANT-06",,
+V4 Access Control,AI retrieval scoping,Assistant gateway serves token tenant despite forged x-tenant-id header (both directions),API,PASS,"reports/p3b_probe_results.json SEC-TENANT-07a/b/c",NEW-P3-02,Header trust remains a latent risk if gateway mounted bare
+V13 API,Response cache directives,Cross-tenant claim GET 404 live; assistant no-store; claim GET lacks Cache-Control,API,PARTIAL,"reports/p3b_probe_results.json SEC-TENANT-08",NEW-P3-03,
+V16 Security Logging and Error Handling,Claim audit trail completeness,Journey actions audited with actor+timestamps except claim notes,API,FAIL,"reports/p3_probe_results.json TC-001-a..e",NEW-P3-01,Notes handler omits audit()
