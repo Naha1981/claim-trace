@@ -49,3 +49,9 @@ One P2 remains open (F-14, concurrent edits silently overwrite each other). Four
 - **Uploads:** size cap, traversal sanitisation, MIME magic-bytes, prompt-injection documents all behaved correctly; two P3 storage-hygiene items above.
 
 Full detail: `security_findings.md` · tenant evidence: `tenant_isolation_results.md` · execution record: `test_execution_summary.md` · decision: `release_decision.md` · register updated in `defect_register.csv`.
+
+---
+
+## Prompt 2 addendum (2026-12-26, same day)
+
+Business Logic, Financial Integrity & Contradictions run report-only against the same code (`7ba80b9`): **idempotency/double-click/webhook replay all PASS; statutory & date edges all PASS** (SA ID Luhn/DOB/gender, future death rejected at ingest, SAST holidays/leap/month-end/midnight, 12-month suicide cap vs 24m life, 31-day continuity boundaries, employer G/H retail N/A, beneficiary ≠ executorship); money counts once in the cents ledger. **F-13 and F-22 retest FIXED.** Still open: **F-14 reproduced exactly** (version tracked and audited but never checked — `409` spec written), F-20 screen/ledger split unverified live, and two new P3s (whole-rand `formatZar` display vs cents ledger — R118,462.50 shows as R118,463; rule-d payment hold can fire on legitimate parlour cessions). Top-5 pre-pilot fix list in `business_logic_results.md`. Nothing was fixed.
