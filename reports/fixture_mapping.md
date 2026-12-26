@@ -125,3 +125,9 @@ Observed on the 10 seeded Alpha claims: all 10 came back **NOT FULLY ASSESSED**,
 
 - `phase2_test_cases.csv` (TC-001..030) maps to the evidence files in `qa/phase2/evidence/`. The per-case status is in test_execution_summary.md.
 - `tenant_isolation_test_matrix.csv` (SEC-TENANT-01..08) maps to tenant_isolation_results.md.
+
+---
+
+## Addendum — Prompt 3 fixtures, 2026-12-26
+
+Synthetic fixtures only, all in-process (`reports/p3_probe_results.json`): tenants `ten_00000001`/`ten_p3aaaa`/`ten_p3bbbb` via real signup + manager-signed tokens; users admin/admin2/handler (approval-gated)/investigator/assessor; claims created via API (incl. duplicate pair with consent + SA-ID-shaped synthetic identifiers solely to exercise the duplicate engine); assistant ledger seeded with one `awaiting_approval` proposal under `ten_p3bbbb` to make scoping observable. No production or insurer data touched.

@@ -88,3 +88,39 @@ Severity: **P0** stop-ship · **P1** fix before pilot · **P2** fix before produ
 ## Discarded evidence
 
 `/tmp/p1/live3-results.json` (all-404 batch) was discarded: the undici `fetch` client silently strips manually-set `Cookie` headers, so workspace-scoped probes ran unauthenticated. Superseded by the `node:http` batch (`live4`). No app behaviour was involved.
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (remainder pass; report-only, nothing fixed)
+
+No P0/P1/P2 findings. Three P4s, all reproduced live (evidence: `reports/p3_probe_results.json`, `reports/p3b_probe_results.json`):
+
+### NEW-P3-01 (P4) — Claim notes are not written to the audit trail
+- Route/file: `POST /api/v1/claims/:claimId/notes` (`server/workspaceApi.ts`, notes handler).
+- Actor: `claims_manager` (any `raise_indicator` holder).
+- Repro: run TC-001 journey; add a note (201); fetch `GET /claims/:id/audit` — entries exist for create/documents/clock/pause, none for the note.
+- Expected vs observed: pack TC-001 requires a full audit trail with actor + timestamps for journey actions; observed trail omits the note.
+- Impact: accountability gap only — the note is stored and visible on the claim; no data loss, no cross-tenant effect.
+- Root cause: notes handler stores without calling `audit()` (sibling handlers do).
+- Recommended fix: emit `claim.note_added` audit entry (actor, note_id, timestamps) in the handler; add a regression asserting the entry exists.
+- Retest: OPEN (report-only pass).
+
+### NEW-P3-02 (P4) — Assistant gateway tenant binding depends on upstream header hygiene
+- Route/file: `server/assistant/gateway.ts` `scope()` (tenant read from `x-tenant-id` header).
+- Actor: any signed-in user.
+- Repro: token tenant A + `x-tenant-id: ten_p3bbbb` → gateway served tenant A's ledger (upstream `attachSignedInScope` overwrote the header, `server/auth.ts`); token B served B's. Shipped wiring is safe.
+- Expected vs observed: SEC-TENANT-07 expects tenant derived from verified sign-in; observed derivation is one middleware-removal away from trusting a client header.
+- Impact: none in current wiring; latent cross-tenant risk if the gateway is ever mounted without `attachSignedInScope`.
+- Root cause: tenant taken from header in `scope()` instead of `authUserOf(req)`.
+- Recommended fix: bind `scope()` tenant to the verified token tenant; ignore/delete the header when signed in; add a regression mounting the gateway without the overwriting middleware.
+- Retest: OPEN (report-only pass).
+
+### NEW-P3-03 (P4) — Claim GET responses send no Cache-Control
+- Route/file: `GET /api/v1/claims/:claimId` (`server/workspaceApi.ts`); five other workspace routes send `Cache-Control: no-store`.
+- Actor: any signed-in user / shared cache on the path.
+- Repro: GET a claim → headers show `ETag` but no `Cache-Control` (probe SEC-TENANT-08); cross-tenant GET still 404, so no live disclosure.
+- Expected vs observed: SEC-TENANT-08 expects tenant-safe caching directives on sensitive responses; observed absent directive (heuristic caching not excluded by headers).
+- Impact: low — authenticated responses are not shared-cacheable by default, but the inconsistency invites a future cache-path mistake.
+- Root cause: no-store set per-route on some handlers only; no router-level default.
+- Recommended fix: router-level `Cache-Control: no-store` default in `workspaceApiRoutes()`; regression asserting the header on claim GET.
+- Retest: OPEN (report-only pass).

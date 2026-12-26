@@ -26,3 +26,16 @@ NEW-01 bare-factory demo-header trust (fail closed in the factory) · NEW-02 dou
 F-20 (savings screen/ledger mismatch, historical P2), F-21…F-33 tail, SSRF live probes (BLOCKED), Playwright UI suites (no Chromium in sandbox). Their historical severities stand until a run covers them.
 
 *Report-only run: nothing was fixed. Next step is the owner's call on Prompts 2–4 and on scheduling the fixes above.*
+
+---
+
+## Addendum — Prompt 3 decision, 2026-12-26
+
+**Decision: CONDITIONAL GO FOR CONTROLLED PILOT** — conditions below. This pass found no P0/P1/P2 defects; confirmed live: logout/expiry/replay revocation, JWT tamper resistance, second-admin approval lifecycle, TC-001 journey, TC-025 grounding, SEC-TENANT-06/07 scoping. Three P4s opened (NEW-P3-01 note audit gap, NEW-P3-02 gateway tenant binding hygiene, NEW-P3-03 claim GET Cache-Control).
+
+Conditions before pilot data flows:
+1. Merge PR #150 (hardening branch) so the pilot runs the fixed tree this pass was executed against.
+2. Execute the BLOCKED runtime items on staging: TC-026/TC-027 browser checks (Playwright/axe, keyboard walk), TC-028 k6 concurrency run, live Postgres RLS retests from Prompt 1.
+3. Schedule NEW-P3-01…03 fixes (small, handler-level) with regression tests.
+
+Nothing BLOCKED above is claimed as passed. Report-only pass: no defects were fixed in this branch for Prompt 3.

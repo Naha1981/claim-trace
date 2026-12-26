@@ -110,3 +110,30 @@ Mapped to the check layer (`src/lib/engine/checkResult.ts`: `lead | clear | gap 
 **Not retested (honest):** live browser screens (no Chromium in sandbox) incl. F-20's visual half; live store-file re-upload dedupe (PASS stands from Phase 2, code unchanged); DB-store lane endpoint live (F-22 code-verified); `Estimated` surfacing on RecoveryDesk UI (API/locked figures only).
 
 *Evidence: probe output `/tmp/p2/probe-results.json` (25 probes) from this run; scratch files removed from the repo after execution. Register updated in `defect_register.csv`.*
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (TC-001 journey, TC-025 grounding)
+
+### TC-001 happy-path journey — PASS with one P4 gap
+
+Live journey on the `711ed07` tree with synthetic handler/investigator/assessor users (evidence: `reports/p3_probe_results.json`, probes TC-001-a…e):
+
+1. Handler creates claim → 201.
+2. Handler adds note → 201 (stored on the claim).
+3. Two documents registered → 201/201; clock starts (`clock=running`).
+4. Investigator pauses clock for investigation → 200, `clock=paused`.
+5. Audit trail → 200, 5 entries, every entry carrying actor + timestamp: `claim.created`, `claim.document_added` ×2, `claim.clock_started`, `claim.clock_paused`.
+
+**Gap (NEW-P3-01, P4):** the note in step 2 leaves **no audit entry**. The notes handler (`POST /claims/:claimId/notes`, `server/workspaceApi.ts`) stores the note without calling `audit()`, unlike create/documents/clock/pause. The note itself is retrievable on the claim, so this is an accountability gap, not data loss.
+
+### TC-025 AI evidence grounding — PASS
+
+A duplicate pair (same policy, deceased, claimant, amount, consent) run through `POST /claims/:id/checks` produced a real indicator on the second claim:
+
+```json
+{"indicator_id":"ind_00000006","rule_id":"DUP-01","severity":"high","status":"open",
+ "summary":"A possible duplicate signal needs human review. No action has been taken on the claim."}
+```
+
+Every surfaced indicator carries its `rule_id` and a plain-language `summary`; no ungrounded score was presented as fact (checks that cannot run return `data_gap` with a reason, never a fabricated 0).

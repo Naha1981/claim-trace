@@ -49,3 +49,16 @@ p95 stayed under 6 ms even then, with 0 server errors. The server stayed healthy
 - a cold start.
 
 These need a staging environment and written authorisation.
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (TC-028 baseline)
+
+k6 is not installed in the sandbox, so the scripted load test is BLOCKED and no concurrency claim is made. Substitute executed measurement (sequential loopback against the in-process server, synthetic data, evidence `reports/p3_probe_results.json`):
+
+| Operation | n | p50 | p95 | max | errors |
+|---|---|---|---|---|---|
+| GET claims list | 200 | 1.0 ms | 1.7 ms | 4.4 ms | 0 |
+| POST claim checks | 60 | 1.2 ms | 1.4 ms | 1.7 ms | 0 |
+
+Interpretation: single-request latency headroom is large; this is a **baseline only**, not a load result. TC-028 remains open for a k6 run at the pack's concurrency on staging.

@@ -54,3 +54,9 @@
   - "Leads, not findings · A person decides" on every page.
   - "AI drafts for human review; no bot decides a claim".
   - "Not fully assessed… information incomplete" instead of green.
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (TC-026 mobile/tablet)
+
+**Static evidence (executed):** viewport meta present (`index.html`); 19 of 21 CSS files declare `@media` breakpoints; document-intelligence components stack to a single column at ≤767 px with 44 px minimum touch targets; 766 buttons across 205 TSX files. **Runtime evidence: BLOCKED** — no Chromium in the sandbox, so rendering at 375 px / 768 px / 1024 px viewports and tap-target measurement on a real device-width browser were **not executed**. TC-026 verdict: PARTIAL (static PASS, runtime NOT EXECUTED). Re-run on staging with Playwright device emulation before any pilot claim.

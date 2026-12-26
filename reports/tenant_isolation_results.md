@@ -44,3 +44,11 @@
 
 - **Postgres forced-RLS live isolation** (database-level tenant wall in insurer mode): BLOCKED in this sandbox (no Postgres). The harness proves the application layer; CI `postgres-integration` jobs passed on the PR #147 merge run, but the live two-tenant torture retest still needs one run against a real database.
 - Sample-mode live server uses per-workspace cookies, not tenant accounts; it corroborates cookie/workspace confinement only.
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (SEC-TENANT-06/07/08)
+
+- **SEC-TENANT-06 (scheduler job substitution) — PASS.** `POST /api/v1/ops/scheduler/monthly_security_review/run` with a spoofed `tenant_id` in the body still executed scoped to the caller's verified tenant (`run.tenant_id` = caller tenant). `runJob` filters claims by the caller's tenant server-side (`server/scheduler.ts`).
+- **SEC-TENANT-07 (AI retrieval scoping) — PASS in shipped wiring.** Assistant gateway `scope()` reads tenant from the `x-tenant-id` header, but `attachSignedInScope` overwrites that header from the verified token (`server/auth.ts`), and `server.ts` deletes client-supplied copies on other paths. Live probe: token tenant A + forged header B returned A's ledger (0 seeded-B proposals visible); token B returned B's own (1). No-token + forged header = 401. Residual defence-in-depth risk recorded as NEW-P3-02 (see security_findings addendum): the gateway should bind tenant to the verified sign-in itself rather than trusting upstream header hygiene.
+- **SEC-TENANT-08 (cache keys) — PARTIAL.** Tenant B requesting tenant A's claim gets 404 live, and assistant responses carry `Cache-Control: private, no-store`. However `GET /claims/:id` sends **no** `Cache-Control` header at all (ETag only), while five other workspace routes explicitly send `no-store`. Recorded as NEW-P3-03 (P4).

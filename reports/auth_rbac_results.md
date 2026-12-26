@@ -74,3 +74,16 @@ Evidence: `qa/phase2/evidence/proofs-auth.json`, `auth2.json`, `ks3.json`, `perf
 - read_only (executive) additionally got "Not for your role" or a role message on `/intake-snapshot`, `/reconcile` and `/ops`. On `/ops`: "Your role cannot view the scheduler", "admin roles only".
 - **A hidden button was never counted as a pass.** Every refusal above was proven at the API.
 - **Session cleared:** after the browser storage was cleared, opening `/claims` showed the sign-in form (PASS).
+
+---
+
+## Addendum — Prompt 3, 2026-12-26 (TC-008, TC-009, JWT battery, identity journeys)
+
+Executed live against `identityRoutes()` + `enforceIdentitySession()` with synthetic users (evidence: `reports/p3_probe_results.json`).
+
+- **Signup/roles**: organiser signup creates tenant + `insurer_admin` (201). A `claims_manager` created by that admin starts `disabled` (login 403) because money-capable roles need approval (`server/identity.ts` `grantNeedsApproval`). Self-approval is refused (409 `SECOND_ADMIN_REQUIRED` path); a **second** admin's approval activates the account (200) and login then succeeds — ID-J-01…04, ID-J-02b PASS. `investigator` activates immediately; `assessor` resolves role correctly on `/me`.
+- **Logout revocation (TC-009)**: after `POST /logout`, replaying the still-unexpired access token returns 401, and the refresh token returns 401 `REFRESH_INVALID`. PASS — revocation is server-side (session deleted), not client-only.
+- **Expiry/replay (TC-008)**: refresh tokens are one-use rotating — replaying a rotated-away refresh token returns 401 `REFRESH_INVALID`. PASS.
+- **JWT tamper battery**: expired token, `alg:none`, wrong-secret signature, role-escalated payload (assessor bytes re-labelled `insurer_admin`), and future-`iat` tokens all return 401 with no tenant data. PASS — `verifyToken` (`server/auth.ts`) is signature-first, pins HS256, and validates exp/iat.
+
+No new auth findings in this pass.
