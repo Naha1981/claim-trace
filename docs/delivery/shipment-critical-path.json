@@ -455,7 +455,8 @@
       "required_report_package": "SHIP-05",
       "historical_classification_not_reaudited": "partial",
       "current_checked_source_refs": [
-        "src/components/ConsentDeskView.tsx",
+        "src/lib/routing/consentScreen.ts",
+        "src/components/v2/SectionScreens.tsx",
         "src/components/ComplianceAuditView.tsx"
       ],
       "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
@@ -738,7 +739,7 @@
   "source_trace_check": {
     "method": "Every source_paths entry of the historical 34-feature inventory was checked as a current repository file and hashed. This is existence/byte identity only, not an end-to-end feature audit; historical labels are not current completion scores.",
     "inventory_file": "docs/delivery/feature-inventory.json",
-    "checked_unique_source_file_count": 130,
+    "checked_unique_source_file_count": 131,
     "source_sha256": {
       ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
       "db/migrations/001_initial_schema.sql": "8c0fe21f2e715a8f4d0beb567d355ba1b349f02b1d3752394f7ba9f7ef9f79c7",
@@ -806,7 +807,8 @@
       "src/components/ComplianceAuditView.tsx": "9a2722bc0a4e50b7fc48c76133884de0dc2fe90110ce7cb9b4cb0c9c2bd9c48c",
       "src/components/ConnectToolsView.tsx": "e29b4e6977129b78a7f98fa026830783aa82626585455be5094ec77a57f01f27",
       "src/components/ConnectorsLab.tsx": "f8c38e6bc7c2181c7e425303a9c8604f6511ea843c68091219f3652dbfdb6f39",
-      "src/components/ConsentDeskView.tsx": "0b3b35be2cffd1dd352c2860965f2b1bcab557d127061533361042e1c1ffb9f4",
+      "src/components/v2/SectionScreens.tsx": "5cb591ea48f24b96a62457374c840362e24c6d460c2d997d2230f271e1cfb122",
+      "src/lib/routing/consentScreen.ts": "a88feb6f1ff1689b90b5dc3969ba320192fa7559f261cbffed80d0c53dfa56ac",
       "src/components/DocForensicsLab.tsx": "777884693a9f06cdac386ad1cd5e8556b2c4214ca9a6bfc6c808670d6e9b6b6b",
       "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
       "src/components/FetchDataPanel.tsx": "58e48fad0d22829a267c2819dfccb31988b6be9e1fc443abc8719a9b21b37fde",
