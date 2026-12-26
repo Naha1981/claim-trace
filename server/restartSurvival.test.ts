@@ -61,7 +61,7 @@ test('recovery cases, their audit trail and idempotent retries survive a restart
 test('incidents, the audit chain and a switched-off rule survive a restart; the rule stays off', async () => {
   const file = path.join(dir, 'incident-control.json');
   resetIncidentStore(); initIncidentPersistence(file);
-  let s = await serve('/ops', incidentControlRoutes);
+  let s = await serve('/ops', () => incidentControlRoutes({ allowDemoHeaders: true }));
   const inc = await s.call('POST', '/ops/incidents', { severity: 'S1', trigger: 'False-positive spike (synthetic)', affected_target: { type: 'rule', id: 'collision-a' } });
   assert.equal(inc.status, 201, JSON.stringify(inc.body));
   assert.equal((await s.call('POST', '/ops/kill-switch/rule/collision-b/disable', { reason: 'Synthetic.' })).status, 200);
@@ -76,7 +76,7 @@ test('incidents, the audit chain and a switched-off rule survive a restart; the 
   assert.equal(isDisabled('rule', 'collision-b', 'ten_demo'), true, 'the rule switched off by hand is still off');
   assert.deepEqual(incidentAuditForTest(), chain, 'the audit chain came back whole');
   assert.ok(incidentChainValid(incidentAuditForTest()));
-  s = await serve('/ops', incidentControlRoutes);
+  s = await serve('/ops', () => incidentControlRoutes({ allowDemoHeaders: true }));
   const got = await s.call('GET', `/ops/incidents/${inc.body.incident_id}`);
   assert.equal(got.status, 200);
   assert.equal(got.body.severity, 'S1');

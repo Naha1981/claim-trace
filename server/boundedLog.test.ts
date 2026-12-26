@@ -35,7 +35,7 @@ test('every in-memory activity log goes through the cap; none grows with a bare 
 test('incident audit: past the cap the oldest entries go, numbering carries on and the chain still checks', async () => {
   resetIncidentStore();
   const CAP = 60; setIncidentAuditCapForTest(CAP);
-  const a = express(); a.use(express.json()); a.use('/ops', incidentControlRoutes());
+  const a = express(); a.use(express.json()); a.use('/ops', incidentControlRoutes({ allowDemoHeaders: true }));
   const srv = a.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
   const h = { 'content-type': 'application/json', 'x-nahashield-demo-role': 'insurer_admin' };

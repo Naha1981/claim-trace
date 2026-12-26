@@ -338,6 +338,15 @@ export function processEvidencePayload(params: {
     throw new Error(magicCheck.reason || 'File header validation failed.');
   }
 
+  // Strict extension normalisation (Prompt 1 NEW-02): the stored name keeps only the
+  // stem plus the single extension of the verified type, so "evil.png.exe" holding
+  // PNG bytes is stored as "evil.png" — never with a second, misleading extension.
+  const extByMime: Record<string, string> = {
+    'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp',
+    'video/mp4': 'mp4', 'text/csv': 'csv', 'application/json': 'json', 'text/plain': 'txt',
+  };
+  const storedFilename = `${safeFilename.replace(/(\.[a-zA-Z0-9]{1,10})+$/, '') || 'evidence_document'}.${extByMime[mime] ?? 'bin'}`;
+
   let rawExtract = '';
   let recordCount: number | null = null;
 
@@ -362,6 +371,12 @@ export function processEvidencePayload(params: {
     rawExtract = `Text statement (${lines.length} non-empty line(s)): ${lines.slice(0, 4).join(' ').slice(0, 280)}`;
   } else if (mime === 'application/pdf') {
     const ascii = new TextDecoder('latin1').decode(params.bytes);
+    // Active content is refused at the door (Prompt 1 NEW-03): a /JavaScript or /JS
+    // action dictionary means scripts embedded in evidence. (Compressed object
+    // streams can still hide one — this catches the plain-text dictionaries.)
+    if (/\/(?:JavaScript|JS)(?![A-Za-z0-9])/.test(ascii)) {
+      throw new Error('PDF rejected: embedded JavaScript (active content) is not accepted as evidence. Flatten or print the PDF to a new file and upload that instead.');
+    }
     const versionMatch = ascii.match(/^%PDF-(\d+\.\d+)/);
     const pageMatches = ascii.match(/\/Type\s*\/Page\b/g);
     const pages = pageMatches ? pageMatches.length : 1;
@@ -387,10 +402,10 @@ export function processEvidencePayload(params: {
       : rawExtract;
 
   const extractedRefs = extractInsuranceReferences(
-    `${safeFilename} ${fullTextForScanning} ${params.investigatorNote ?? ''}`,
+    `${storedFilename} ${fullTextForScanning} ${params.investigatorNote ?? ''}`,
   );
   const docClass = classifyInsuranceDocument({
-    filename: safeFilename,
+    filename: storedFilename,
     mime,
     captureMode: params.captureMode,
     textSample: fullTextForScanning.slice(0, 2000),
@@ -412,16 +427,16 @@ export function processEvidencePayload(params: {
       : '';
   const noteSuffix = maskedNote ? ` · Investigator note: ${maskedNote}` : '';
 
-  const extractedSummary = `[${docClass} · ${modeLabel}] File "${safeFilename}" (${params.bytes.byteLength} B, binary SHA-256 ${params.binarySha256.slice(0, 16)}…). ${maskedExtract}${refNote}${piiNote}${noteSuffix}`;
+  const extractedSummary = `[${docClass} · ${modeLabel}] File "${storedFilename}" (${params.bytes.byteLength} B, binary SHA-256 ${params.binarySha256.slice(0, 16)}…). ${maskedExtract}${refNote}${piiNote}${noteSuffix}`;
 
   const suggestedTitle =
     params.captureMode === 'camera'
-      ? `${docClass} — ${safeFilename}`
-      : `${docClass}: ${safeFilename}`;
+      ? `${docClass} — ${storedFilename}`
+      : `${docClass}: ${storedFilename}`;
 
   return {
     meta: {
-      filename: safeFilename,
+      filename: storedFilename,
       mime_type: mime,
       byte_size: params.bytes.byteLength,
       binary_sha256: params.binarySha256,

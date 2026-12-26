@@ -842,7 +842,7 @@ export function workspaceApiRoutes(): express.Router {
       if (!Number.isInteger(expected) || expected < 1) return err(res, 400, 'VALIDATION_ERROR', 'If-Match / expected_version must be a claim version number.');
       if (expected !== current) {
         res.setHeader('ETag', `"v${current}"`);
-        return res.status(409).json({ error: { code: 'VERSION_CONFLICT', message: 'Someone else changed this claim after you opened it. Nothing was saved. Reload and try again.', current_version: current } });
+        return res.status(409).json({ error: { code: 'VERSION_CONFLICT', message: 'Someone else updated this claim — refresh to see their changes. Nothing was saved.', current_version: current } });
       }
     }
     const changes: Record<string, { from: string | null; to: string }> = {};

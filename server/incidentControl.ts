@@ -72,9 +72,17 @@ function audit(tenant_id: string, actor: string, action: string, details: Record
 }
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
-function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; user_id: string } {
+/**
+ * Who is operating the incident controls. A verified sign-in always wins. The demo
+ * headers (x-nahashield-demo-role / x-tenant-id) are honoured ONLY when the factory
+ * was mounted with allowDemoHeaders (sample/demo mode, wired in server.ts); mounted
+ * bare, an unauthenticated caller gets null and the routes answer 401 — a future
+ * mount can never silently inherit demo trust (Prompt 1 NEW-01).
+ */
+function subjectOf(req: express.Request, allowDemoHeaders: boolean): { role: SpecRole; tenant_id: string; user_id: string } | null {
   const auth = authUserOf(req);
   if (auth) return { role: auth.user.role as SpecRole, tenant_id: auth.user.tenant_id, user_id: auth.user.user_id };
+  if (!allowDemoHeaders) return null;
   const demoHeader = String(req.headers['x-nahashield-demo-role'] ?? '');
   const role = (DEMO_ROLE_MAP[demoHeader] ?? demoHeader) as SpecRole;
   return { role: KNOWN_ROLES.includes(role) ? role : 'compliance', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: 'usr_demo' };
@@ -118,14 +126,16 @@ function persist(): void {
   if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, auditSeq, switches: [...switches.values()], incidents: [...incidents.values()], audit: auditLog } satisfies IncidentSnapshot));
 }
 
-export function incidentControlRoutes(): express.Router {
+export function incidentControlRoutes(opts: { allowDemoHeaders?: boolean } = {}): express.Router {
+  const allowDemoHeaders = opts.allowDemoHeaders === true;
   const r = express.Router();
   // Every change is saved once its reply has gone out (unchanged state is not rewritten).
   r.use((req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', persist); next(); });
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`)); next(); });
 
   const needKillSwitchRight = (req: express.Request, res: express.Response): { role: SpecRole; tenant_id: string; user_id: string } | null => {
-    const s = subjectOf(req);
+    const s = subjectOf(req, allowDemoHeaders);
+    if (!s) { res.status(401).json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in to use the incident controls.' } }); return null; }
     if (accessOf(s.role, 'kill_switch') === 'no') { res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only compliance or an insurer administrator can operate the kill switch.' } }); return null; }
     return s;
   };

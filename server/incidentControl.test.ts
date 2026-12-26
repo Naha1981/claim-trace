@@ -10,7 +10,7 @@ async function withServer(fn: () => Promise<void>) {
   resetIncidentStore();
   const a = express();
   a.use(express.json());
-  a.use('/ops', incidentControlRoutes());
+  a.use('/ops', incidentControlRoutes({ allowDemoHeaders: true }));
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
   base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
