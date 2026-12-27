@@ -17,6 +17,7 @@ import { formatEventWhen } from '../../utils/format';
 import { claimDocuments } from '../../lib/engine/routing/claimDocuments';
 import { DEMO_PREVIEW_ROLE_LABEL, useDemoPreview } from '../../lib/demoPreview';
 import { ParlourControl, PreviewWorkspaceExtras } from './PreviewKit';
+import { claimFlags } from '../CaseWorkspaceView';
 import {
   HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, evidenceButtonLabel, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
@@ -78,6 +79,21 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     catch { setPdfNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); }
   };
   const extras = preview ? <PreviewWorkspaceExtras d={d} onPdf={() => void pdf()} onPrint={() => void printA4()} onNavigate={onNavigate} /> : null;
+  // Rule-hit summary, carried over from the case workspace (same five signals, same honest wording):
+  // a count of rules that fired, never a probability. A person decides.
+  const flags = claim ? claimFlags(claim) : [];
+  const ruleHits = claim ? (
+    <section className="v2-card v2-pad" data-testid="rule-hits" aria-label="Rule hits">
+      <p className="v2-rulehits-title">Rule hits: {flags.length} of 5 sample rules</p>
+      <table className="v2-rulehits-table"><thead><tr><th scope="col">Rule</th><th scope="col">Hit</th></tr></thead><tbody>
+        {['Living-person signal', 'Death reported by word of mouth', 'DHA office outlier', 'Shared certifier', 'Agent movement pattern'].map((r) => (
+          <tr key={r}><td>{r}</td><td><span className={`v2-status ${flags.includes(r) ? 'is-red' : 'is-green'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>
+        ))}
+      </tbody></table>
+      <p className="v2-muted">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
+      <p className="v2-muted">Flags are leads, not findings. The innocent explanation and supporting material sit on the relevant tabs.</p>
+    </section>
+  ) : null;
   if (view === 'dossier') {
     const who = storedAuth();
     return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || (preview ? DEMO_PREVIEW_ROLE_LABEL : 'Sample visitor (not signed in)'), preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
@@ -94,13 +110,14 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     </section>
   );
 
-  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{banner}{extras}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
-  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{banner}{extras}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
+  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{banner}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
+  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{banner}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
   return (
     <div className="v2-page v2-workspace">
       <BackLink onNavigate={onNavigate} label={light === 'green' || light === 'not_assessed' ? 'Back to the summary' : 'Back to Daily Triage'} {...(light === 'green' || light === 'not_assessed' ? { href: `/case-workspace?claim=${encodeURIComponent(claimRef)}` } : {})} />
       {banner}
       {extras}
+      {ruleHits}
       <Sections d={d} claimRef={claimRef} perms={perms} onChanged={load} onNavigate={onNavigate} />
     </div>
   );
@@ -236,7 +253,7 @@ function Overview({ d }: { d: Dossier }) {
         <div><dt>Assessed</dt><dd>{formatEventWhen(d.assessment.assessed_at)}</dd></div>
         <div><dt>Inputs fingerprint</dt><dd><code className="v2-code">{a.inputs_sha256.slice(0, 16)}…</code></dd></div>
       </dl>
-      <table className="v2-table">
+      <table className="v2-rulehits-table">
         <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">What it found</th></tr></thead>
         <tbody>{a.checks.map((c) => <tr key={c.rule_id}><td><strong>{c.rule_id}</strong> {c.rule_name}</td><td><HonestStatus state={stateOfCheck(c)} /></td><td>{c.detail}</td></tr>)}</tbody>
       </table>
@@ -251,7 +268,7 @@ function External({ s, manual }: { s: SectionView; manual: ManualVerificationRec
       <h2>External checks</h2>
       <p className="v2-note is-grey" data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</p>
       <p className="v2-status-line"><HonestStatus state={s.state} /> {s.reason}</p>
-      <table className="v2-table">
+      <table className="v2-rulehits-table">
         <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Record</th></tr></thead>
         <tbody>
           {EXTERNAL_SOURCES.map((k) => {
@@ -289,7 +306,7 @@ function History({ d, onNavigate }: { d: Dossier; onNavigate: (r: string) => voi
   return (
     <div>
       <h2>Evidence history</h2>
-      <table className="v2-table">
+      <table className="v2-rulehits-table">
         <thead><tr><th scope="col">Assessed</th><th scope="col">Route</th><th scope="col">Rules</th><th scope="col">Inputs fingerprint</th></tr></thead>
         <tbody>{d.history.map((h) => <tr key={h.assessment_id}><td>{formatEventWhen(h.assessed_at)}</td><td>{ROUTE_WORDS[h.light].word}</td><td>v{h.catalogue_version}</td><td><code className="v2-code">{h.inputs_sha256.slice(0, 16)}…</code></td></tr>)}</tbody>
       </table>

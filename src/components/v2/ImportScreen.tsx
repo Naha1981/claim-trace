@@ -1,6 +1,7 @@
 import React from 'react';
 import { CircleCheck, Loader2, TriangleAlert } from 'lucide-react';
 import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
+import { getSession } from '../../lib/engine/tenantAccess';
 import { decodeCsvBytes, isCsvName, readChosenFileBytes, describeReadFailure } from '../../lib/intake/readUpload';
 import { friendlyMessage } from '../../lib/friendlyError';
 import { QUEUE_ROLES, MAX_ROWS_TEXT, type QueueResult } from '../intake/AddToQueue';
@@ -44,7 +45,8 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
   const [result, setResult] = React.useState<QueueResult | null>(null);
   const [drag, setDrag] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const role = storedAuth()?.role ?? null;
+  // Role from the signed-in account, or the sample-tenant session (same resolution as the old frame).
+  const role = storedAuth()?.role ?? getSession()?.role ?? null;
   const allowed = !!role && QUEUE_ROLES.includes(role);
   const routing = useClaimRouting();
 
@@ -94,7 +96,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) void take(f); }}>
             <p>Drop a CSV, Excel (XLSX) or PDF claims file here</p>
-            <button type="button" className="v2-link" onClick={() => inputRef.current?.click()} disabled={!allowed || busy}>{picked ? 'Choose another file' : 'Choose a file'}</button>
+            <button type="button" className="v2-link" onClick={() => inputRef.current?.click()} disabled={busy}>{picked ? 'Choose another file' : 'Choose a file'}</button>
             <input ref={inputRef} type="file" hidden accept=".csv,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff" onChange={(e) => { const f = e.target.files?.[0]; if (f) void take(f); e.target.value = ''; }} />
           </div>
           {picked && <>

@@ -101,7 +101,7 @@ function stateTone(state: EvidenceRecord['state']): string {
 // shows — and never the simulated bank result. The bank check here is only
 // simulated, so it is not a reason, not "Verified" and not "Flagged"; it reads
 // "Not verified" on the telecom and documents tabs below.
-function claimFlags(claim: ClaimPreviewRecord): string[] {
+export function claimFlags(claim: ClaimPreviewRecord): string[] {
   const flags: string[] = [];
   if (claim.living_person_signal) flags.push('Living-person signal');
   if (claim.bi1663_box24_word_of_mouth) flags.push('Death reported by word of mouth');

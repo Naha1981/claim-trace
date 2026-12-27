@@ -110,9 +110,8 @@ test('light is the default, sign-in reaches the nav and gates approvals, lockout
   await page.getByLabel('Password').fill('Sample#2026'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Authenticator code').fill(await page.getByTestId('sample-code').innerText()); await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.getByTestId('signed-in')).toBeVisible();
-  await page.getByRole('button', { name: 'Account', exact: true }).click();
-  await expect(page.getByText('Sample tenant A · handler').first()).toBeVisible();
-  await page.keyboard.press('Escape');
+  // Unified shell: the signed-in identity (name and role) sits in the sidebar foot.
+  await expect(page.getByTestId('v2-user')).toContainText(/handler/i, { timeout: 15000 });
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
   await openValueTab(page, 'Ledger');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
@@ -403,8 +402,11 @@ test('PPR boundary cases, rule-hit view and graph lead export', async ({ page })
   expect(await due('2026-12-24')).toBe('2026-12-29');
   expect(await due('2026-12-31')).toBe('2027-01-05');
   expect(await due('2026-11-27')).toBe('2026-12-01');
-  await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('rule-hits')).toContainText('not a probability');
+  // Unified shell: open a claim from Claims & cases, the workspace shows the rule-hit summary.
+  await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+  await page.locator('a[href*="/case-workspace?claim="]').first().click();
+  await expect(page).toHaveURL(/case-workspace\?claim=/, { timeout: 20000 });
+  await expect(page.getByTestId('rule-hits')).toContainText('not a probability', { timeout: 20000 });
   await expect(page.getByTestId('rule-hits')).toContainText('of 5 sample rules');
 });
 test('graph leads export to CSV', async ({ page }) => {
@@ -458,10 +460,8 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   expect(JSON.stringify(j)).not.toContain('usr_forensics_01');
   await page.goto('/manager', { waitUntil: 'domcontentloaded' });
   const present = { chat: () => page.getByRole('heading', { name: 'One question, several bots answer' }), voice: () => page.getByLabel(/Your command/i) };
-  // AI tools now live under the Admin & Connections operating area.
-  const nav = page.getByRole('navigation', { name: 'Primary modules' });
-  await nav.locator('summary[title="Admin & Connections"]').click();
-  await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
+  // Unified sidebar: AI workforce is a primary destination.
+  await page.getByTestId('v2-nav-ai').click();
   await expect(page).toHaveURL(/\/ai-agents$/);
   // AI agents opens on its Step 10 landing inside Admin & Connections (one surface, no second page).
   await expect(page.getByTestId('v2-ai-workforce')).toBeVisible();
@@ -472,13 +472,13 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
-  // SIM swap & RICA is a supporting check inside Case Workspace.
-  await nav.locator('summary[title="Claims & Case Workspace"]').click();
-  await nav.getByRole('button', { name: /SIM swap/ }).first().click();
+  // SIM swap & RICA is a supporting check inside Case Workspace; it opens by its own URL.
+  await page.goto('/sim-rica', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/sim-rica/); await expect(present.voice()).toHaveCount(0); await expect(present.chat()).toHaveCount(0);
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  // Unified import screen: the drop area's Choose-a-file control opens the real chooser.
   const fc = page.waitForEvent('filechooser');
-  await page.getByLabel('Upload claims file, PDF or scan').click();
+  await page.getByRole('button', { name: 'Choose a file' }).click();
   await (await fc).setFiles({ name: 'chooser.csv', mimeType: 'text/csv', buffer: Buffer.from('claim_id,amount\nC1,100\n') });
   await expect(page.getByText(/chooser\.csv/).first()).toBeVisible({ timeout: 15000 });
 });

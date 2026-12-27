@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const exe = process.env.CT_CHROME;
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const ctx = await browser.newContext();
+await ctx.addCookies([{ name: 'ct_sample', value: '1', domain: 'localhost', path: '/' }]);
+const page = await ctx.newPage();
+page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 500)));
+await page.addInitScript(() => { try { window.sessionStorage.setItem('ct-look-around', '1'); } catch {} });
+await page.goto('http://localhost:3199/map-check', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(8000);
+console.log('[url]', page.url());
+console.log('[h1]', await page.locator('h1').allInnerTexts());
+console.log('[placeholders]', await page.locator('input[placeholder="Street address to verify"]').count());
+console.log('[main]', (await page.locator('#v2-main').innerText().catch(() => '')).slice(0, 200));
+await browser.close();
