@@ -24,6 +24,8 @@ import type {
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { plainStatus } from '../lib/plainLabels';
+import { isSampleClaim } from './claims/SampleBookCard';
 import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { auditUi } from './v2/api';
 import type { NavRoute } from '../routes';
@@ -176,7 +178,7 @@ function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: 
   if (claim.has_dispute_notice && claim.dispute_opened_at) {
     events.push({ when: claim.dispute_opened_at.slice(0, 10), what: `Dispute notice opened: ${claim.dispute_reason ?? 'reason recorded in case file'}` });
   }
-  events.push({ when: 'Current', what: `Claim status recorded as: ${claim.status}` });
+  events.push({ when: 'Current', what: `Claim status recorded as: ${plainStatus(claim.status)}` });
   return events;
 }
 
@@ -485,7 +487,7 @@ export const CaseWorkspaceView: React.FC<{
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace · Human decision required</p>
-            <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id}{insurerData ? '' : ' · Synthetic example'}</h1>
+            <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id}{!insurerData && isSampleClaim(claim) ? ' · Synthetic example' : ''}</h1>
             <p className="text-sm text-slate-300 mt-1">Claim investigation · Forensic review</p>
           </div>
           <div className="flex items-center gap-3">
@@ -506,7 +508,7 @@ export const CaseWorkspaceView: React.FC<{
           </div>
         </div>
         <dl className="cw-header-facts mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{claim.status}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{plainStatus(claim.status)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">SLA / review clock</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{timer.clock_label}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned owner</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{reviewOwner}</dd></div>
@@ -515,7 +517,11 @@ export const CaseWorkspaceView: React.FC<{
         </dl>
         {reportNote && <p role="alert" data-testid="case-report-note" className="mt-3 text-sm text-red-300">{reportNote}</p>}
         <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
-        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData ? 'Organisation claim data · source and verification status shown per item. No automated action.' : 'Synthetic example · no real person, payout or insurer.'}</p>
+        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData
+            ? 'Organisation claim data · source and verification status shown per item. No automated action.'
+            : isSampleClaim(claim)
+              ? 'Synthetic example · no real person, payout or insurer.'
+              : 'Imported claim record · shown in the sample environment. No real payout or insurer.'}</p>
       </div>
 
       {/* Four clean work areas; the existing ten tabs remain reachable within each area. */}
@@ -572,7 +578,7 @@ export const CaseWorkspaceView: React.FC<{
               <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0"><dt className="text-xs text-slate-400">Policy</dt><dd className="text-sm font-semibold text-slate-100 mt-1 break-words">{claim.policy_ref}</dd></div>
               <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0"><dt className="text-xs text-slate-400">Inception to death</dt><dd className="text-sm font-semibold text-slate-100 mt-1">{claim.inception_to_death_days} days</dd></div>
               <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0"><dt className="text-xs text-slate-400">Death to registration</dt><dd className="text-sm font-semibold text-slate-100 mt-1">{claim.death_to_reg_days} days</dd></div>
-              <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0"><dt className="text-xs text-slate-400">Status</dt><dd className="text-sm font-semibold text-slate-100 mt-1 break-words">{claim.status}</dd></div>
+              <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0"><dt className="text-xs text-slate-400">Status</dt><dd className="text-sm font-semibold text-slate-100 mt-1 break-words">{plainStatus(claim.status)}</dd></div>
             </dl>
           </div>
         )}

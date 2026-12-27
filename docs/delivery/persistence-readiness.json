@@ -794,13 +794,6 @@
       "assessment": "Lexical source signal; shared existing browser review-ledger key read/write acknowledgment and mount-scoped failure latch. Not durable/cross-tab/authority acceptance or a new backing store."
     },
     {
-      "path": "src/components/v2/flag.ts",
-      "signals": [
-        "localStorage"
-      ],
-      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
-    },
-    {
       "path": "src/components/v2/Shell.tsx",
       "signals": [
         "localStorage"
@@ -1179,7 +1172,7 @@
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "0140a262518b918fad66108228e7c17e291205eadb216f6d9c46955a6c7f337c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
-    "src/components/CaseWorkspaceView.tsx": "7aab6e10f02a339f0fd6ae3cfb5d388b878edfc2a60e4a3986e7f44bcde3725a",
+    "src/components/CaseWorkspaceView.tsx": "9b6f72ab182e0feb959621afc262d2c9d7294d3399d3b858a30bf80edd34d7c8",
     "src/components/WorkspaceFindingClaimPicker.tsx": "11c4c27a38810364b464d8e984bca15dcaeebb794e1fd5d2b0f5acfffb0f44b5",
     "src/components/FindingCitationPicker.tsx": "44200afd7e9243ea7e63d1c87fab76e11ea1d0374b772f92165c38eb69546d54",
     "src/components/FindingReviewsWorkspace.tsx": "77de74da21055e6f6070bec4945c6a5f1a0edca1d9c71978e237ad375cf2c310",
@@ -1232,7 +1225,6 @@
     "src/components/BeforePayoutView.tsx": "bcec8cd536d1c8a9d413666e3d8880c50803c48ccf34d1fbc86f3f59bc354e33",
     "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2",
     "src/components/v2/Shell.tsx": "c9d1eacb22cbd8b2e76e9e286b579ecf520a8f5f9e27854d91eedea13926cbc0",
-    "src/components/v2/flag.ts": "b5c14575d56c9a37acb514c553c9c327074905b16109aeaf354dfd728a4e7861",
     "src/components/v2/theme.ts": "55d578c473047484e6bcdf1f645f2d045d621ce3df4322e8d2d2763a4f3b8eb8",
     "src/lib/sampleAccess.ts": "de41a47693c210aa8b1e440b50f2f5ea6212186da437f0ef5035f48cf9015ae2"
   },
