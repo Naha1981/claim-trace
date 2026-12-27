@@ -43,12 +43,17 @@
 //   Postgres-side waits (no active query during the hang), egress/DNS (blocked-egress
 //   log last entry 25 Dec), synchronous spin at idle (CPU decays to ~7% when no
 //   routing request has fired).
-//   OPEN (one probe to pin): why the stamp misses on this workspace — either the stamp
-//   inputs vary between boots/requests (claims feed volatility) or the watermark row
-//   is not restored by hydrate() on this row. Log stamp equality once on a fresh boot
-//   to decide. The FIX (bounded/incremental first pass or stamp stability) is its own
-//   change with its own regression test — this harness is unblocked the moment the
-//   first authenticated overview answers in under a few seconds.
+//   FINAL PROBE (same session, fresh boot): the first authenticated overview did NOT
+//   complete within 300 seconds (RSS 146MB -> 1115MB, CPU 113%); a second overview also
+//   hung behind it. So one pass is minutes of near-full-core work with a ~1GB heap, and
+//   the app is dead to EVERYONE (health included) until it drains. Whether the stamp
+//   diverges per boot or the pass re-runs per request, the pilot-blocking fact stands:
+//   a busy assessor's first authenticated click after a restart must never cost minutes
+//   of a frozen app. FIX (own PR, with regression tests): bound the first pass
+//   (incremental chunks that yield to the event loop, or lazy per-claim assessment on
+//   open), pin why the CT-PERF-01 watermark skip misses on this workspace (stamp
+//   volatility vs hydrate() restore), and re-check SCENARIOS expansion over a 10k book.
+//   This harness is unblocked when the first authenticated overview answers in <5s.
 // The rig state (users per role) and passwords come from /tmp/ct-security-rig.
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
