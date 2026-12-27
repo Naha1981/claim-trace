@@ -16,7 +16,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { ReconDb } from './reconciliation';
 import { scoped } from './coreDb';
-import { claimRoutingRoutes, initClaimRoutingStore, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, type ReviewItem } from './claimRouting';
+import { claimRoutingRoutes, initClaimRoutingStore, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, assessmentPassesIdle, type ReviewItem } from './claimRouting';
 import { claimDocuments } from '../src/lib/engine/routing/claimDocuments';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 
@@ -115,6 +115,10 @@ test('a restart or redeploy keeps every colour, review and decision (read back f
     resetClaimRouting();
     await initClaimRoutingStore(db, file);
     const s1 = await server();
+    // Wedge fix (27 Dec): the first read kicks the pass off the request path; the durable
+    // state to restart from is the SETTLED one, so wait for the pass before restarting.
+    await s1.call('GET', '/overview', 'claims_manager');
+    await assessmentPassesIdle();
     const o1 = (await s1.call('GET', '/overview', 'claims_manager')).body;
     const red = redFor(o1, 'SYN-TL-09');
     assert.ok(red, 'scenario 9 has a red review');
@@ -217,6 +221,8 @@ test('when the database cannot save, the request fails with 503 and nothing is k
     resetClaimRouting();
     await initClaimRoutingStore(db, noFile());
     const s = await server();
+    await s.call('GET', '/overview', 'claims_manager');
+    await assessmentPassesIdle();
     const o = (await s.call('GET', '/overview', 'claims_manager')).body;
     const red = redFor(o, 'SYN-TL-04');
     db.fail = true;

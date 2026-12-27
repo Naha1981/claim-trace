@@ -5,15 +5,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, type ReviewItem } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, initClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, assessmentPassesIdle, assessmentPassStatus, tuneAssessmentPass, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import { rowsToRecords } from './uploadStore';
 import { claimDocuments } from '../src/lib/engine/routing/claimDocuments';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
-type Opts = { claims?: ClaimPreviewRecord[]; env?: NodeJS.ProcessEnv };
+type Opts = { claims?: ClaimPreviewRecord[]; claimsFn?: () => ClaimPreviewRecord[]; env?: NodeJS.ProcessEnv };
 async function harness(opts: Opts = {}) {
   resetClaimRouting(); disableClaimRoutingPersistence();
   const claims = structuredClone(opts.claims ?? SYNTHETIC_CLAIMS_PREVIEW);
@@ -28,7 +30,7 @@ async function harness(opts: Opts = {}) {
   let ws = 'ws_a';
   app.use((req, _res, next) => { ws = String(req.headers['x-test-tenant'] ?? 'ten_a') === 'ten_b' ? 'ws_b' : 'ws_a'; next(); });
   // x-test-real-org: a signed-in member of a real organisation (server.ts passes the same answer from the identity store).
-  app.use('/r', claimRoutingRoutes({ workspace: () => ws, claims: () => claims, now: () => new Date(clock).toISOString(), env: opts.env ?? {}, scenarios: (req) => req.headers['x-test-real-org'] !== '1' }));
+  app.use('/r', claimRoutingRoutes({ workspace: () => ws, claims: opts.claimsFn ?? (() => claims), now: () => new Date(clock).toISOString(), env: opts.env ?? {}, scenarios: (req) => req.headers['x-test-real-org'] !== '1' }));
   const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/r`;
   let k = 0;
@@ -39,7 +41,7 @@ async function harness(opts: Opts = {}) {
     const res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: res.status, body: await res.json() as any };
   };
-  return { call, claims, advance: (ms: number) => { clock += ms; }, close: () => srv.close() };
+  return { call, claims, advance: (ms: number) => { clock += ms; }, close: () => srv.close(), drain: () => assessmentPassesIdle() };
 }
 
 const reviewFor = (overview: any, ref: string, kind: ReviewItem['kind']) => overview.reviews.find((r: any) => r.claim_ref === ref && r.kind === kind);
@@ -59,16 +61,26 @@ test('sign-in is required when sign-in is on unless a visitor opts into the fict
 test('sign-in switched off (synthetic only): a signed-out sample visitor can read routing but can never act', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'off' } });
   try {
+    // Wedge fix (27 Dec): the visitor never kicks the pass — on a workspace nobody has
+    // assessed yet they read the grey data-gap rows, honestly.
     const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
     assert.equal(o.status, 200);
     assert.equal(o.body.signed_in, false);
     assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
     assert.ok(o.body.claims.length > 0);
-    const red = reviewFor(o.body, 'SYN-TL-04', 'red_pre_payout');
+    assert.ok(o.body.claims.every((claim: any) => claim.light === 'not_assessed'), 'unassessed: every row grey for the visitor');
+    // A tokened read (sign-in is off, so a token is still a person) kicks the pass; the visitor
+    // then reads exactly what the workspace holds — and still can never act.
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
+    const o2 = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
+    assert.equal(o2.status, 200);
+    assert.ok(o2.body.reviews.some((r: any) => r.claim_ref === 'SYN-TL-04'), 'the visitor reads the workspace’s own reviews');
     const d = await h.call('GET', '/claims/SYN-TL-04', null);
     assert.equal(d.status, 200);
     assert.deepEqual(d.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action buttons for a visitor');
     // Every change still needs a signed-in person; nothing changes and the review stays open.
+    const red = reviewFor(o2.body, 'SYN-TL-04', 'red_pre_payout');
     assert.equal((await h.call('POST', `/reviews/${red.review_id}/disposition`, null, { action: 'clear_for_normal_processing', reason: 'A visitor tries to clear this claim' })).status, 401);
     assert.equal((await h.call('POST', '/claims/SYN-TL-03/payment-recorded', null, { payment_ref: 'X', paid_at: '2026-12-14T10:00:00Z', amount_paid_cents: 100 })).status, 401);
     assert.equal((await h.call('POST', '/catalogue/rules/S-02', null, { enabled: false, reason: 'A visitor tries to switch a rule off' }, 'ten_a', undefined, { 'x-nahashield-role': 'compliance_dpo' })).status, 401);
@@ -88,28 +100,42 @@ test('sign-in on, sample data: opted-in visitors can read fictional rows, equal 
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
   try {
     // The desk-role header is ignored: a signed-out visitor never picks a role.
+    // Wedge fix (27 Dec): a visitor NEVER kicks the assessment pass (a kick could grow the
+    // store). On a workspace nobody has assessed yet, the preview shows the grey
+    // not-fully-assessed data gap for the whole book — honest, never a clean pass.
     const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
     assert.equal(o.status, 200, JSON.stringify(o.body));
     assert.equal(o.body.synthetic, true);
     assert.equal(o.body.signed_in, false);
     assert.equal(o.body.signed_out_summary, true);
     assert.ok(o.body.claims.length > 0, 'the explicitly opted-in preview has rows');
+    assert.equal(o.body.assessment_in_progress, false, 'nothing is progressing for a visitor');
+    assert.ok(o.body.claims.every((claim: any) => claim.light === 'not_assessed'), 'unassessed: every row is the grey data-gap state');
+    assert.equal(o.body.reviews.length, 0, 'no reviews exist before the pass has run');
+    assert.equal(o.body.metrics.total, SYNTHETIC_CLAIMS_PREVIEW.length, 'the grey rows are the whole book');
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a signed-out read keeps no routing');
+    // A signed-in manager's read kicks the pass; then the visitor sees exactly the manager's rows.
+    const kick = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(kick.status, 200);
+    await h.drain();
+    const o2 = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
+    assert.equal(o2.status, 200);
     // Step 2 (F3): the document check reads each claim's attached documents, so five sample
     // claims that used to sit unassessed ("no document supplied") are now honestly assessed.
     // Step 3 (D1): SYN-CLM-001 (person may be alive) moved amber -> red under H-03.
     assert.deepEqual(
-      ['red', 'amber', 'green', 'not_assessed'].map((light) => o.body.claims.filter((claim: any) => claim.light === light).length),
+      ['red', 'amber', 'green', 'not_assessed'].map((light) => o2.body.claims.filter((claim: any) => claim.light === light).length),
       [8, 6, 6, 2],
       'the four sample route counts match the clicked cards',
     );
-    const clm001 = o.body.claims.find((c: any) => c.claim_ref === 'SYN-CLM-001');
+    const clm001 = o2.body.claims.find((c: any) => c.claim_ref === 'SYN-CLM-001');
     assert.equal(clm001.light, 'red', 'D1: the living-person signal holds before payout');
     assert.deepEqual(clm001.counted_hard, ['H-03']);
     for (const name of ['Possible living-person signal', 'Death reported by word of mouth', 'Unusual registration office', 'Shared certifying doctor']) {
       assert.ok(clm001.line.includes(name), `${name} on the one line: ${clm001.line}`);
     }
-    assert.ok(o.body.reviews.length > 0, 'the preview includes its sample review queue');
-    assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+    assert.ok(o2.body.reviews.length > 0, 'the preview includes its sample review queue');
+    assert.deepEqual(o2.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
     // A tile link returns only its matching fictional rows.
     for (const [light, count] of [['red', 8], ['amber', 6], ['green', 6], ['not_assessed', 2]] as const) {
       const filtered = await h.call('GET', `/overview?route=${light}`, null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
@@ -127,19 +153,18 @@ test('sign-in on, sample data: opted-in visitors can read fictional rows, equal 
     assert.equal((await h.call('POST', '/catalogue/rules/S-02', null, { enabled: false, reason: 'A visitor tries to switch a rule off' })).status, 401);
     // A request that carries any credential is never a visitor.
     assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { authorization: 'Bearer not-a-real-token' })).status, 401);
-    // Anonymous reads leave nothing behind.
-    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a signed-out read keeps no routing');
+    // Anonymous reads leave nothing behind (asserted above, before the manager's kick).
     // The same numbers a signed-in claims manager sees in the same sample book.
     const signedIn = await h.call('GET', '/overview', 'claims_manager');
     assert.equal(signedIn.status, 200);
     assert.equal(signedIn.body.signed_in, true);
     assert.equal(signedIn.body.signed_out_summary, undefined);
     assert.ok(signedIn.body.claims.length > 0);
-    assert.deepEqual(o.body.metrics.counts, signedIn.body.metrics.counts);
-    assert.deepEqual(o.body.metrics.value_cents, signedIn.body.metrics.value_cents);
-    assert.equal(o.body.metrics.total, signedIn.body.metrics.total);
-    assert.deepEqual(o.body.claims.map((c: any) => c.claim_ref), signedIn.body.claims.map((c: any) => c.claim_ref));
-    assert.equal(o.body.metrics.total, signedIn.body.claims.length, 'the four counts add up to the sample book');
+    assert.deepEqual(o2.body.metrics.counts, signedIn.body.metrics.counts);
+    assert.deepEqual(o2.body.metrics.value_cents, signedIn.body.metrics.value_cents);
+    assert.equal(o2.body.metrics.total, signedIn.body.metrics.total);
+    assert.deepEqual(o2.body.claims.map((c: any) => c.claim_ref), signedIn.body.claims.map((c: any) => c.claim_ref));
+    assert.equal(o2.body.metrics.total, signedIn.body.claims.length, 'the four counts add up to the sample book');
   } finally { h.close(); }
 });
 
@@ -162,8 +187,15 @@ test('sign-in on, insurer data: a signed-out request gets no routing at all', as
 test('sign-in switched off: a visitor read on a new workspace is never kept', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'off' } });
   try {
-    assert.equal((await h.call('GET', '/overview', null)).status, 200);
-    assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 200);
+    const v = await h.call('GET', '/overview', null);
+    assert.equal(v.status, 200);
+    assert.ok(v.body.claims.every((claim: any) => claim.light === 'not_assessed'), 'the visitor read shows the grey data gap, never invented lights');
+    // Wedge fix: the visitor never kicks the pass, so the claim has no assessment yet — the
+    // detail says exactly that (and why), it does not invent one and does not 404 as "unknown".
+    const d = await h.call('GET', '/claims/SYN-TL-04', null);
+    assert.equal(d.status, 404);
+    assert.equal(d.body.error.code, 'NOT_YET_ASSESSED');
+    assert.match(d.body.error.message, /background assessment has not reached/);
     assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a visitor read keeps no routing');
     await h.call('GET', '/overview', 'claims_manager');
     assert.deepEqual(claimRoutingCachedWorkspaces(), ['ws_a'], 'a signed-in read is kept as before');
@@ -178,6 +210,8 @@ test('an unknown data mode never gets a visitor', async () => {
 test('green gets no review task, no queue and no data request; amber and red follow their routes', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain(); // the pass runs off the request path now; wait, then read the settled overview
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     assert.equal(o.synthetic, true);
     assert.equal(o.decides, false);
@@ -238,6 +272,8 @@ test('amber never blocks: recording the insurer\'s payment creates one item and 
 test('scenario 7: the reviewer records an innocent explanation after payment; outcome and audit kept', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'assessor');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'assessor')).body;
     const item = reviewFor(o, 'SYN-TL-07', 'amber_post_payment');
     const r = await h.call('POST', `/reviews/${item.review_id}/action`, 'assessor', { action: 'innocent_explanation', reason: 'Account belongs to the deceased\'s daughter; family link confirmed by phone with the policyholder.', evidence_refs: ['routing-scenario:SYN-TL-07#relationship-declaration'] });
@@ -254,6 +290,8 @@ test('scenario 7: the reviewer records an innocent explanation after payment; ou
 test('every amber action is available to the review team; mark reviewed and request investigation keep it open', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'investigator')).body;
     const item = reviewFor(o, 'SYN-TL-02', 'amber_post_payment');
     assert.equal((await h.call('POST', `/reviews/${item.review_id}/action`, 'investigator', { action: 'mark_reviewed', reason: 'Read both documents and the evidence.' })).body.review.status, 'in_progress');
@@ -269,6 +307,8 @@ test('every amber action is available to the review team; mark reviewed and requ
 test('scenario 9: an authorised reviewer clears a red claim; who, why, when and evidence are audited; nothing is paid', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const item = reviewFor(o, 'SYN-TL-09', 'red_pre_payout');
     h.advance(95 * 60_000);
@@ -298,6 +338,8 @@ test('scenario 9: an authorised reviewer clears a red claim; who, why, when and 
 test('scenario 10: an unauthorised role cannot clear a red claim; nothing changes and the attempt is in the security audit', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'assessor');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'assessor')).body;
     const item = reviewFor(o, 'SYN-TL-10', 'red_pre_payout');
     const before = JSON.stringify(claimRoutingState('ws_a').reviews.find((r) => r.review_id === item.review_id));
@@ -320,6 +362,8 @@ test('scenario 10: an unauthorised role cannot clear a red claim; nothing change
 test('a red disposition needs a reason; escalation points to the existing decision and appeal route and is not a decline', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'senior_investigator');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'senior_investigator')).body;
     const item = reviewFor(o, 'SYN-TL-06', 'red_pre_payout');
     assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, 'senior_investigator', { action: 'escalate_for_authorised_decision', reason: 'short' })).status, 400);
@@ -333,6 +377,8 @@ test('a red disposition needs a reason; escalation points to the existing decisi
 test('cross-tenant isolation: another insurer\'s review is invisible and cannot be acted on', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a');
+    await h.drain();
     const a = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a')).body;
     const item = reviewFor(a, 'SYN-TL-04', 'red_pre_payout');
     const r = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Clearing another insurer\'s claim should fail.' }, 'ten_b');
@@ -347,10 +393,12 @@ test('idempotent reassessment and duplicate-task prevention', async () => {
   const h = await harness();
   try {
     await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const s1 = claimRoutingState('ws_a');
     const again = await h.call('POST', '/assess', 'claims_manager', {});
     assert.equal(again.body.added, 0);
     assert.equal(again.body.idempotent, true);
+    assert.equal(again.body.assessment_in_progress, false, 'a matching stamp means zero assessment work');
     for (let i = 0; i < 3; i++) await h.call('GET', '/overview', 'claims_manager');
     const s2 = claimRoutingState('ws_a');
     assert.equal(s2.assessments.length, s1.assessments.length);
@@ -374,15 +422,19 @@ test('a new claim in the book is assessed once; a changed claim gets a new asses
   const h = await harness();
   try {
     await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     h.claims.push({ ...SYNTHETIC_CLAIMS_PREVIEW[4], claim_id: 'SYN-UPLOAD-77', policy_ref: 'POL-UP-77' });
     await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const s = claimRoutingState('ws_a');
     assert.equal(s.assessments.filter((a) => a.claim_ref === 'SYN-UPLOAD-77').length, 1);
     assert.equal(s.assessments.find((a) => a.claim_ref === 'SYN-UPLOAD-77')!.light, 'not_assessed', 'an upload without routing data is never green');
     // SYN-CLM-002 is red; change its book record and reassess: new version, same single red review.
     h.claims.find((c) => c.claim_id === 'SYN-CLM-002')!.agent_churn_flag = false;
     await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const s2 = claimRoutingState('ws_a');
     assert.equal(s2.assessments.filter((a) => a.claim_ref === 'SYN-CLM-002').length, 2);
     assert.equal(s2.reviews.filter((r) => r.claim_ref === 'SYN-CLM-002').length, 1);
@@ -399,6 +451,8 @@ test('rule catalogue: only compliance changes rules; changes are versioned and a
     assert.equal(c.body.catalogue.version, 3, 'v2 catalogue plus this change');
     assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'routing.rule_changed' && a.details.to_version === 3));
     // Reassessment uses the new version: SYN-TL-03 now has one counted soft indicator.
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const row = o.claims.find((x: any) => x.claim_ref === 'SYN-TL-03');
     assert.deepEqual(row.counted_soft, ['S-02']);
@@ -441,6 +495,8 @@ test('the claim book and the PPR clock are never touched: routing reads claims, 
   const h = await harness();
   try {
     const before = JSON.stringify(h.claims);
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const item = reviewFor(o, 'SYN-TL-04', 'red_pre_payout');
     await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Shared account is the funeral parlour, confirmed.' });
@@ -456,6 +512,8 @@ test('red review deadline comes from the catalogue in SA business hours; the red
   assert.equal(addBusinessHours('2026-12-18T14:00:00.000Z', 2), '2026-12-21T07:00:00.000Z', 'Fri 16:00 SAST + 2h rolls over the weekend');
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const item = reviewFor(o, 'SYN-TL-04', 'red_pre_payout');
     assert.equal(item.deadline_at, '2026-12-15T07:00:00.000Z');
@@ -466,6 +524,8 @@ test('red review deadline comes from the catalogue in SA business hours; the red
 test('dashboard metrics come from real records only (no assumed green rate); money kinds stay separate', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const m = (await h.call('GET', '/overview', 'claims_manager')).body.metrics;
     const total = SYNTHETIC_CLAIMS_PREVIEW.length + 12;
     assert.equal(m.total, total);
@@ -495,6 +555,8 @@ test('executives see the counts but not claim-level evidence; detail needs full 
 test('claim detail carries the OpenUI structure with only the actions this viewer may use', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain(); // the detail route reads an assessment; make sure the pass has produced it
     const mgr = (await h.call('GET', '/claims/SYN-TL-04', 'claims_manager')).body;
     assert.equal(mgr.openui.decides, false);
     assert.deepEqual(mgr.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation', 'red_disposition']);
@@ -508,10 +570,14 @@ test('a real organisation never sees the built-in scenarios: not in the overview
   const real = { 'x-test-real-org': '1' };
   try {
     // The same workspace first read as a sample workspace keeps scenario rows in its audit trail.
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const sample = (await h.call('GET', '/overview', 'claims_manager')).body;
     assert.ok(sample.claims.some((c: any) => c.claim_ref.startsWith('SYN-TL-')), 'the sample view still has its scenarios');
     const red = reviewFor(sample, 'SYN-TL-09', 'red_pre_payout');
     assert.ok(red);
+    await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, real);
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, real)).body;
     assert.equal(o.claims.filter((c: any) => c.source === 'scenario_book' || c.claim_ref.startsWith('SYN-TL-')).length, 0);
     assert.equal(o.reviews.filter((r: any) => r.claim_ref.startsWith('SYN-TL-')).length, 0);
@@ -539,6 +605,8 @@ test('a brand-new real organisation starts empty: no scenario rows are ever crea
 test('the red tile and the red list agree: ?route=red returns exactly the claims the overview puts on red', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const all = await h.call('GET', '/overview', 'claims_manager');
     assert.equal(all.status, 200);
     const redRefs = all.body.claims.filter((c: any) => c.light === 'red').map((c: any) => c.claim_ref);
@@ -569,7 +637,9 @@ test('one claim evidence report data carries every cited reference with its fing
   const h = await harness();
   try {
     const all = await h.call('GET', '/overview', 'claims_manager');
-    const red = all.body.claims.find((c: any) => c.light === 'red');
+    await h.drain();
+    const settledAll = await h.call('GET', '/overview', 'claims_manager');
+    const red = settledAll.body.claims.find((c: any) => c.light === 'red');
     const d = await h.call('GET', '/claims/' + red.claim_ref, 'claims_manager');
     assert.equal(d.status, 200);
     const cited = [...new Set(d.body.assessment.checks.flatMap((c: any) => c.evidence.map((e: any) => e.ref)))];
@@ -600,6 +670,8 @@ test('a claim imported from an insurer file reaches the rules: each row lands on
   assert.equal(claims.length, 4);
   const h = await harness({ claims });
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = await h.call('GET', '/overview', 'claims_manager');
     assert.equal(o.status, 200);
     const lightOf = (ref: string) => o.body.claims.find((c: any) => c.claim_ref === ref)?.light;
@@ -626,24 +698,36 @@ test('opted-in sample preview can open one fictional claim and its evidence, rea
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
   const sample = { cookie: 'ct_sample=1' };
   try {
+    // Wedge fix (27 Dec): the visitor preview NEVER kicks the assessment pass. On a workspace
+    // nobody has assessed yet it opens and states the data gap honestly instead of showing
+    // invented lights; once a signed-in person has used the workspace, the same preview shows
+    // the full assessment and evidence (asserted further down via the assessed workspace).
     const d = await h.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, sample);
-    assert.equal(d.status, 200, JSON.stringify(d.body));
-    assert.equal(d.body.synthetic, true);
-    assert.equal(d.body.claim.claim_ref, 'SYN-TL-04');
-    assert.ok(d.body.assessment.checks.length > 0);
-    assert.deepEqual(d.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action for a visitor');
-    const lead = d.body.assessment.checks.find((c: any) => c.evidence?.length)?.rule_id ?? 'H-01';
-    const ev = await h.call('GET', `/claims/SYN-TL-04/findings/${lead}/evidence`, null, undefined, 'ten_a', undefined, sample);
-    assert.notEqual(ev.status, 401, 'the evidence viewer opens in the preview');
+    assert.equal(d.status, 404, JSON.stringify(d.body));
+    assert.equal(d.body.error.code, 'NOT_YET_ASSESSED');
+    assert.match(d.body.error.message, /background assessment has not reached/);
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a preview read keeps no routing');
     // Still closed: the catalogue, the audit list, every change, and an unknown claim.
     assert.equal((await h.call('GET', '/catalogue', null, undefined, 'ten_a', undefined, sample)).status, 401);
     assert.equal((await h.call('GET', '/audit', null, undefined, 'ten_a', undefined, sample)).status, 401);
     assert.equal((await h.call('POST', '/ui-audit', null, { action: 'export_csv' }, 'ten_a', undefined, sample)).status, 401);
     assert.equal((await h.call('POST', '/claims/SYN-TL-04/manual-verifications', null, {}, 'ten_a', undefined, sample)).status, 401);
     assert.equal((await h.call('GET', '/claims/NOPE-1', null, undefined, 'ten_a', undefined, sample)).status, 404);
+    // The preview still opens the workspace read itself, read-only, after a signed-in pass ran.
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
+    const d2 = await h.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, sample);
+    assert.equal(d2.status, 200, JSON.stringify(d2.body));
+    assert.equal(d2.body.claim.claim_ref, 'SYN-TL-04');
+    assert.ok(d2.body.assessment.checks.length > 0);
+    assert.deepEqual(d2.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action for a visitor');
+    const lead = d2.body.assessment.checks.find((c: any) => c.evidence?.length)?.rule_id ?? 'H-01';
+    const ev = await h.call('GET', `/claims/SYN-TL-04/findings/${lead}/evidence`, null, undefined, 'ten_a', undefined, sample);
+    assert.equal(ev.status, 200, 'the evidence viewer opens in the preview');
     // Any credential means "not a visitor"; a broken token is refused, never downgraded to the preview.
     assert.equal((await h.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, { ...sample, authorization: 'Bearer not-a-real-token' })).status, 401);
-    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a preview read keeps no routing');
+    // Only the signed-in kick is kept; the preview reads on the assessed workspace added nothing.
+    assert.deepEqual(claimRoutingCachedWorkspaces(), ['ws_a'], 'preview reads create no routing');
   } finally { h.close(); }
   // A real insurer-data server never opens a claim to a signed-out request, cookie or not.
   const real = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'insurer' } });
@@ -656,6 +740,8 @@ test('opted-in sample preview can open one fictional claim and its evidence, rea
 test('clearing a finding needs at least one cited piece of evidence from the same claim (Step 2, F4)', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const red = reviewFor(o, 'SYN-TL-10', 'red_pre_payout');
     assert.ok(red, 'the red review exists');
@@ -688,6 +774,8 @@ test('clearing a finding needs at least one cited piece of evidence from the sam
 test('SYN-TL-08 stays not fully assessed and hard reds stay red without AVS-R; rows carry insured names and unverified counts', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.drain();
     const ov = await h.call('GET', '/overview', 'claims_manager');
     assert.equal(ov.status, 200, JSON.stringify(ov.body));
     const row = (ref: string) => ov.body.claims.find((r: { claim_ref: string }) => r.claim_ref === ref);
@@ -712,6 +800,8 @@ test('SYN-TL-08 stays not fully assessed and hard reds stay red without AVS-R; r
 test('Step 6: Head of Forensics can view, hold, escalate and work amber — but cannot clear or record payment', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'head_of_forensics');
+    await h.drain();
     const ov = await h.call('GET', '/overview', 'head_of_forensics');
     assert.equal(ov.status, 200, JSON.stringify(ov.body));
     assert.deepEqual(
@@ -751,3 +841,233 @@ test('Step 6: Head of Forensics can view, hold, escalate and work amber — but 
     }
   } finally { h.close(); }
 });
+
+// ---- Wedge fix (27 Dec): the assessment pass is off the request path, bounded, checkpointed.
+// Six regression tests — the acceptance criteria for the structural ruling:
+// no unbounded work on a request path, ever again. ----
+
+/** A book of n preview records with unique ids (the stamp mixes every field, so ids matter). */
+const bigBook = (n: number) => Array.from({ length: n }, (_, i) => ({
+  ...SYNTHETIC_CLAIMS_PREVIEW[i % SYNTHETIC_CLAIMS_PREVIEW.length],
+  claim_id: `PERF-${String(i).padStart(5, '0')}`, policy_ref: `POL-P-${i}`,
+}));
+
+test('wedge 1: on a 10k-claim book the overview responds in under 2s, and keeps answering under 2s while the pass runs', async () => {
+  const h = await harness({ claims: bigBook(10_000) });
+  try {
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250 });
+    const t0 = performance.now();
+    const first = await h.call('GET', '/overview', 'claims_manager');
+    const firstMs = performance.now() - t0;
+    assert.equal(first.status, 200, JSON.stringify(first.body).slice(0, 300));
+    assert.ok(firstMs < 2000, `the overview answered in ${Math.round(firstMs)}ms — the handler never waits for the pass`);
+    assert.equal(first.body.assessment_in_progress, true, 'the response says the pass is running');
+    assert.equal(first.body.metrics.counts.not_assessed, 10_000, 'before the pass, the whole book is the grey data gap');
+    assert.equal(first.body.metrics.total, 10_000, 'the totals count the whole book, not just assessed rows');
+    assert.ok(first.body.claims.every((c: any) => c.assessed_at === null), 'before the pass, every row is a grey data-gap row');
+    // While the pass is still running, the overview keeps answering in well under 2s.
+    let samples = 0;
+    while (assessmentPassStatus().active && samples < 8) {
+      const t1 = performance.now();
+      const again = await h.call('GET', '/overview', 'claims_manager');
+      const ms = performance.now() - t1;
+      assert.equal(again.status, 200);
+      assert.ok(ms < 2000, `mid-pass overview took ${Math.round(ms)}ms`);
+      assert.ok(again.body.claims.some((c: any) => c.assessed_at !== null), 'assessment-backed rows appear as the pass commits');
+      samples++;
+    }
+    await h.drain();
+    const done = await h.call('GET', '/overview', 'claims_manager');
+    // The engine's own not-fully-assessed lights stay in the grey bucket by design; what must
+    // be zero is BOOK-ONLY greys: rows the pass never reached (no assessment backing them).
+    assert.equal(done.body.claims.filter((c: any) => c.assessed_at === null).length, 0, 'after the pass, every row is assessment-backed — no data-gap rows remain');
+    assert.equal(done.body.metrics.total, 10_000 + 12, 'book plus the twelve scenario claims');
+    assert.equal(done.body.assessment_in_progress, false, 'nothing is in progress once the stamp matches');
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+
+test('wedge 2: the health pass-status answers in tens of milliseconds at any point of a pass (memory-only), and server.ts health reports degraded with the reason', async () => {
+  const h = await harness({ claims: bigBook(10_000) });
+  try {
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250 });
+    await h.call('GET', '/overview', 'claims_manager'); // kicks the pass
+    let samples = 0;
+    while (assessmentPassStatus().active && samples < 10) {
+      const t0 = performance.now();
+      const status = assessmentPassStatus();
+      const ms = performance.now() - t0;
+      assert.ok(ms < 200, `health status getter took ${ms.toFixed(1)}ms mid-pass`);
+      assert.equal(status.active, true);
+      const p = status.passes[0];
+      assert.equal(p.workspace_id, 'ws_a');
+      assert.ok(p.total === 10_000, 'progress is measured against the book it was kicked for');
+      assert.ok(p.assessed >= 0 && p.assessed <= p.total, 'the checkpoint cursor is in range');
+      assert.match(p.started_at, /^\d{4}-\d{2}-\d{2}T/);
+      samples++;
+    }
+    assert.ok(samples >= 1, 'the pass was observable through the health hook');
+    await h.drain();
+    assert.equal(assessmentPassStatus().active, false, 'no pass, no degradation');
+    // The health endpoint itself must ask the pass status: a health check that says fine
+    // while routes answer from a half-assessed book is lying (wedge ruling, criterion 4).
+    const src = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+    const health = src.slice(src.indexOf("app.get('/api/health'"), src.indexOf("app.use('/api/ai'"));
+    assert.match(health, /assessmentPassStatus\(\)/, 'the health handler reads the pass status');
+    assert.match(health, /status: 'degraded'/, 'and reports degraded while a pass is running');
+    assert.match(health, /reason:/, 'degraded carries the reason in plain words');
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+
+test('wedge 3: at the heap ceiling the pass stops claiming memory, checkpoints where it is, and resumes when the ceiling allows', async () => {
+  const h = await harness({ claims: bigBook(600) });
+  try {
+    // A 1MB ceiling is always exceeded: the pass must hold at cursor 0, still active and
+    // alive, until the ceiling is lifted. No progress, no crash, no starvation of the loop.
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250, heapCeilingMb: 1 });
+    await h.call('GET', '/overview', 'claims_manager');
+    await new Promise((r) => setTimeout(r, 900)); // several at-ceiling cycles
+    const held = assessmentPassStatus();
+    assert.equal(held.active, true, 'the pass is alive at the ceiling');
+    assert.equal(held.passes[0].assessed, 0, 'it claimed no further memory: cursor held');
+    assert.equal(claimRoutingState('ws_a').assessments.length, 0, 'nothing was assessed past the ceiling');
+    tuneAssessmentPass({ heapCeilingMb: 100_000 });
+    await h.drain();
+    const s = claimRoutingState('ws_a');
+    assert.equal(s.assessments.length, 600 + 12, 'the pass completed once the ceiling allowed');
+    assert.ok(s.assess_watermark, 'inputs stamped at completion');
+    assert.equal(s.assess_pass, undefined, 'the checkpoint is cleared at completion');
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000, heapCeilingMb: 1536 }); }
+});
+
+test('wedge 4: a pass killed at ~50% resumes from the committed checkpoint and never duplicates a single audit row', async () => {
+  const file = path.join(os.tmpdir(), `ct-wedge-kill-${process.pid}-${Date.now()}.json`);
+  try {
+    const claims = bigBook(2000);
+    const h = await harness({ claims, env: {} });
+    initClaimRoutingPersistence(file); // file mode: every checkpoint commit is durable
+    tuneAssessmentPass({ sliceMs: 30, checkpointMs: 40 });
+    try {
+      await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' }); // kicks; no scenarios in the maths
+      // Poll the durable file until the committed cursor crosses 50%.
+      const readCursor = (): number | null => {
+        try { const snap = JSON.parse(fs.readFileSync(file, 'utf8')); return snap.spaces?.[0]?.[1]?.assess_pass?.cursor ?? null; } catch { return null; }
+      };
+      const deadline = Date.now() + 20_000;
+      let killedAt: number | null = null;
+      while (Date.now() < deadline) {
+        const c = readCursor();
+        if (c !== null && c >= 1000) { killedAt = c; break; }
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      assert.ok(killedAt !== null && killedAt < 2000, `the pass was killed mid-way at committed cursor ${killedAt}`);
+      // Simulate a process kill: drop everything, then reload the durable state from the file.
+      resetClaimRouting();
+      initClaimRoutingPersistence(file);
+      const restored = claimRoutingState('ws_a');
+      assert.ok(restored.assess_pass && restored.assess_pass.cursor === killedAt, 'the checkpoint survived the kill');
+      assert.ok(restored.assessments.length >= 0);
+      const auditRowsBefore = restored.audit.filter((a) => a.action === 'routing.assessed').length;
+      assert.equal(auditRowsBefore, restored.assessments.length, 'committed assessments and their audit rows are 1:1');
+      // The next read resumes the pass from the checkpoint, not from claim 0.
+      await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' });
+      await h.drain();
+      const s = claimRoutingState('ws_a');
+      assert.equal(s.assessments.length, 2000, 'every claim assessed exactly once');
+      const refs = new Map<string, number>();
+      for (const a of s.assessments) refs.set(a.claim_ref, (refs.get(a.claim_ref) ?? 0) + 1);
+      assert.ok([...refs.values()].every((n) => n === 1), 'no duplicate assessment rows after the resume');
+      const assessedRows = s.audit.filter((a) => a.action === 'routing.assessed');
+      assert.equal(assessedRows.length, 2000, 'exactly one routing.assessed audit row per claim — zero duplicates');
+      const seen = new Set<string>();
+      for (const a of assessedRows) {
+        const key = `${a.claim_ref}|${(a.details as any).inputs_sha256}`;
+        assert.ok(!seen.has(key), `duplicate audit row for ${key}`); seen.add(key);
+      }
+      assert.ok(s.assess_watermark && !s.assess_pass, 'the resumed pass finished and stamped its inputs');
+    } finally { h.close(); }
+  } finally { fs.rmSync(file, { force: true }); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+
+test('wedge 5: a matching stamp produces zero assessment work', async () => {
+  const h = await harness({ claims: bigBook(1200) });
+  try {
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250 });
+    await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' });
+    await h.drain();
+    const s1 = claimRoutingState('ws_a');
+    const wm1 = s1.assess_watermark;
+    assert.ok(wm1, 'the pass stamped its inputs');
+    // Same inputs, same catalogue: the stamp matches, and the answer is zero work.
+    const again = await h.call('POST', '/assess', 'claims_manager', {}, 'ten_a', undefined, { 'x-test-real-org': '1' });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.added, 0);
+    assert.equal(again.body.idempotent, true);
+    assert.equal(again.body.assessment_in_progress, false);
+    const s2 = claimRoutingState('ws_a');
+    assert.equal(s2.assessments.length, s1.assessments.length, 'no assessment rows were touched');
+    assert.equal(s2.audit.length, s1.audit.length, 'no audit rows were written');
+    assert.equal(s2.reviews.length, s1.reviews.length, 'no reviews were created');
+    assert.equal(s2.assess_watermark?.stamp, wm1!.stamp, 'the watermark is untouched');
+    assert.equal(s2.assess_pass, undefined, 'no pass was started');
+    assert.equal(assessmentPassStatus().active, false, 'nothing is running');
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+
+test('wedge 6 (the durable one): the first overview on a fresh 10k book never blocks the event loop — it answers while the pass is still running, and the loop breathes throughout', async () => {
+  const h = await harness({ claims: bigBook(10_000) });
+  try {
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250 });
+    // Any synchronous, unbounded assessment inside a handler shows up here: a 10k sync pass
+    // takes ~700ms minimum (and used to take minutes at GC peak), so a blocked loop cannot
+    // answer within this budget, and setImmediate would be starved for the whole pass.
+    const t0 = performance.now();
+    const first = await h.call('GET', '/overview', 'claims_manager');
+    const answerMs = performance.now() - t0;
+    assert.equal(first.status, 200);
+    assert.ok(answerMs < 1000, `the handler answered in ${Math.round(answerMs)}ms — it did not run the pass`);
+    assert.equal(assessmentPassStatus().active, true, 'the pass is still running after the response went out');
+    // The event loop breathes between slices for the whole pass: sample setImmediate latency.
+    let maxLag = 0;
+    while (assessmentPassStatus().active) {
+      const lag = await new Promise<number>((resolve) => { const t1 = Date.now(); setImmediate(() => resolve(Date.now() - t1)); });
+      maxLag = Math.max(maxLag, lag);
+    }
+    assert.ok(maxLag < 300, `the event loop was starved for ${maxLag}ms mid-pass — that is the wedge coming back`);
+    await h.drain();
+    assert.equal(claimRoutingState('ws_a').assessments.length, 10_000 + 12, 'the pass still completed its work');
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+
+test('wedge 7 (live-rig regression): when deps.claims() clones a 10k book on every call (as server.ts does), /overview and /claims/:ref snapshot the book once per request and answer in <800ms', async () => {
+  const raw = bigBook(10_000);
+  let claimsCalls = 0;
+  const h = await harness({ claimsFn: () => { claimsCalls++; return structuredClone(raw); } });
+  try {
+    tuneAssessmentPass({ sliceMs: 40, checkpointMs: 250 });
+    claimsCalls = 0;
+    const kick = await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' });
+    assert.equal(kick.status, 200);
+    assert.equal(claimsCalls, 1, 'pre-pass /overview snapshots the book once, never per row');
+    await h.drain();
+
+    // Settled 10k book (watermark hit): rowOf runs 10,000 times — it must use an O(1) index,
+    // never call deps.claims() per row (which used to run 10,003 structuredClones and wedge).
+    claimsCalls = 0;
+    const t0 = performance.now();
+    const settled = await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' });
+    const settledMs = performance.now() - t0;
+    assert.equal(settled.status, 200);
+    assert.equal(settled.body.claims.length, 10_000);
+    assert.equal(claimsCalls, 1, 'settled /overview snapshots the book once, never per row');
+    assert.ok(settledMs < 800, `settled 10k /overview answered in ${Math.round(settledMs)}ms`);
+
+    claimsCalls = 0;
+    const t1 = performance.now();
+    const detail = await h.call('GET', `/claims/${raw[5000].claim_id}`, 'claims_manager', undefined, 'ten_a', undefined, { 'x-test-real-org': '1' });
+    const detailMs = performance.now() - t1;
+    assert.equal(detail.status, 200);
+    assert.equal(claimsCalls, 1, '/claims/:ref snapshots the book once and never rebuilds universe(10k)');
+    assert.ok(detailMs < 500, `10k /claims/:ref answered in ${Math.round(detailMs)}ms`);
+  } finally { h.close(); tuneAssessmentPass({ sliceMs: 120, checkpointMs: 4000 }); }
+});
+

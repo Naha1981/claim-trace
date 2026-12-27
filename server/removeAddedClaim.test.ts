@@ -11,7 +11,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { NahaShieldStore } from './store';
 import { uploadStoreRoutes, UPLOAD_ROLES, isAddedByPerson, type RemoveHooks } from './uploadStore';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, forgetClaimsSaved, routingWorkRecorded } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, forgetClaimsSaved, routingWorkRecorded, assessmentPassesIdle } from './claimRouting';
 import { REMOVE_CLAIM_ROLES, isAddedByPerson as clientAddedByPerson } from '../src/components/claims/RemoveAddedClaim';
 
 const WS = 'ws_' + 'b8'.repeat(16);
@@ -55,20 +55,26 @@ test('defect 3: SYN-IMP-01, added by hand, is removed and the private sample wor
     assert.equal(t.refs().length, 11);
     const imp = t.store.getSnapshot().claims_preview.find((c) => c.claim_id === 'SYN-IMP-01')!;
     assert.deepEqual([imp.claim_amount, imp.policy_ref, imp.parlour_name], [12345, 'POL-IMP-01', 'Test Import Parlour']);
-    // It gets a route like any claim, so it sits on a tile.
+    // It gets a route like any claim, so it sits on a tile. Wedge fix: the first read kicks
+    // the pass off the request path; settle, so the totals here are the pass-backed ones.
     const before = await t.call('GET', '/api/v1/claim-routing/overview');
-    assert.ok(before.body.claims.some((c: { claim_ref: string }) => c.claim_ref === 'SYN-IMP-01'));
-    const totalBefore = before.body.metrics.total;
+    await assessmentPassesIdle();
+    const settledBefore = await t.call('GET', '/api/v1/claim-routing/overview');
+    assert.ok(settledBefore.body.claims.some((c: { claim_ref: string }) => c.claim_ref === 'SYN-IMP-01'));
+    const totalBefore = settledBefore.body.metrics.total;
 
     const r = await t.call('DELETE', '/api/intake/claims/SYN-IMP-01');
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.removed, 1);
     assert.equal(t.refs().length, 10, 'back to 10 claims');
     assert.ok(!t.refs().includes('SYN-IMP-01'));
-    // Its route went with it: no tile keeps a claim that no longer exists.
+    // Its route went with it: no tile keeps a claim that no longer exists. Removing a claim
+    // changes the inputs, so this read honestly kicks a fresh pass over the smaller book.
     const after = await t.call('GET', '/api/v1/claim-routing/overview');
-    assert.ok(!after.body.claims.some((c: { claim_ref: string }) => c.claim_ref === 'SYN-IMP-01'));
-    assert.equal(after.body.metrics.total, totalBefore - 1);
+    await assessmentPassesIdle();
+    const settledAfter = await t.call('GET', '/api/v1/claim-routing/overview');
+    assert.ok(!settledAfter.body.claims.some((c: { claim_ref: string }) => c.claim_ref === 'SYN-IMP-01'));
+    assert.equal(settledAfter.body.metrics.total, totalBefore - 1);
     // Who removed what, and when, is in the audit log.
     const entry = t.store.getSnapshot().audit_log.find((a) => a.action === 'CLAIM_REMOVED_BY_HAND');
     assert.ok(entry, 'removal audited');
@@ -129,6 +135,8 @@ test('never a claim ClaimTrace put there, never a claim someone has worked on, n
 test('a person\'s action on a route counts as recorded work; made-up scenario payments do not', async () => {
   const t = await fixture();
   try {
+    const o0 = await t.call('GET', '/api/v1/claim-routing/overview');
+    await assessmentPassesIdle();
     const o = await t.call('GET', '/api/v1/claim-routing/overview');
     assert.equal(await routingWorkRecorded(WS, 'SYN-TL-03'), false, 'the scenario book\'s own payment is not a person\'s work');
     const red = o.body.reviews.find((r: { claim_ref: string; kind: string }) => r.claim_ref === 'SYN-TL-09' && r.kind === 'red_pre_payout');
