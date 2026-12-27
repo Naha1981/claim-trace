@@ -25,13 +25,30 @@
 // The app must be up on 127.0.0.1:3320 (restart: /tmp/ct-perf/restart-app.sh; Postgres:
 // /tmp/ct-security-pg/package/native/bin/pg_ctl -D /tmp/ct-security-rig/pgdata start).
 //
-// KNOWN BLOCKER (recorded 27 Dec): the rig app wedges on any real route seconds after a
-// clean restart — /api/health answers 200 while every other request (including
-// unauthenticated ones that should 401 in milliseconds) hangs until timeout. The harness
-// then dies mid-run on its first login/overview call. This is the CT-OPS-01/CT-PERF
-// recurrence with a sharper signature: not memory growth over hours, but a wedge on the
-// first non-health request. The harness is complete and runs the moment the app serves
-// real routes; no code change is needed here.
+// WEDGE ROOT CAUSE (27 Dec, instrumented session — owner ruling 2):
+//   Signature: /api/health answers 200; any AUTHENTICATED claim-routing request hangs;
+//   then the whole app stops answering everything (health included) for minutes.
+//   Reproduction: restart the app fresh, sign in, GET /api/v1/claim-routing/overview
+//   with the bearer token. Observed during the hang: RSS 145MB -> 1.15GB, ~50% CPU
+//   (one core saturated), Postgres pool IDLE (2 conns, no active query), zero
+//   blocked-egress activity. Health keeps answering only until the heap pressure
+//   reaches GC pauses, then it too hangs.
+//   Mechanism: the first authenticated overview runs ensureAssessed()
+//   (server/claimRouting.ts:518) synchronously before responding. On the rig workspace
+//   (10k-claim perf uploads) the CT-PERF-01 watermark skip (assess_watermark.stamp
+//   check, :521) does not match, so ONE full pass runs: scenario-universe expansion,
+//   assessClaim + inputs_sha256 per claim, audit pushes, ~1GB of allocations —
+//   saturating the event loop until it finishes. Overnight wedges match this class.
+//   RULED OUT: pool exhaustion/leak (flat at 2-5 idle through 8 timed requests),
+//   Postgres-side waits (no active query during the hang), egress/DNS (blocked-egress
+//   log last entry 25 Dec), synchronous spin at idle (CPU decays to ~7% when no
+//   routing request has fired).
+//   OPEN (one probe to pin): why the stamp misses on this workspace — either the stamp
+//   inputs vary between boots/requests (claims feed volatility) or the watermark row
+//   is not restored by hydrate() on this row. Log stamp equality once on a fresh boot
+//   to decide. The FIX (bounded/incremental first pass or stamp stability) is its own
+//   change with its own regression test — this harness is unblocked the moment the
+//   first authenticated overview answers in under a few seconds.
 // The rig state (users per role) and passwords come from /tmp/ct-security-rig.
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
