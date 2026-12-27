@@ -3,9 +3,12 @@ import { AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-re
 import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
 import type { LightCounts } from '../lib/engine/claimLight';
-import { formatZar } from '../utils/format';
+import { exposureText } from '../lib/routing/triage';
 
-// The insurer traffic light at a glance: GREEN, AMBER, RED, NOT FULLY ASSESSED.
+// The insurer traffic light at a glance. Band money goes through exposureText, the SAME
+// cents-aware formatter the Daily Triage tiles use (CT 100x fix: this strip used to pass
+// metrics.value_cents straight into formatZar, which takes rands, so the Claims Queue showed
+// exactly 100x the Daily Triage exposure for the same light).: GREEN, AMBER, RED, NOT FULLY ASSESSED.
 // Colour is never the only signal: each light also has its own icon and words,
 // so it reads in greyscale and for colour-blind users. The light comes from the
 // server's routing engine; it never decides a claim.
@@ -51,11 +54,11 @@ export function LightStrip({ counts, label = 'Open claims at a glance', onPick, 
           <>
             <span className="gl-strip-k"><Icon size={16} aria-hidden="true" />{d.label}</span>
             <strong className="gl-strip-n" data-testid={`light-count-${l}`}>{counts[l]}</strong>
-            <small>{d.message} · {formatZar(counts.value[l])}</small>
+            <small>{d.message} · {exposureText(counts.value[l])}</small>
           </>
         );
         return onPick ? (
-          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${d.label}, ${d.message}: ${counts[l]} claims, ${formatZar(counts.value[l])}`}>{body}</button>
+          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${d.label}, ${d.message}: ${counts[l]} claims, ${exposureText(counts.value[l])}`}>{body}</button>
         ) : (
           <div key={l} className={`gl-strip-tile gl-${l}`}>{body}</div>
         );

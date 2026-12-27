@@ -16,6 +16,15 @@ export const V2_NAV: readonly V2NavItem[] = [
   { id: 'audit', label: 'Audit controls', route: '/compliance', short: 'Audit', match: (r) => r === '/compliance' },
 ];
 
+// The sidebar reads as four sections, not ten peers (ruling: group headers now, Reports folds
+// into Savings-ledger tabs before pilot one). Every item stays in V2_NAV; this only groups them.
+export const V2_NAV_GROUPS: ReadonlyArray<{ id: string; label: string; items: ReadonlyArray<string> }> = [
+  { id: 'work', label: 'Work', items: ['triage', 'needs-ok', 'claims'] },
+  { id: 'risk', label: 'Risk and value', items: ['recoveries', 'savings', 'reports'] },
+  { id: 'assurance', label: 'Assurance', items: ['vault', 'consent', 'audit'] },
+  { id: 'platform', label: 'Platform', items: ['ai'] },
+];
+
 /** Pages that open with the collapsed rail so the claim gets the full width (screens 07 to 09). */
 export const RAIL_ROUTES: readonly string[] = ['/case-workspace'];
 

@@ -12,7 +12,7 @@ import {
   stateOfCheck, buildSections, firstSection, leadCheck, missingItems, draftRequest, rand, timeLeft, worst,
   demoLiteralsIn, DEMO_ONLY_LITERALS, EVIDENCE_RULES, evidenceButtonLabel, SECTIONS, HONEST_LABEL, ROUTE_WORDS, type ManualRecordView,
 } from '../../components/v2/model';
-import { previewFromSearch, resolveUi } from '../../components/v2/flag';
+import { resolveUi } from '../../components/v2/flag';
 import { V2_NAV, RAIL_ROUTES } from '../../components/v2/nav';
 import { previewCsv, guessMapping, assign, columnStatus, overrideOf, hasClaimRef } from '../../components/v2/importModel';
 import { HonestStatus, RouteBadge } from '../../components/v2/Status';
@@ -25,18 +25,15 @@ const check = (o: Partial<CheckResult>): CheckResult => ({
 });
 const memStore = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } }; };
 
-test('the switch is off unless the server turns it on or this browser asks for a preview', () => {
-  assert.equal(resolveUi(null, null), 'v1');
-  assert.equal(resolveUi(null, 'off'), 'v1');
-  assert.equal(resolveUi(null, 'on'), 'v2');
-  assert.equal(resolveUi('v1', 'on'), 'v1', 'a person can go back to the old screens');
-  assert.equal(resolveUi('v2', 'off'), 'v2');
-  const s = memStore();
-  assert.equal(previewFromSearch('', s), null);
-  assert.equal(previewFromSearch('?ui=v2', s), 'v2');
-  assert.equal(previewFromSearch('', s), 'v2', 'remembered for this browser');
-  assert.equal(previewFromSearch('?ui=v1', s), 'v1');
-  assert.equal(previewFromSearch('?ui=admin', memStore()), null, 'anything else is ignored');
+test('ONE DESIGN: every browser gets v2, no matter what a URL, localStorage key or old server flag says', () => {
+  assert.equal(resolveUi(null, null), 'v2');
+  assert.equal(resolveUi('v1', 'off'), 'v2', 'a stale browser preview key can never bring the old design back');
+  assert.equal(resolveUi('v2', 'on'), 'v2');
+  const src = fs.readFileSync(path.join(import.meta.dirname, '../../components/v2/flag.ts'), 'utf8');
+  assert.ok(!src.includes('claimtrace-ui-preview'), 'the browser-stored design key must be gone');
+  assert.ok(!src.includes('claimtrace-ui-server'), 'the cached server-flag key must be gone');
+  assert.ok(!src.includes('/api/ui-flags'), 'the client must not consult a design switch endpoint');
+  assert.ok(!/localStorage/.test(src), 'no design state lives in the browser');
 });
 
 test('a simulated result is never PASS, and a flag is MISMATCH only on a hard rule that counts', () => {

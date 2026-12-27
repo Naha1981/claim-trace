@@ -9,6 +9,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { __setDataModeForTest } from '../../src/lib/uiSettings';
+import { V2_NAV } from '../../src/components/v2/nav';
 import { PRACTICE_ROUTES, isPracticeRoute, routeShown, practiceHidden, PracticeNotForRole, ShownIf } from '../../src/lib/practiceScreens';
 import { ROUTE_REGISTRY } from '../../src/routes';
 import { ALL_PAGES, MENU_PAGES } from '../../src/navigation';
@@ -55,31 +56,24 @@ test('AI tools remain routable within Admin & Connections on insurer data', () =
   assert.doesNotMatch(hub, /practiceScreens|usePracticeHidden|PracticeNotForRole/, 'AI agents view must not hide anything');
 });
 
-test('insurer data: the five operating areas remain and hide only the three practice-only screens', () => {
+test('ONE DESIGN: the unified sidebar shows the ten primary destinations on insurer data and no practice screen is a menu item', () => {
   __setDataModeForTest('insurer');
   const html = shell('/ai-agents');
-  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), false, `menu still lists ${label}`);
-  assert.equal(html.includes('data-section="help"'), false, 'Help holds only practice pages on insurer data');
-  assert.ok(html.includes('data-section="admin"'), 'Admin & Connections must remain visible');
-  assert.ok(html.includes('data-section="daily"'));
-  assert.ok(html.includes('data-section="case"'));
-  assert.ok(html.includes('data-section="portfolio"'));
-  assert.ok(html.includes('data-section="recovery"'), 'Recovery must be its own primary area');
-  assert.ok(html.includes('data-section="board"'));
-  for (const label of ['AI agents', 'Connections', 'Data sources', 'POPIA & audit']) assert.equal(inMenu(html, label), true, `${label} must stay`);
-  for (const label of ['Agent operations hub', 'Scheduled checks']) assert.equal(inMenu(html, label), false, `${label} remains searchable, not a top-level tab`);
-  const others = MENU_PAGES.filter((p) => !PRACTICE_ROUTES.includes(p.route as string));
-  for (const page of others) {
-    const section = shell(page.route as string);
-    assert.equal(inMenu(section, page.label), true, `${page.label} (${page.route}) must stay in its operating area`);
-  }
+  // The unified (v2) sidebar: every primary destination renders as a menu item.
+  for (const item of V2_NAV) assert.ok(html.includes(`data-testid="v2-nav-${item.id}"`), `menu must list ${item.label}`);
+  // The three practice-only screens are reachable by URL on sample data only, never menu items.
+  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), false, `menu must not list ${label}`);
+  // Admin & Connections stays visible for authorised staff (gating asserted below).
+  assert.ok(html.includes('data-testid="v2-nav-triage"'), 'Daily Triage is the landing destination');
 });
 
-test('sample data: Help returns with its worked example and practice links', () => {
+test('ONE DESIGN on sample data: the same unified menu, practice pages still reachable by URL', () => {
   __setDataModeForTest('synthetic');
-  const html = shell('/see-worked-case-example');
-  assert.equal(html.includes('data-section="help"'), true);
-  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), true, label);
+  const html = shell('/');
+  for (const item of V2_NAV) assert.ok(html.includes(`data-testid="v2-nav-${item.id}"`), `menu must list ${item.label}`);
+  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), false, `menu must not list ${label}`);
+  const registered = new Set(ROUTE_REGISTRY.map((r) => r.route as string));
+  for (const r of PRACTICE_ROUTES) assert.ok(registered.has(r), 'practice pages stay registered for sample visitors');
 });
 
 test('tiles to a practice-only screen disappear on insurer data and stay on sample data', () => {
@@ -98,11 +92,14 @@ test('a direct address on insurer data gets the calm "not for your role" page, n
   assert.doesNotMatch(page, /404|not found|error|went wrong/i);
 });
 
-test('Admin & Connections is visible only to authorised insurer staff', () => {
+test('Admin gating survives the unified shell: authorised staff in, claimant-facing roles get a notice', () => {
   __setDataModeForTest('insurer');
   const authorised = shell('/settings', 'compliance_dpo');
-  assert.ok(authorised.includes('data-section="admin"'), 'compliance must see Admin & Connections');
+  assert.equal(authorised.includes('data-testid="admin-restricted"'), false, 'compliance must open settings');
   const restricted = shell('/settings', 'underwriter');
-  assert.equal(restricted.includes('data-section="admin"'), false, 'claimant-facing underwriter role must not see Admin & Connections');
-  assert.ok(restricted.includes('data-testid="admin-restricted"'), 'direct Admin route must show a role notice');
+  assert.ok(restricted.includes('data-testid="admin-restricted"'), 'claimant-facing underwriter role must see the role notice');
+  // Sign out lives in the top-right user area of the unified shell (ruling: where everyone looks).
+  // It renders for signed-in users; the SSR harness has no stored session, so assert the contract at source.
+  const shellSrc = readFileSync('src/components/v2/Shell.tsx', 'utf8');
+  assert.ok(shellSrc.includes('aria-label="Sign out"'), 'Sign out must be in the header user area');
 });

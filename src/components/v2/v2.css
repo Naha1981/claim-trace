@@ -108,6 +108,14 @@
 .v2-search input { width: 100%; min-height: 44px; border: 1px solid var(--v2-line); border-radius: 999px; padding: 0 18px 0 40px; font: inherit; color: var(--v2-ink); background: var(--v2-card); }
 .v2-main { padding: 24px 32px 40px; min-width: 0; }
 .v2-main:focus { outline: none; }
+/* Header notifications (parity with the old frame): ledger chip + one quiet bell. */
+.v2-top-alerts { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.v2-ledger-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--v2-chip); color: var(--v2-ink-2); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.v2-ledger-chip .v2-count { background: var(--v2-ink); color: var(--v2-card); border-radius: 999px; min-width: 20px; padding: 1px 6px; text-align: center; font-size: 12px; font-weight: 600; }
+/* Shell-drawn page title: shown only when the page does not draw its own visible h1. */
+.v2-shell-page-head { margin: 0 0 16px; }
+.v2-shell-page-title { font-size: 22px; font-weight: 700; color: var(--v2-ink); margin: 0; }
+.v2-shell-page-head .v2-muted { margin: 4px 0 0; }
 
 /* Logo */
 .v2-logo-icon { display: block; flex: none; }
@@ -741,3 +749,14 @@ html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30;
 @media (max-width: 560px) { .v2-kpis.is-five { grid-template-columns: 1fr; } }
 /* The row's Open -> button never wraps inside the table cell. */
 .v2-table .v2-btn { white-space: nowrap; }
+
+/* Rule-hit summary card in the claim workspace (carried from the case workspace). */
+.v2-rulehits-title { font-weight: 700; color: var(--v2-ink); margin: 0 0 8px; }
+.v2-rulehits-table { width: 100%; text-align: left; font-size: 13.5px; border-collapse: collapse; margin: 4px 0 8px; }
+.v2-rulehits-table th { color: var(--v2-ink-2); font-weight: 600; padding: 4px 8px 4px 0; }
+.v2-rulehits-table td { padding: 4px 8px 4px 0; color: var(--v2-ink); }
+
+/* Sidebar group headers: the menu reads as four sections, not ten peers. */
+.v2-menu-group > ul { list-style: none; margin: 0; padding: 0; }
+.v2-menu-group-label { margin: 14px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--v2-muted); }
+.v2-menu-group:first-child .v2-menu-group-label { margin-top: 6px; }

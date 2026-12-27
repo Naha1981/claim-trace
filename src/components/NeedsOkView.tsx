@@ -2,7 +2,9 @@
 // List mode: a full-width grid of CLOSED cards — one per claim waiting for a person.
 // Single-claim mode (card click or ?claim= deep link): the grid hides and ONLY that claim
 // shows, with a Back link + Previous/Next above its evidence and decision panels.
-// Decision buttons stay disabled until the five-step inspection sequence is complete
+// Decision buttons stay disabled until what the law and the audit record require is present:
+// a written reason, a signed-in person with the right role, and cited evidence before a clear.
+// The five-step inspection sequence guides and is recorded; it no longer blocks (ruling).
 // (replaces the old 10-second countdown gate per the 28 Nov alignment review).
 //
 // Step 2 (F4/F5/F10): THE queue is the server's open human reviews — the same list the
@@ -161,6 +163,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [receipt, setReceipt] = React.useState('');
+  /** Set when the server refused with 409 because an open review holds the claim. */
+  const [reviewHold, setReviewHold] = React.useState<string | null>(null);
 
   // Step 4: a claim is "open" only when one was picked (card click or ?claim= deep link);
   // with no pick the page is the card grid, never a claim pre-opened in a side split.
@@ -261,12 +265,15 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
 
   const review = entry.review;
   const info = reviewReasonInfo(entry, preview);
-  const allChecked = checked.every(Boolean);
   // Signed in: the account role decides. Visitor sample view: the sample desk decides.
   const accountRole = signedInRole();
   const right = accountRole ? decisionRight(accountRole) : (DECIDING_ROLES.includes(activeRole) || activeRole === 'underwriter' ? 'all' : 'none');
   const viewOnly = right === 'none';
-  const ready = allChecked && reason.trim().length >= 10 && !busy;
+  // Ruling: the five inspection steps are guidance, not a gate. They are recorded with the
+  // decision (the server puts them on the audit record) instead of blocking the button. The
+  // blocks that remain are the ones the law or the audit record requires: a written reason,
+  // a signed-in person, the right role, and cited evidence before a claim is cleared.
+  const ready = reason.trim().length >= 10 && !busy;
   // Signed out means no writes: the Demo Preview only ever reads.
   const signedOut = !accountRole;
   const canDecide = ready && right === 'all' && !signedOut;
@@ -292,15 +299,28 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         body: JSON.stringify({
           action,
           reason: reason.trim(),
+          inspection_steps_done: checked.filter(Boolean).length,
+          inspection_total: INSPECTION_STEPS.length,
           ...(cited.length ? { evidence_refs: cited } : {}),
         }),
       });
-      setReceipt(`Saved and on the audit record. ${j.next ?? 'Nothing was paid or declined by ClaimTrace.'}`);
+      const left = checked.filter((v) => !v).length;
+      setReceipt(`Saved and on the audit record. ${j.next ?? 'Nothing was paid or declined by ClaimTrace.'}${left ? ` Note: ${left} of ${INSPECTION_STEPS.length} inspection steps were unticked — that is on the audit record too.` : ''}`);
       selectClaim(null);
       await reloadClaimRouting();
       onChanged?.();
     } catch (e) {
-      setMessage(String(safeErrorText(e)));
+      const status = (e as { status?: number }).status;
+      const text = String(safeErrorText(e));
+      if (status === 409 && !/already closed/i.test(text)) {
+        // The endpoint refused because an open review holds this claim. A silent refusal reads as a
+        // broken button; this refusal says what to do next and links straight to the review.
+        setMessage('');
+        setReviewHold(entry.review.claim_ref);
+      } else {
+        setReviewHold(null);
+        setMessage(text);
+      }
     } finally {
       setBusy(false);
     }
@@ -475,13 +495,21 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               );
             })}
           </div>}
-          {!viewOnly && (!ready || signedOut) && !busy && (() => {
-            // A greyed button must say why: name what is still missing before a decision can be recorded.
+          {!viewOnly && !busy && (() => {
+            // A greyed button must say why, in one sentence, next to the button (ruling).
             const left = checked.filter((v) => !v).length;
-            const need = [signedOut ? 'sign in to record a decision (the Demo Preview never writes)' : '', left ? `tick the ${left} remaining checklist step${left === 1 ? '' : 's'}` : '', reason.trim().length < 10 ? 'write at least 10 characters of reasoning' : ''].filter(Boolean);
-            return need.length ? <p role="note" data-testid="needs-ok-why-disabled" className="text-sm text-slate-400">To record a decision, {need.join(' and ')}.</p> : null;
+            const clearsGated = buttons.some((b) => b.clears) && cited.length === 0;
+            const need = [signedOut ? 'sign in to record a decision (the Demo Preview never writes)' : '', reason.trim().length < 10 ? 'write at least 10 characters of reasoning (the audit record needs it)' : '', clearsGated && !signedOut && reason.trim().length >= 10 ? 'clearing this claim needs at least one cited piece of evidence from the claim (tick what you relied on above)' : ''].filter(Boolean);
+            return need.length ? <p role="note" data-testid="needs-ok-why-disabled" className="text-sm text-slate-400">To record a decision, {need.join(' and ')}.</p>
+              : left ? <p role="status" data-testid="needs-ok-steps-left" className="text-sm text-slate-400">{left} of {INSPECTION_STEPS.length} inspection steps unticked — they are recorded with your decision, not a block.</p> : null;
           })()}
           {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
+          {reviewHold && (
+            <p role="alert" data-testid="needs-ok-review-hold" className="text-sm text-amber-200">
+              This claim has an open review. Close the review or ask the approver to release it.{' '}
+              <a href={`/case-workspace?claim=${encodeURIComponent(reviewHold)}`} className="underline">Open the review on the case.</a>
+            </p>
+          )}
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
       </div>

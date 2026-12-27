@@ -354,6 +354,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
   const org = useV2OrgName();
   const insurer = useDataMode() === 'insurer';
   const agentsMenu = useAgentsMenu();
+  // Ledger alerts for the unified frame's header chip (the old frame keeps its own listener).
+  const [v2LedgerAlerts, setV2LedgerAlerts] = React.useState<string[]>(() => getLedgerAlerts());
+  React.useEffect(() => { const f = () => setV2LedgerAlerts(getLedgerAlerts()); window.addEventListener('ct-ledger-alerts', f); return () => window.removeEventListener('ct-ledger-alerts', f); }, []);
   if (ui !== 'v2') return <LayoutShellV1 {...props} />;
   const identity = storedAuth();
   const demo = !insurer && !(identity && isOrgAccount());
@@ -366,5 +369,5 @@ export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
     : switchedOff
       ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
       : <React.Fragment key={props.activeRoute}>{props.children}</React.Fragment>;
-  return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo} needsOkCount={props.needsOkCount}>{body}</ShellV2>;
+  return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo} needsOkCount={props.needsOkCount} anomalyAlerts={props.anomalyAlerts} anomalyThresholdPct={props.anomalyThresholdPct} ledgerAlerts={v2LedgerAlerts} onAcknowledgeAlert={props.onAcknowledgeAlert} onInspectHeatmap={props.onInspectHeatmap}>{body}</ShellV2>;
 };
