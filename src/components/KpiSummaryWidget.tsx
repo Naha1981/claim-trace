@@ -22,6 +22,7 @@ import type {
 import { formatZar, formatZarCompact, ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from './LayoutShell';
 import { safeErrorText } from '../lib/friendlyError';
+import { fromRandInput } from '../lib/money';
 
 interface KpiSummaryWidgetProps {
   recoveryCases: RecoveryCaseInput[];
@@ -304,10 +305,10 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
                 <span>Total Recovery Pipeline Value</span>
               </div>
               <div className="font-mono text-2xl font-bold text-emerald-400 mt-1 tabular-nums">
-                {formatZar(pipelineStats.collectable)}
+                {formatZar(fromRandInput(pipelineStats.collectable))}
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                {pipelineStats.recoveryRatePct}% of {formatZarCompact(pipelineStats.totalLost)} gross loss ({pipelineStats.caseCount} files)
+                {pipelineStats.recoveryRatePct}% of {formatZarCompact(fromRandInput(pipelineStats.totalLost))} gross loss ({pipelineStats.caseCount} files)
               </div>
             </div>
             {onNavigate && (
@@ -327,7 +328,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
             <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
               <span className="break-words min-w-0">Collectable vs Unsecured Gap</span>
               <span className="font-mono text-amber-300 tabular-nums whitespace-nowrap shrink-0">
-                {formatZarCompact(pipelineStats.futileAvoided)} futile halted
+                {formatZarCompact(fromRandInput(pipelineStats.futileAvoided))} futile halted
               </span>
             </div>
             <svg
@@ -395,7 +396,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
                 </span>
               </div>
               <div className="text-[11px] text-red-400 mt-0.5 font-mono tabular-nums">
-                {formatZar(consentStats.exposureAtGap)} exposure at gap
+                {formatZar(fromRandInput(consentStats.exposureAtGap))} exposure at gap
               </div>
             </div>
             {onNavigate && (

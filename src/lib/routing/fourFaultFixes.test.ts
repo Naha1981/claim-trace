@@ -17,6 +17,7 @@ import { formatZar, formatZarExact } from '../../utils/format';
 import { plainStatus } from '../../lib/plainLabels';
 import { isSampleClaim } from '../../components/claims/SampleBookCard';
 import { resolveUi } from '../../components/v2/flag';
+import { fromRandInput } from '../money';
 
 // ---- MONEY: queue strip == triage tiles, to the exact rand ------------------------------------
 const CENTS: Record<'red' | 'amber' | 'green' | 'not_assessed', number> = {
@@ -31,7 +32,7 @@ test('MONEY: the Claims Queue light strip matches Daily Triage exposureText exac
   for (const [light, cents] of Object.entries(CENTS)) {
     const expected = exposureText(cents as number);
     assert.ok(html.includes(expected), `${light} must render ${expected}`);
-    const wrong = formatZar(cents as number); // the old bug: cents fed to the rand formatter
+    const wrong = formatZar(cents(cents as number)); // the old bug: cents fed to the rand formatter
     assert.ok(!html.includes(wrong), `${light} must never render the 100x figure ${wrong}`);
   }
   // aria-label carries the same corrected figure (screen readers got the 100x number too).
@@ -39,10 +40,10 @@ test('MONEY: the Claims Queue light strip matches Daily Triage exposureText exac
 });
 
 test('MONEY: one formatter family — exposureText is cents-aware, formatZar is rand-first, exact cents stay exact', () => {
-  assert.equal(exposureText(113_700_000), formatZar(1137000), 'tiles and rand formatter agree on the same rands');
+  assert.equal(exposureText(113_700_000), formatZar(fromRandInput(1137000)), 'tiles and rand formatter agree on the same rands');
   assert.equal(exposureText(null), 'Amount not shown for your role');
-  assert.ok(formatZar(1137000).startsWith('R 1'), 'formatZar takes rands, never cents');
-  assert.ok(formatZarExact(118462.5).includes('118') && formatZarExact(118462.5).includes('462.50'), 'exact cents never round away');
+  assert.ok(formatZar(fromRandInput(1137000)).startsWith('R 1'), 'formatZar takes rands, never cents');
+  assert.ok(formatZarExact(fromRandInput(118462.5)).includes('118') && formatZarExact(fromRandInput(118462.5)).includes('462.50'), 'exact cents never round away');
 });
 
 // ---- DESIGN: one design everywhere ------------------------------------------------------------

@@ -18,6 +18,7 @@ import { formatZar } from '../../utils/format';
 import { NAV_SECTIONS } from '../../navigation';
 import { SYNTHETIC_LEDGER_ENTRIES } from '../../../db/seeds/syntheticData';
 import type { RoutingOverview } from './useClaimRouting';
+import { fromRandInput } from '../money';
 
 const read = (f: string) => fs.readFileSync(f, 'utf8');
 
@@ -65,7 +66,7 @@ test('the net shows its own sum: protected + saved − review costs − legal co
   assert.equal(summary.fp_review_cost_total + summary.legal_costs_spent, deductions);
   const line = netFormula(summary);
   for (const v of [net, summary.incremental_protected_live, summary.futile_spend_avoided, summary.fp_review_cost_total, summary.legal_costs_spent, summary.bank_reconciled_cash_received]) {
-    assert.ok(line.includes(formatZar(v)), `${formatZar(v)} is in the sum`);
+    assert.ok(line.includes(formatZar(fromRandInput(v))), `${formatZar(fromRandInput(v))} is in the sum`);
   }
   assert.match(line, /review costs .* legal costs/);
   assert.match(line, /Recovered .* not added/);

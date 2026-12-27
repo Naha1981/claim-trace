@@ -19,6 +19,7 @@ import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { summariseApiSavings, type ApiSavingsItem, type ApiSavingsSummary } from '../lib/savings/apiSavingsSummary';
 import { safeErrorText } from '../lib/friendlyError';
 import { ApiSavingsPanel } from './ApiSavingsPanel';
+import { fromRandInput } from '../lib/money';
 
 
 const LEDGER_TABS = [
@@ -121,7 +122,7 @@ export const SavingsLedgerView: React.FC<{
           <li key={s.n} className={`ct-stage rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0${STAGE_STATE[s.n] ? ` is-${STAGE_STATE[s.n]}` : ''}`}>
             <div className="ct-stage-top"><p className="text-xs text-slate-400">State {s.n}</p>{STAGE_STATE[s.n] && <MoneyBadge state={STAGE_STATE[s.n] as MoneyStateId} />}</div>
             <p className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{s.label}</p>
-            <p className={`text-xl font-semibold mt-1 break-words ${s.isCost ? 'text-slate-400' : 'text-slate-100'}`}>{formatZarExact(s.amount)}</p>
+            <p className={`text-xl font-semibold mt-1 break-words ${s.isCost ? 'text-slate-400' : 'text-slate-100'}`}>{formatZarExact(fromRandInput(s.amount))}</p>
             <p className="text-xs text-slate-400 mt-1 break-words">{s.meaning}</p>
           </li>
         ))}
@@ -135,13 +136,13 @@ export const SavingsLedgerView: React.FC<{
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Reconciliation bridge</h2>
         <dl className="mt-3 space-y-2 text-[13px]">
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(grossProtected)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZarExact(displayStages[0].amount)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Protected: {MONEY_MEANING.protected.toLowerCase()} (net attributable, live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(summary.incremental_protected_live)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Recovered: cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(summary.bank_reconciled_cash_received)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Saved: {MONEY_MEANING.saved.toLowerCase()} (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(summary.futile_spend_avoided)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Legal costs and fees spent</dt><dd className="font-semibold text-slate-400 shrink-0">-{formatZarExact(summary.legal_costs_spent)}</dd></div>
-          <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Would have protected (backtest only, never a live outcome)</dt><dd className="font-semibold text-slate-400 shrink-0">{formatZarExact(summary.would_have_protected_backtest)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(fromRandInput(grossProtected))}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZarExact(fromRandInput(displayStages[0].amount))}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Protected: {MONEY_MEANING.protected.toLowerCase()} (net attributable, live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(fromRandInput(summary.incremental_protected_live))}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Recovered: cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZarExact(fromRandInput(summary.bank_reconciled_cash_received))}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Saved: {MONEY_MEANING.saved.toLowerCase()} (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(fromRandInput(summary.futile_spend_avoided))}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Legal costs and fees spent</dt><dd className="font-semibold text-slate-400 shrink-0">-{formatZarExact(fromRandInput(summary.legal_costs_spent))}</dd></div>
+          <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Would have protected (backtest only, never a live outcome)</dt><dd className="font-semibold text-slate-400 shrink-0">{formatZarExact(fromRandInput(summary.would_have_protected_backtest))}</dd></div>
         </dl>
       </div>
 
@@ -170,7 +171,7 @@ export const SavingsLedgerView: React.FC<{
                 return (
                   <tr key={entry.entry_id} className="border-b border-slate-800 align-top">
                     <td className="py-2 pr-3 text-slate-100 font-semibold whitespace-nowrap">{entry.case_ref}</td>
-                    <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZarExact(entry.amount_at_stake)}</td>
+                    <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZarExact(fromRandInput(entry.amount_at_stake))}</td>
                     <td className="py-2 pr-3 text-slate-300">{out.language_label} · {entry.basis}</td>
                     <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{entry.entry_id}</td>
                     <td className="py-2"><span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${ap.tone}`}>{ap.label}</span></td>
@@ -185,7 +186,7 @@ export const SavingsLedgerView: React.FC<{
           <ul className="mt-2 space-y-2">
             {visibleRows.map(({ entry, out }) => (
               <li key={entry.entry_id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-300 break-words">
-                <span className="font-semibold text-slate-100">{entry.entry_id}</span> · {entry.event_type} · exact {formatZarExact(entry.amount_at_stake)} (integer-cents arithmetic, rule evaluateLedgerEntry v1) · {entry.basis} basis · sign-off: forensics {entry.forensics_signoff_by ?? 'pending'}, finance {entry.finance_signoff_by ?? 'pending'} · reconciliation: {entry.bank_reconciled ? 'bank-reconciled with transaction reference' : 'not bank-reconciled'} · {out.why_not_counted ?? 'counted rand value'}
+                <span className="font-semibold text-slate-100">{entry.entry_id}</span> · {entry.event_type} · exact {formatZarExact(fromRandInput(entry.amount_at_stake))} (integer-cents arithmetic, rule evaluateLedgerEntry v1) · {entry.basis} basis · sign-off: forensics {entry.forensics_signoff_by ?? 'pending'}, finance {entry.finance_signoff_by ?? 'pending'} · reconciliation: {entry.bank_reconciled ? 'bank-reconciled with transaction reference' : 'not bank-reconciled'} · {out.why_not_counted ?? 'counted rand value'}
               </li>
             ))}
           </ul>
@@ -232,11 +233,11 @@ export const RandFoundView: React.FC<{
 
   return (
     <section aria-label="Rand found">
-      <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(found.total)}</p>
+      <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(fromRandInput(found.total))}</p>
       <p className="text-xs text-slate-400 mt-2 break-words" data-testid="rand-found-breakdown">
-        {formatZarExact(parts.protected_live)} confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. Unreconciled cash and unsigned estimates are left out.
+        {formatZarExact(fromRandInput(parts.protected_live))} confirmed protected + {formatZarExact(fromRandInput(parts.bank_reconciled_cash))} bank-reconciled cash + {formatZarExact(fromRandInput(parts.futile_spend_avoided))} futile spend avoided. Unreconciled cash and unsigned estimates are left out.
       </p>
-      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZarExact(summary.bank_reconciled_cash_received)} reconciled so far).</p></InfoNote>
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZarExact(fromRandInput(summary.bank_reconciled_cash_received))} reconciled so far).</p></InfoNote>
 
       <ul className="mt-4 space-y-2">
         {found.countable.map(({ entry, out }) => (
@@ -246,7 +247,7 @@ export const RandFoundView: React.FC<{
                 <p className="text-sm font-semibold text-slate-100 break-words">{entry.case_ref} · {entry.event_type}</p>
                 <p className="text-xs text-slate-400 mt-1 break-words">Archived {entry.event_date} · evidence {entry.entry_id} · {out.language_label}</p>
               </div>
-              <p className="text-lg font-semibold text-slate-100 shrink-0 whitespace-nowrap">{formatZarExact(out.live_protected + out.net_cash_recovered + out.futile_spend_avoided)}</p>
+              <p className="text-lg font-semibold text-slate-100 shrink-0 whitespace-nowrap">{formatZarExact(fromRandInput(out.live_protected + out.net_cash_recovered + out.futile_spend_avoided))}</p>
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
               <span className={`rounded-full border px-2 py-0.5 ${vaultValid ? 'border-emerald-700 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{vaultValid ? 'Vault-sealed' : 'Vault seal unverified'}</span>

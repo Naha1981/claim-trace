@@ -13,6 +13,7 @@ import type { CheckStatus, RouteLight } from '../engine/routing/types';
 import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../engine/routing/display';
 import { explanationFor } from '../engine/routing/explanations';
 import type { RoutingOverview, RoutingRow, RoutingDetail, RoutingReview } from './useClaimRouting';
+import { type Money } from '../money';
 import { formatZar } from '../../utils/format';
 
 /** Red first: the claims a person must see before payout. */
@@ -55,8 +56,8 @@ export interface TriageTile {
 }
 
 /** Rand exposure in plain words, or a plain sentence when the server sent no amounts. */
-export function exposureText(valueCents: number | null): string {
-  return valueCents === null ? 'Amount not shown for your role' : formatZar(Math.round(valueCents / 100));
+export function exposureText(valueCents: Money | null): string {
+  return valueCents === null ? 'Amount not shown for your role' : formatZar(valueCents);
 }
 
 /** The list URL for one light. Kept in one place so the tiles and the page agree. */

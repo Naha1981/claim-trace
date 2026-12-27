@@ -3,6 +3,7 @@ import { Bell, CheckCheck, ArrowUpRight } from 'lucide-react';
 import type { AnomalyAlertRecord } from '../../lib/engine/anomaly';
 import { formatZarCompact } from '../../utils/format';
 import { clearLedgerAlerts } from '../../lib/engine/ledgerAlerts';
+import { fromRandInput } from '../../lib/money';
 
 interface Props {
   anomalyAlerts: AnomalyAlertRecord[];
@@ -78,7 +79,7 @@ export function AlertsMenu({ anomalyAlerts, anomalyThresholdPct, ledgerAlerts, o
                   <span className={`ct-chip ${a.severity === 'critical' ? 'ct-chip-red' : 'ct-chip-amber'}`}>{a.severity === 'critical' ? 'Critical' : 'Watch'}</span>
                   <strong>{a.product_type}</strong>
                   <p>{a.pattern_label}</p>
-                  <small className="ct-num">{a.density_pct}% · {a.affected_count} of {a.total_in_segment} · {formatZarCompact(a.exposure_zar)} at stake</small>
+                  <small className="ct-num">{a.density_pct}% · {a.affected_count} of {a.total_in_segment} · {formatZarCompact(fromRandInput(a.exposure_zar))} at stake</small>
                 </div>
                 {a.acknowledged ? <span className="ct-muted">Seen</span> : (
                   <button type="button" className="ct-btn ct-btn-quiet" disabled={busy === a.alert_id} onClick={() => void ack(a.alert_id)} aria-label={`Acknowledge ${a.product_type} ${a.pattern_label} alert`}>

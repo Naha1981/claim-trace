@@ -36,6 +36,7 @@ import {
 import { formatZar, formatDateTime } from '../utils/format';
 import { sharedRecordNote } from '../lib/auth/sharedRecordNotes';
 import { safeErrorText } from '../lib/friendlyError';
+import { fromRandInput } from '../lib/money';
 
 export interface ApplyDigitalSignaturePayload {
   entryId: string;
@@ -604,7 +605,7 @@ export const StakeholderApprovalWorkflow: React.FC<
                         {entry.entry_id} · {entry.case_ref}
                       </span>
                       <span className="font-mono text-xs text-slate-200 tabular-nums">
-                        {formatZar(entry.amount_at_stake)}
+                        {formatZar(fromRandInput(entry.amount_at_stake))}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-1 truncate">
@@ -659,7 +660,7 @@ export const StakeholderApprovalWorkflow: React.FC<
 
                 <div className="sm:text-right shrink-0">
                   <div className="font-mono text-base font-semibold text-white tabular-nums">
-                    {formatZar(selectedEntry.amount_at_stake)}
+                    {formatZar(fromRandInput(selectedEntry.amount_at_stake))}
                   </div>
                   <div
                     className={`text-xs font-semibold mt-0.5 ${

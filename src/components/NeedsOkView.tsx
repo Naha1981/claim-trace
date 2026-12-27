@@ -245,7 +245,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-2">
                   <ClaimRouteLight claimRef={e.review.claim_ref} />
-                  <span className="text-sm font-semibold text-slate-100 whitespace-nowrap">{formatZar(Math.round(amountCentsOf(e) / 100))}</span>
+                  <span className="text-sm font-semibold text-slate-100 whitespace-nowrap">{formatZar(cents(amountCentsOf(e)))}</span>
                 </div>
                 <p className="text-[13px] text-slate-400 mt-1">{e.row?.line ?? e.review.reasons[0]?.rule_name ?? 'Human review required'}</p>
                 {isSyntheticOf(e) && <SampleTag />}
@@ -372,7 +372,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Financial exposure</p>
-            <p className="text-xl font-semibold text-slate-100 mt-1 whitespace-nowrap">{formatZar(Math.round(amountCents / 100))}</p>
+            <p className="text-xl font-semibold text-slate-100 mt-1 whitespace-nowrap">{formatZar(cents(amountCents))}</p>
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Timeline</p>

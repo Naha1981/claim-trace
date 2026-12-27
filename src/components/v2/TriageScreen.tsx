@@ -10,6 +10,7 @@ import type { RouteLight } from '../../lib/engine/routing/types';
 import { HonestStatus, RouteBadge, RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand, timeLeft } from './model';
 import { V2Link } from './bits';
+import { fromRandInput } from '../../lib/money';
 
 // Screen 05, Daily Triage. Every count, rand total and clock comes from the server's routing
 // overview; the look-back figures come from the savings ledger. Nothing is typed in by hand.
@@ -130,7 +131,7 @@ function LookBack({ entries, recoveryCases, overview, demo }: { entries: LedgerE
   const { net } = executiveAttribution(s);
   const red = overview?.metrics.value_cents?.red; const amber = overview?.metrics.value_cents?.amber;
   const atRiskCount = overview ? overview.metrics.counts.red + overview.metrics.counts.amber : null;
-  const z = (n: number) => formatZar(n).replace(/\u00a0/g, ' ');
+  const z = (n: number) => formatZar(fromRandInput(n)).replace(/\u00a0/g, ' ');
   return (
     <section className="v2-card v2-lookback" aria-labelledby="v2-lb-h" data-testid="v2-lookback">
       <h2 id="v2-lb-h">Closed 6-month look-back</h2>

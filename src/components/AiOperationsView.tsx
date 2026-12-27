@@ -18,6 +18,7 @@ import type {
 } from '../lib/engine/types';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { formatZar } from '../utils/format';
+import { fromRandInput } from '../lib/money';
 
 /** Plain-language name and job per registered agent. Registry detail stays in Details. */
 const PLAIN_AGENTS: Record<string, { name: string; job: string; icon: React.ElementType }> = {
@@ -207,7 +208,7 @@ export const AiOperationsView: React.FC<{
           <div><dt className="text-xs text-slate-400">Failed runs</dt><dd className="text-slate-100 font-semibold">0 recorded</dd></div>
           <div><dt className="text-xs text-slate-400">Claims under analysis</dt><dd className="text-slate-100 font-semibold">{casesChecked} of {claims.length}</dd></div>
         </dl>
-        <p className="text-xs text-slate-400 mt-3">Engineering metrics live here, separate from forensic findings. Largest sample claim value under analysis: {runs.length ? formatZar(Math.max(...claims.filter((c) => runs.some((r) => r.claim_id === c.claim_id)).map((c) => c.claim_amount), 0)) : 'n/a'}.</p>
+        <p className="text-xs text-slate-400 mt-3">Engineering metrics live here, separate from forensic findings. Largest sample claim value under analysis: {runs.length ? formatZar(fromRandInput(Math.max(...claims.filter((c) => runs.some((r) => r.claim_id === c.claim_id)).map((c) => c.claim_amount), 0))) : 'n/a'}.</p>
         <ul className="mt-3 space-y-2">
           {CLAIM_AGENT_REGISTRY.map((a) => (
             <li key={a.id} className="rounded-lg border border-slate-700 bg-slate-950 p-3">

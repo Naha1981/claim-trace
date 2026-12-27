@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { formatZarExact } from '../../utils/format';
+import { fromRandInput } from '../money';
 
 test('F-20: SavingsLedgerView fetches the canonical ledger and drives State 2 from it', () => {
   const view = fs.readFileSync(new URL('../../components/SavingsLedgerView.tsx', import.meta.url), 'utf8');
@@ -21,12 +22,12 @@ test('F-20: SavingsLedgerView fetches the canonical ledger and drives State 2 fr
 
 test('NEW-P2-01: fee figures render exact cents, matching the integer-cents engine math', () => {
   // 15% of R 789 750 creditable is R 118 462.50 exactly — never R 118 463.
-  const fee = formatZarExact(789750 * 0.15);
+  const fee = formatZarExact(fromRandInput(789750 * 0.15));
   assert.ok(fee.startsWith('R 118'), fee);
   assert.ok(fee.endsWith('462.50'), fee);
   assert.ok(!fee.includes('463'), fee);
-  assert.ok(formatZarExact(789750).endsWith('.00'));
-  assert.equal(formatZarExact(0), 'R 0.00');
-  assert.ok(formatZarExact(-2775).startsWith('-R 2'), formatZarExact(-2775));
-  assert.ok(formatZarExact(-2775).endsWith('.00'));
+  assert.ok(formatZarExact(fromRandInput(789750)).endsWith('.00'));
+  assert.equal(formatZarExact(fromRandInput(0)), 'R 0.00');
+  assert.ok(formatZarExact(fromRandInput(-2775)).startsWith('-R 2'), formatZarExact(fromRandInput(-2775)));
+  assert.ok(formatZarExact(fromRandInput(-2775)).endsWith('.00'));
 });

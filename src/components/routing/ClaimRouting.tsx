@@ -17,7 +17,7 @@ import {
 
 const ICON = LIGHT_ICON;
 const LIGHTS: RouteLight[] = ['green', 'amber', 'red', 'not_assessed'];
-const rands = (cents: number) => formatZar(cents / 100);
+const rands = (v: number) => formatZar(cents(v));
 
 export const RouteBadge = ({ light, size = 'sm' }: { light: RouteLight; size?: 'sm' | 'lg' }) => <RiskLight light={light} size={size} />;
 

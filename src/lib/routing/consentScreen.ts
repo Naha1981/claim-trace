@@ -6,6 +6,7 @@
 import type { ConsentPolicyEvaluation, ConsentPolicyInput } from '../engine/types';
 import { evaluateConsentPolicy } from '../engine/consent';
 import { formatZar } from '../../utils/format';
+import { fromRandInput } from '../money';
 
 export type ConsentKpiKey = 'all' | ConsentFilterKey;
 export const CONSENT_FILTER_KEYS = ['third', 'missing', 'unverified', 'escalated', 'exposure'] as const;
@@ -87,7 +88,7 @@ export function consentKpiValue(key: ConsentFilterKey, s: ConsentAuditCounts): s
     case 'escalated':
       return String(s.escalated_count);
     case 'exposure':
-      return formatZar(s.total_exposure_at_gap);
+      return formatZar(fromRandInput(s.total_exposure_at_gap));
   }
 }
 
@@ -123,8 +124,8 @@ export function consentDetailFacts(
         ? `${policy.proposer_alias} → ${policy.assured_alias} (${policy.beneficiary_relationship})`
         : 'First-party cover',
     },
-    { label: 'Cover', value: `${formatZar(policy.cover_amount)} (${policy.accidental_multiplier}x accidental)` },
+    { label: 'Cover', value: `${formatZar(fromRandInput(policy.cover_amount))} (${policy.accidental_multiplier}x accidental)` },
     { label: 'Preferred language', value: policy.preferred_language },
-    { label: 'Exposure at gap', value: formatZar(out.exposure_at_gap) },
+    { label: 'Exposure at gap', value: formatZar(fromRandInput(out.exposure_at_gap)) },
   ];
 }

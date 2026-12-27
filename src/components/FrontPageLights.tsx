@@ -3,6 +3,7 @@ import { formatZar } from '../utils/format';
 import type { SixMonthReview } from '../lib/engine/sixMonthReview';
 import type { Light } from '../lib/engine/trafficLight';
 import { claimsByLight, frontPageHtml, frontPageMoney } from '../lib/reports/frontPage';
+import { fromRandInput } from '../lib/money';
 
 // Front page of a review: red, amber, green, then the rands Finance signs.
 // Colour sets the order a person works in; it never decides a claim.
@@ -25,7 +26,7 @@ export function FrontPageLights({ review, fileName, onPick }: { review: SixMonth
   const m = frontPageMoney(review);
   const reds = claimsByLight(review, 'red').slice(0, 6);
   const total = t.red.claims + t.amber.claims + t.green.claims;
-  const money = (v: number | null) => (v == null ? 'Not recorded yet' : formatZar(v));
+  const money = (v: number | null) => (v == null ? 'Not recorded yet' : formatZar(fromRandInput(v)));
   return (
     <section className="ct-front" aria-label="Front page" data-testid="front-page">
       <div className="ct-front-head">
@@ -43,7 +44,7 @@ export function FrontPageLights({ review, fileName, onPick }: { review: SixMonth
           <button type="button" key={l} className={`ct-light ct-light-${l}`} data-testid={`light-${l}`} onClick={() => onPick?.(l)} aria-label={`${t.labels[l]}: ${t[l].claims} claims`}>
             <span className="ct-light-k"><i aria-hidden="true" />{t.labels[l]}</span>
             <b>{t[l].claims.toLocaleString('en-ZA')}</b>
-            <small>{formatZar(t[l].value_zar)} claim value</small>
+            <small>{formatZar(fromRandInput(t[l].value_zar))} claim value</small>
             <span className="ct-light-m">{t.meaning[l]}</span>
           </button>
         ))}
@@ -58,7 +59,7 @@ export function FrontPageLights({ review, fileName, onPick }: { review: SixMonth
       {reds.length > 0 && (
         <ul className="ct-front-reds" aria-label="Red claims">
           {reds.map((s) => (
-            <li key={s.claim_ref}><b>{s.claim_ref}</b><span>{s.rules[0]}{s.rules.length > 1 ? ` +${s.rules.length - 1}` : ''}</span><em>{s.amount_zar === null ? 'Amount unknown' : formatZar(s.amount_zar)}</em></li>
+            <li key={s.claim_ref}><b>{s.claim_ref}</b><span>{s.rules[0]}{s.rules.length > 1 ? ` +${s.rules.length - 1}` : ''}</span><em>{s.amount_zar === null ? 'Amount unknown' : formatZar(fromRandInput(s.amount_zar))}</em></li>
           ))}
         </ul>
       )}

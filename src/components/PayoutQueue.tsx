@@ -3,6 +3,7 @@ import { formatZar } from '../utils/format';
 import { SLA_LABEL, type PayoutItem, type PayoutScreen } from '../lib/engine/prePayout';
 import { batchByIssuer, CHECK_STATUS_LABEL, claimVerification, VERIFICATION_LABEL, type CheckStatus, type IssuerCheck } from '../lib/engine/issuerChecks';
 import type { Light } from '../lib/engine/trafficLight';
+import { fromRandInput } from '../lib/money';
 
 // The open-claims queue: colour, hours left on the 48-hour clock, SAPS hold
 // and the checks to send. Presentational only: the page owns storage.
@@ -65,7 +66,7 @@ export function PayoutQueue({ screen, status, onStatus, readOnly = false }: { sc
           <button type="button" key={l} className={`ct-light ct-light-${l}`} aria-pressed={filter === l} data-testid={`pq-light-${l}`} onClick={() => { setTab('queue'); setFilter(filter === l ? 'all' : l); }}>
             <span className="ct-light-k"><i aria-hidden="true" />{LIGHT_WORD[l]}</span>
             <b>{screen.lights[l].claims}</b>
-            <small>{formatZar(screen.lights[l].value_zar)}</small>
+            <small>{formatZar(fromRandInput(screen.lights[l].value_zar))}</small>
           </button>
         ))}
       </div>
@@ -103,7 +104,7 @@ export function PayoutQueue({ screen, status, onStatus, readOnly = false }: { sc
                   {q.saps.needed && <span className="pq-chip pq-chip-saps">SAPS hold</span>}
                   {q.checks.length > 0 && <span className={`pq-chip pq-v-${v}`}>{VERIFICATION_LABEL[v]}</span>}
                   <span className={`pq-chip pq-sla-${q.sla}`} title={SLA_LABEL[q.sla]}>{hoursText(q)}</span>
-                  <em>{q.amount_zar === null ? 'Amount unknown' : formatZar(q.amount_zar)}</em>
+                  <em>{q.amount_zar === null ? 'Amount unknown' : formatZar(fromRandInput(q.amount_zar))}</em>
                 </button>
                 {open === q.claim_ref && (
                   <div className="pq-detail">

@@ -24,6 +24,7 @@ import { useDataMode } from '../lib/uiSettings';
 import { safeErrorText } from '../lib/friendlyError';
 import { evaluateLedgerEntry } from '../lib/engine/ledger';
 import { recoveryRouteLanguage } from './v2/sectionModel';
+import { fromRandInput } from '../lib/money';
 
 interface RecoveryDeskViewProps {
   cases: RecoveryCaseInput[];
@@ -335,19 +336,19 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
         <div className="p-3.5 rounded-md bg-[#131C31] border border-slate-800">
           <div className="text-xs text-slate-400">Portfolio Loss ({portfolio.case_count})</div>
           <div className="font-mono text-lg font-semibold text-white mt-1 tabular-nums">
-            {formatZar(portfolio.total_lost)}
+            {formatZar(fromRandInput(portfolio.total_lost))}
           </div>
         </div>
         <div className="p-3.5 rounded-md bg-[#131C31] border border-emerald-500/30">
           <div className="text-xs text-emerald-300">Potentially recoverable · modelled</div>
           <div className="font-mono text-lg font-semibold text-emerald-400 mt-1 tabular-nums">
-            {formatZar(portfolio.total_collectable)}
+            {formatZar(fromRandInput(portfolio.total_collectable))}
           </div>
         </div>
         <div className="p-3.5 rounded-md bg-[#131C31] border border-slate-800">
           <div className="text-xs text-slate-400">Futile Spend Flagged</div>
           <div className="font-mono text-lg font-semibold text-amber-300 mt-1 tabular-nums">
-            {formatZar(portfolio.total_futile_spend_avoided)}
+            {formatZar(fromRandInput(portfolio.total_futile_spend_avoided))}
           </div>
         </div>
         <div className="p-3.5 rounded-md bg-[#131C31] border border-slate-800">
@@ -451,7 +452,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                        {formatZar(item.original_payout)}
+                        {formatZar(fromRandInput(item.original_payout))}
                       </td>
                       <td className="py-2.5 px-3 align-top text-right font-mono tabular-nums whitespace-nowrap">
                         <div
@@ -461,10 +462,10 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                               : 'text-slate-500'
                           }
                         >
-                          {formatZar(triage.practically_recoverable)}
+                          {formatZar(fromRandInput(triage.practically_recoverable))}
                         </div>
                         <div className="text-[13px] text-slate-400">
-                          Expected recovery (low): {triage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(cappedExpectedRecovery(triage.nrv_low, item.original_payout))}
+                          Expected recovery (low): {triage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(fromRandInput(cappedExpectedRecovery(triage.nrv_low, item.original_payout)))}
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
@@ -498,7 +499,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   {selectedCase.defendant_alias}
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Sample recorded basis: {selectedCase.fraud_basis} · Example payout {formatZar(selectedCase.original_payout)} ({selectedCase.payout_date})
+                  Sample recorded basis: {selectedCase.fraud_basis} · Example payout {formatZar(fromRandInput(selectedCase.original_payout))} ({selectedCase.payout_date})
                 </p>
               </div>
               <span className="text-[13px] px-2 py-0.5 rounded border border-slate-700 bg-slate-900 text-slate-300 whitespace-nowrap">
@@ -507,7 +508,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
             </div>
 
             <div role="tablist" aria-label="Recovery case details" className="flex flex-wrap gap-2">{detailTabs.map(([id,label])=><button key={id} type="button" role="tab" id={'recovery-tab-'+id} aria-controls={'recovery-panel-'+id} aria-selected={detailTab===id} className={'rounded-lg border px-3 py-2 text-sm '+(detailTab===id?'bg-emerald-800 text-white border-emerald-700':'border-slate-600')} onClick={()=>setDetailTab(id)}>{label}</button>)}</div>
-            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(selectedCase.original_payout)}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, Recovery scenarios for assumptions, then draft handover and the named human decision.</p></InfoNote></section>
+            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(fromRandInput(selectedCase.original_payout))}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, Recovery scenarios for assumptions, then draft handover and the named human decision.</p></InfoNote></section>
             <section id="recovery-panel-assets" role="tabpanel" aria-labelledby="recovery-tab-assets" hidden={detailTab!=='assets'} className="space-y-4">
             {/* Statutory Warning Banners */}
             <div className="space-y-2">
@@ -566,25 +567,25 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
                   <div className="text-[13px] text-slate-400">4. Est. Market Value</div>
                   <div className="font-mono text-slate-200 tabular-nums">
-                    {formatZar(liveTriage.eight_layers.market_value)}
+                    {formatZar(fromRandInput(liveTriage.eight_layers.market_value))}
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
                   <div className="text-[13px] text-slate-400">5. Forced-Sale ({sliderDiscountPct}% disc.)</div>
                   <div className="font-mono text-slate-200 tabular-nums">
-                    {formatZar(liveTriage.eight_layers.forced_sale_value)}
+                    {formatZar(fromRandInput(liveTriage.eight_layers.forced_sale_value))}
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
                   <div className="text-[13px] text-slate-400">6. Expected recovery, low / high</div>
                   <div className="font-mono text-slate-200 tabular-nums">
-                    {liveTriage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(cappedExpectedRecovery(liveTriage.nrv_low, selectedCase.original_payout))} / {formatZar(cappedExpectedRecovery(liveTriage.nrv_high, selectedCase.original_payout))}
+                    {liveTriage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(fromRandInput(cappedExpectedRecovery(liveTriage.nrv_low, selectedCase.original_payout)))} / {formatZar(fromRandInput(cappedExpectedRecovery(liveTriage.nrv_high, selectedCase.original_payout)))}
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-emerald-500/30">
                   <div className="text-[13px] text-emerald-300">7–8. Accessible & Recoverable</div>
                   <div className="font-mono text-emerald-400 font-semibold tabular-nums">
-                    {liveTriage.accessible === 1 ? 'YES' : 'NO'} · {formatZar(liveTriage.practically_recoverable)}
+                    {liveTriage.accessible === 1 ? 'YES' : 'NO'} · {formatZar(fromRandInput(liveTriage.practically_recoverable))}
                   </div>
                 </div>
               </div>
@@ -594,7 +595,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
               <div>
                 <h3 className="font-semibold">Worth chasing first</h3>
                 <p className="text-[13px] text-slate-400 mt-1">Ranked by modelled net recovery · not a legal conclusion</p>
-                <div className="overflow-x-auto mt-2"><table className="w-full text-xs border border-slate-800"><thead><tr className="text-left text-slate-400"><th className="py-1.5 px-2">Rank</th><th className="py-1.5 px-2">Case</th><th className="py-1.5 px-2 text-right">Paid out</th><th className="py-1.5 px-2 text-right">Net recoverable</th><th className="py-1.5 px-2">Route</th></tr></thead><tbody>{worthChasing.map((x, i) => <tr key={x.item.case_id} className={x.item.case_id===selectedCase?.case_id?'bg-emerald-500/10 border-t border-slate-800':'border-t border-slate-800'}><td className="py-1.5 px-2 font-mono">{i + 1}</td><td className="py-1.5 px-2"><button type="button" className="font-mono font-medium text-emerald-300 underline decoration-emerald-500/30 underline-offset-2 rounded-sm transition-colors hover:decoration-emerald-300" onClick={() => setSelectedCase(x.item)}>{x.item.case_id}</button><div className="text-slate-400">{x.item.defendant_alias}{x.triage.early_write_off ? ' · Park: futile spend' : ''}</div></td><td className="py-1.5 px-2 text-right font-mono">{formatZar(x.item.original_payout)}</td><td className={x.net > 0 ? 'py-1.5 px-2 text-right font-mono text-emerald-400' : 'py-1.5 px-2 text-right font-mono text-slate-500'}>{formatZar(x.net)}</td><td className="py-1.5 px-2 text-slate-300">{x.triage.recommended_route}</td></tr>)}</tbody></table></div>
+                <div className="overflow-x-auto mt-2"><table className="w-full text-xs border border-slate-800"><thead><tr className="text-left text-slate-400"><th className="py-1.5 px-2">Rank</th><th className="py-1.5 px-2">Case</th><th className="py-1.5 px-2 text-right">Paid out</th><th className="py-1.5 px-2 text-right">Net recoverable</th><th className="py-1.5 px-2">Route</th></tr></thead><tbody>{worthChasing.map((x, i) => <tr key={x.item.case_id} className={x.item.case_id===selectedCase?.case_id?'bg-emerald-500/10 border-t border-slate-800':'border-t border-slate-800'}><td className="py-1.5 px-2 font-mono">{i + 1}</td><td className="py-1.5 px-2"><button type="button" className="font-mono font-medium text-emerald-300 underline decoration-emerald-500/30 underline-offset-2 rounded-sm transition-colors hover:decoration-emerald-300" onClick={() => setSelectedCase(x.item)}>{x.item.case_id}</button><div className="text-slate-400">{x.item.defendant_alias}{x.triage.early_write_off ? ' · Park: futile spend' : ''}</div></td><td className="py-1.5 px-2 text-right font-mono">{formatZar(fromRandInput(x.item.original_payout))}</td><td className={x.net > 0 ? 'py-1.5 px-2 text-right font-mono text-emerald-400' : 'py-1.5 px-2 text-right font-mono text-slate-500'}>{formatZar(fromRandInput(x.net))}</td><td className="py-1.5 px-2 text-slate-300">{x.triage.recommended_route}</td></tr>)}</tbody></table></div>
               </div>
               <div>
                 <h3 className="font-semibold">Tracing sources</h3>
@@ -607,7 +608,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 </div>
               )}
             </section><section id="recovery-panel-scenario" role="tabpanel" aria-labelledby="recovery-tab-scenario" hidden={detailTab!=='scenario'} className="space-y-4">
-            <h3 className="font-semibold">Recovery scenario comparison</h3><p className="text-sm">Illustrative assumptions only. Existing deterministic triage calculation, no probability or recoverability guarantee. Changing a slider does not change the case or commit a decision.</p><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">Scenario</th><th className="text-left p-2">Discount</th><th className="text-left p-2">Legal cost</th><th className="text-left p-2">Model route</th></tr></thead><tbody>{[{name:'Lower discount / cost',discount:0.15,cost:25000},{name:'Recorded case assumptions',discount:selectedCase.forced_sale_discount??0.25,cost:selectedCase.legal_costs},{name:'Higher discount / cost',discount:0.5,cost:150000}].map(row=>{const evaluation=evaluateRecoveryCase({...selectedCase,forced_sale_discount:row.discount,legal_costs:row.cost});return <tr key={row.name} className="border-t border-slate-700"><td className="p-2">{row.name}</td><td className="p-2">{Math.round(row.discount*100)}%</td><td className="p-2">{formatZar(row.cost)}</td><td className="p-2">{evaluation.recommended_route}</td></tr>})}</tbody></table></div>
+            <h3 className="font-semibold">Recovery scenario comparison</h3><p className="text-sm">Illustrative assumptions only. Existing deterministic triage calculation, no probability or recoverability guarantee. Changing a slider does not change the case or commit a decision.</p><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">Scenario</th><th className="text-left p-2">Discount</th><th className="text-left p-2">Legal cost</th><th className="text-left p-2">Model route</th></tr></thead><tbody>{[{name:'Lower discount / cost',discount:0.15,cost:25000},{name:'Recorded case assumptions',discount:selectedCase.forced_sale_discount??0.25,cost:selectedCase.legal_costs},{name:'Higher discount / cost',discount:0.5,cost:150000}].map(row=>{const evaluation=evaluateRecoveryCase({...selectedCase,forced_sale_discount:row.discount,legal_costs:row.cost});return <tr key={row.name} className="border-t border-slate-700"><td className="p-2">{row.name}</td><td className="p-2">{Math.round(row.discount*100)}%</td><td className="p-2">{formatZar(fromRandInput(row.cost))}</td><td className="p-2">{evaluation.recommended_route}</td></tr>})}</tbody></table></div>
             {/* Live NRV Sensitivity Sliders */}
             <div className="p-3.5 rounded bg-slate-900/70 border border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
@@ -637,7 +638,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
               <div>
                 <div className="flex justify-between text-xs text-slate-400 mb-1">
                   <label htmlFor="slider-cost">Estimated Legal & Sheriff Cost</label>
-                  <span className="font-mono text-slate-200">{formatZar(sliderLegalCost)}</span>
+                  <span className="font-mono text-slate-200">{formatZar(fromRandInput(sliderLegalCost))}</span>
                 </div>
                 <input
                   id="slider-cost"
@@ -680,10 +681,10 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   Attorney / AFU Handover Pack Preview — {selectedCase.case_id}
                 </div>
                 <p className="text-slate-300 leading-relaxed">
-                  <strong>Claimant Insurer:</strong> Sample Partner · <strong>Defendant:</strong> {selectedCase.defendant_alias} · <strong>Loss:</strong> {formatZar(selectedCase.original_payout)}
+                  <strong>Claimant Insurer:</strong> Sample Partner · <strong>Defendant:</strong> {selectedCase.defendant_alias} · <strong>Loss:</strong> {formatZar(fromRandInput(selectedCase.original_payout))}
                 </p>
                 <p className="text-slate-300 leading-relaxed">
-                  <strong>Tenure & Equity:</strong> {selectedCase.title_type} (Bonds: {formatZar(selectedCase.senior_bonds)}, Arrears: {formatZar(selectedCase.municipal_arrears)}). Modelled recoverable: {formatZar(liveTriage.practically_recoverable)}.
+                  <strong>Tenure & Equity:</strong> {selectedCase.title_type} (Bonds: {formatZar(fromRandInput(selectedCase.senior_bonds))}, Arrears: {formatZar(fromRandInput(selectedCase.municipal_arrears))}). Modelled recoverable: {formatZar(fromRandInput(liveTriage.practically_recoverable))}.
                 </p>
                 <p className="text-slate-300 leading-relaxed">
                   <strong>Counsel Route Draft:</strong> {liveTriage.recommended_route}

@@ -1,13 +1,14 @@
 import type { RoleId } from '../lib/engine/types';
 import { authHeader } from '../lib/auth/clientAuth';
 import { friendlyMessage } from '../lib/friendlyError';
+import { toRandDisplay, toRandExactDisplay, toRandCompactDisplay, type Money } from '../lib/money';
 
 function sampleToken(): string { try { return sessionStorage.getItem('ct-sample-token') ?? ''; } catch { return ''; } }
-/** Rand with space thousands separators, the same on every browser: "R 1 250 000". */
-export function formatZar(amount: number): string {
-  const rounded = Math.round(amount);
-  const abs = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
-  return rounded < 0 ? `-R ${abs}` : `R ${abs}`;
+/** Cents → "R 1 250 000", space thousands separators, the same on every browser.
+ *  Takes branded Money (integer cents) — a plain number will not compile, so a cents
+ *  value can never again reach a rand formatter (the 100x bug is a compile error). */
+export function formatZar(amount: Money): string {
+  return toRandDisplay(amount);
 }
 
 /**
@@ -15,13 +16,8 @@ export function formatZar(amount: number): string {
  * The money engine works in integer cents, so these figures are never rounded to
  * whole rand (a 15% fee on R 789 750 is R 118 462.50, not R 118 463).
  */
-export function formatZarExact(amount: number): string {
-  const cents = Math.round(amount * 100);
-  const neg = cents < 0;
-  const abs = Math.abs(cents);
-  const rands = Math.floor(abs / 100).toLocaleString('en-ZA');
-  const rem = String(abs % 100).padStart(2, '0');
-  return `${neg ? '-' : ''}R ${rands}.${rem}`;
+export function formatZarExact(amount: Money): string {
+  return toRandExactDisplay(amount);
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -79,14 +75,8 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   return `${day}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 }
 
-export function formatZarCompact(amount: number): string {
-  if (Math.abs(amount) >= 1_000_000) {
-    return `R ${(amount / 1_000_000).toFixed(2)}m`;
-  }
-  if (Math.abs(amount) >= 1_000) {
-    return `R ${(amount / 1_000).toFixed(0)}k`;
-  }
-  return formatZar(amount);
+export function formatZarCompact(amount: Money): string {
+  return toRandCompactDisplay(amount);
 }
 
 export function shortHash(hash: string): string {

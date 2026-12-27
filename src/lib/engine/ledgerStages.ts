@@ -2,6 +2,7 @@
 import { evaluateLedgerEntry, partitionLedgerSnapshots, summarizeLedger } from './ledger';
 import type { LedgerEntryInput } from './types';
 import { formatZar } from '../../utils/format';
+import { fromRandInput } from '../money';
 
 export type LedgerSummary = ReturnType<typeof summarizeLedger>;
 export type LifecycleStage = { n: number; label: string; meaning: string; amount: number; isCost?: boolean };
@@ -29,8 +30,8 @@ export function lifecycleStages(entries: LedgerEntryInput[], summary: LedgerSumm
     { n: 1, label: 'Potentially protected', meaning: 'Estimated opportunity, awaiting dual sign-off', amount: r2(potential) },
     { n: 2, label: 'Human-confirmed protected', meaning: 'Verified against the attribution rules', amount: summary.incremental_protected_live },
     { n: 3, label: 'Recovery initiated', meaning: 'Judgment, order or repayment plan under way', amount: r2(summary.judgment_order_value + summary.agreed_repayment_plans) },
-    { n: 4, label: 'Cash received', meaning: `All cash received with transaction evidence. Of this, ${formatZar(reconciled)} is already bank-reconciled (state 5).`, amount: received },
-    { n: 5, label: 'Bank reconciled', meaning: `The part of cash received matched against banking evidence. "Net of legal costs" means the cost of recovering it is already taken off: ${formatZar(summary.legal_costs_spent)} of legal costs and fees (stage 6) in this ledger.`, amount: reconciled },
+    { n: 4, label: 'Cash received', meaning: `All cash received with transaction evidence. Of this, ${formatZar(fromRandInput(reconciled))} is already bank-reconciled (state 5).`, amount: received },
+    { n: 5, label: 'Bank reconciled', meaning: `The part of cash received matched against banking evidence. "Net of legal costs" means the cost of recovering it is already taken off: ${formatZar(fromRandInput(summary.legal_costs_spent))} of legal costs and fees (stage 6) in this ledger.`, amount: reconciled },
     { n: 6, label: 'Fees settled', meaning: 'Legal costs and fees paid (a cost, never a saving)', amount: summary.legal_costs_spent, isCost: true },
   ];
 }

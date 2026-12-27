@@ -23,6 +23,7 @@ import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
 import { RemoveAddedClaim } from './claims/RemoveAddedClaim';
 import { ClaimsByLight, rowsOnLight, type LightRow } from './triage/ClaimsByLight';
+import { fromRandInput } from '../lib/money';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -221,7 +222,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
         <article><span>Waiting for a person</span><strong className="ct-money">{waitingCount ?? '—'}</strong><small>Open reviews — the same count as the Needs your OK badge.</small></article>
-        <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
+        <article><span>Selected claim</span><strong className="ct-money">{formatZar(fromRandInput(selectedClaim?.claim_amount || 0))}</strong></article>
         <article><span>Paid out</span><strong className="ct-money">Not recorded</strong><small>No paid-out amount is supplied by this claims queue.</small></article>
       </section>
       <section className="ct-chips" aria-label="Claims by lifecycle stage" data-testid="claim-stages">
@@ -297,7 +298,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <span className="gl-pill is-grey" title="Simulated bank check: never verified and never counted in the route">Not verified</span>
                         <div className="ct-sub">Simulated, not verified</div>
                       </td>
-                      <td className="text-right ct-money">{formatZar(clm.claim_amount)}</td>
+                      <td className="text-right ct-money">{formatZar(fromRandInput(clm.claim_amount))}</td>
                       <td>{plainStatus(clm.status)}</td>
                     </tr>
                   );
@@ -313,7 +314,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <header className="ct-claim-detail-head">
             <div>
               <h2>{selectedClaim.claim_id}</h2>
-              <p className="ct-sub">{selectedClaim.policy_ref} · {plainStatus(selectedClaim.status)} · {formatZar(selectedClaim.claim_amount)}</p>
+              <p className="ct-sub">{selectedClaim.policy_ref} · {plainStatus(selectedClaim.status)} · {formatZar(fromRandInput(selectedClaim.claim_amount))}</p>
             </div>
             <label className="ct-inline-select"><span className="sr-only">{own ? "Choose claim" : "Choose sample claim"}</span>
               <select aria-label={own ? "Choose claim" : "Choose sample claim"} value={selectedClaimId || selectedClaim.claim_id} onChange={(e) => setSelectedClaimId(e.target.value)}>{claims.map((c) => <option key={c.claim_id}>{c.claim_id}</option>)}</select>

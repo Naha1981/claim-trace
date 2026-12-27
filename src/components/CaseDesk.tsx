@@ -5,6 +5,7 @@ import * as C from '../lib/engine/caseRules';
 import { getToken } from '../lib/engine/tenantAccess';
 import { formatZar } from '../utils/format';
 import { csvRow } from '../lib/csvCell';
+import { fromRandInput } from '../lib/money';
 
 function Rules({ rows, id }: { rows: C.Rule[]; id: string }) {
   return <table className="mw-table" data-testid={id}><thead><tr><th>Rule</th><th>Result</th><th>Detail</th><th>Innocent explanation</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{r.rule}</td><td>{r.fired ? 'Lead for review' : 'Not triggered'}</td><td>{r.detail}</td><td>{r.innocent}</td></tr>)}</tbody></table>;
@@ -37,7 +38,7 @@ export function CaseDesk() {
     const t = getToken(); if (!t) { setLedgerMsg('Not posted to the shared ledger: sign in at /tenant as a manager or finance user first. The board and PDF only show what is in the shared ledger.'); return; }
     const bank = c.log.map(l => /bank ref (\S+)/.exec(l)?.[1]).filter(Boolean).pop() || 'BNK-UNKNOWN';
     const r = await fetch('/api/sample-tenant/ledger/recovery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ claim: c.claim, amount: c.paid, bankRef: bank }) });
-    setLedgerMsg(r.ok ? `Posted to the shared ledger: ${c.claim} recovered ${formatZar(c.paid)}, bank-matched. The value board and the board PDF now include it. It still needs two Finance sign-offs to be billable.` : 'The server did not accept the posting for this role.');
+    setLedgerMsg(r.ok ? `Posted to the shared ledger: ${c.claim} recovered ${formatZar(fromRandInput(c.paid))}, bank-matched. The value board and the board PDF now include it. It still needs two Finance sign-offs to be billable.` : 'The server did not accept the posting for this role.');
   }
   const rrun = (f: () => C.Rec) => { try { apply(f()); setRmsg(''); } catch (e) { setRmsg(RM[(e as Error).message] || (e as Error).message); } };
   const [d, setD] = React.useState<C.DeathFacts>({ registryConfirmed: false, policeReportOnFile: false, telecomActiveAfterDeath: true, bankActiveAfterDeath: false, policyActivityAfterDeath: false, sameCertificateHashOnOtherClaim: false });
@@ -59,7 +60,7 @@ export function CaseDesk() {
       <p role="status" data-testid="case-msg">{msg}</p>
       <button className="mw-btn" onClick={() => save('claimtrace-cases.csv', ['case,claim,agent,provider,status,assignee,notes', ...shown.map(c => csvRow([c.id, c.claim, c.agent, c.provider, c.status, c.assignee, c.notes.join(' | ')]))].join('\n'), 'text/csv')}>Export cases CSV</button></section>
     <section className="mw-panel ct-tabs-panel" hidden={tab !== 'cases'}><h2>Recovery desk</h2>
-      <p data-testid="rec-state">{rec.claim}: owed {formatZar(rec.owed)}, recovered {formatZar(rec.paid)}, state {rec.state}.</p>
+      <p data-testid="rec-state">{rec.claim}: owed {formatZar(fromRandInput(rec.owed))}, recovered {formatZar(fromRandInput(rec.paid))}, state {rec.state}.</p>
       <label>Amount (R) <input aria-label="Payment amount" value={amt} onChange={e => setAmt(e.target.value)} /></label> <label>Bank reference <input aria-label="Bank reference" value={ref} onChange={e => setRef(e.target.value)} /></label> <label>Write-off reason <input aria-label="Write-off reason" value={why} onChange={e => setWhy(e.target.value)} /></label>
       <p><button className="mw-btn" onClick={() => rrun(() => C.recordPayment(rec, Number(amt), ref))}>Record payment</button> <button className="mw-btn" onClick={() => { try { const c = C.closeRec(rec); apply(c); setRmsg(''); void postRecovery(c); } catch (e) { setRmsg(RM[(e as Error).message] || (e as Error).message); } }}>Close recovery</button> <button className="mw-btn ghost" onClick={() => rrun(() => C.writeOff(rec, why, 'Sipho (manager)'))}>Write off</button> <button className="mw-btn" onClick={() => rrun(() => C.recordPayment(rec, rec.owed - rec.paid, 'BNK-SAMPLE'))}>Sample: pay the rest</button> <button className="mw-btn ghost" onClick={() => rrun(() => C.writeOff(rec, 'Debtor untraceable (sample)', 'Sipho (manager)'))}>Sample: write off with a reason</button> <button className="mw-btn" onClick={() => apply({ id: 'R1', claim: 'CLM-2026-00412', owed: 30000, paid: 0, state: 'open', log: [] })}>Start a new sample recovery</button></p>
       {rmsg && <p role="alert" data-testid="rec-msg">{rmsg}</p>}{ledgerMsg && <p role="status" data-testid="ledger-post">{ledgerMsg}</p>}<ul data-testid="rec-log">{rec.log.map((l, i) => <li key={i}>{l}</li>)}</ul></section>

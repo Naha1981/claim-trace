@@ -3,6 +3,7 @@ import { AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-re
 import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
 import type { LightCounts } from '../lib/engine/claimLight';
+import { cents } from '../lib/money';
 import { exposureText } from '../lib/routing/triage';
 
 // The insurer traffic light at a glance. Band money goes through exposureText, the SAME
@@ -54,11 +55,11 @@ export function LightStrip({ counts, label = 'Open claims at a glance', onPick, 
           <>
             <span className="gl-strip-k"><Icon size={16} aria-hidden="true" />{d.label}</span>
             <strong className="gl-strip-n" data-testid={`light-count-${l}`}>{counts[l]}</strong>
-            <small>{d.message} · {exposureText(counts.value[l])}</small>
+            <small>{d.message} · {exposureText(cents(counts.value[l]))}</small>
           </>
         );
         return onPick ? (
-          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${d.label}, ${d.message}: ${counts[l]} claims, ${exposureText(counts.value[l])}`}>{body}</button>
+          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${d.label}, ${d.message}: ${counts[l]} claims, ${exposureText(cents(counts.value[l]))}`}>{body}</button>
         ) : (
           <div key={l} className={`gl-strip-tile gl-${l}`}>{body}</div>
         );

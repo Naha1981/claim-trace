@@ -9,6 +9,7 @@ import { formatZar, formatZarCompact } from '../utils/format';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
 import { MONEY_MEANING } from './MoneyState';
+import { fromRandInput } from '../lib/money';
 
 interface TodayHeroProps {
   exposure: number;
@@ -101,7 +102,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
             Protected
           </div>
           <div className="today-kpi-num" data-tone="blue">
-            {formatZar(protectedLive)}
+            {formatZar(fromRandInput(protectedLive))}
           </div>
           <div className="today-kpi-one">{MONEY_MEANING.protected} · classified by sample prevention rules</div>
         </div>
@@ -111,7 +112,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
             Saved
           </div>
           <div className="today-kpi-num" data-tone="green">
-            {formatZar(savedAvoided)}
+            {formatZar(fromRandInput(savedAvoided))}
           </div>
           <div className="today-kpi-one">{MONEY_MEANING.saved} · recorded, not independently proven</div>
         </div>
@@ -121,7 +122,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
             Recovered
           </div>
           <div className="today-kpi-num" data-tone="purple">
-            {formatZar(recoveredCash)}
+            {formatZar(fromRandInput(recoveredCash))}
           </div>
           <div className="today-kpi-one">{MONEY_MEANING.recovered} · recorded bank flag and sign-offs, not bank-confirmed</div>
           <div className="today-kpi-bar">
@@ -134,14 +135,14 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
         <h3>In plain words</h3>
         <p>
           {caseCount} loss cases worth{' '}
-          <strong>{formatZarCompact(exposure)}</strong> are being worked.{' '}
-          <strong>{formatZar(recoveredCash)}</strong> is recorded as recovered under sample rules, not authenticated bank cash. <strong>{formatZar(protectedLive)}</strong> more is
+          <strong>{formatZarCompact(fromRandInput(exposure))}</strong> are being worked.{' '}
+          <strong>{formatZar(fromRandInput(recoveredCash))}</strong> is recorded as recovered under sample rules, not authenticated bank cash. <strong>{formatZar(fromRandInput(protectedLive))}</strong> more is
           classified as protected in the sample; temporary holds are not proven savings.
         </p>
       </div>
 
       <p className="today-foot">
-        Exposure {formatZar(exposure)} across {caseCount} cases ·{' '}
+        Exposure {formatZar(fromRandInput(exposure))} across {caseCount} cases ·{' '}
         <a href="#savings-detail">How are these calculated?</a>
       </p>
 
@@ -170,7 +171,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
                 </div>
                 <div className="today-item-side">
                   <div className="today-item-amt">
-                    {formatZar(claim.claim_amount)}
+                    {formatZar(fromRandInput(claim.claim_amount))}
                   </div>
                   <button
                     type="button"

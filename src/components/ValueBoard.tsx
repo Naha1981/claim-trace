@@ -6,6 +6,7 @@ import { formatZar, formatZarExact } from '../utils/format';
 import { getSession, can, getToken } from '../lib/engine/tenantAccess';
 import { deskToken, roleMaySignOff, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { csvRow } from '../lib/csvCell';
+import { fromRandInput } from '../lib/money';
 
 const COST = 10000;
 const TABS = [
@@ -46,7 +47,7 @@ export function ValueBoard() {
   const ppr = V.pprStatus(lastDoc, today);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
   const csv = () => { const rows = ['id,claim,kind,class,amount,evidence,sha256_prefix,human_approved,finance_signed,bank_matched,fee', ...es.map(e => csvRow([e.id, e.claim, e.kind, e.cls, e.amount, e.evidence, e.sha, e.humanApproved, e.financeSigned, e.bankMatched, V.fee(e)]))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-value-ledger.csv'; a.click(); };
-  const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(v)}</p><small className="mw-grey">{note}</small></div>;
+  const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(fromRandInput(v))}</p><small className="mw-grey">{note}</small></div>;
   return <div className="mw-page" data-testid="value-board">
     <h1>Finance sign-off</h1>
     <div className="ct-inline-note mw-grey">Each money type stays on its own line. Only Finance-approved items can be billed.<InfoNote title="How these figures relate"><p>Protected, Saved and Recovered here are the same figures as on the <a href="/executive">Executive board</a>. The other lines are practice entries for the sign-off steps, from a fictional sample ledger.</p><p>Value types are never added together. Flagged exposure is never counted as savings. Recovered cash counts only after it matches a bank line.</p></InfoNote></div>
@@ -58,20 +59,20 @@ export function ValueBoard() {
       <M id="protected" label="Protected revenue" v={t.protected} note="No fee on its own" />
       <M id="saved" label="Saved revenue" v={t.saved} note="Verified before payout" />
       <M id="found" label="Found revenue" v={t.found} note="Already paid wrongly" />
-      <M id="recovered" label="Recovered (bank-reconciled)" v={t.recovered} note={`Unreconciled, not counted: ${formatZar(t.recoveredUnreconciled)}`} />
+      <M id="recovered" label="Recovered (bank-reconciled)" v={t.recovered} note={`Unreconciled, not counted: ${formatZar(fromRandInput(t.recoveredUnreconciled))}`} />
       <M id="flagged" label="Flagged exposure" v={t.flagged} note="A lead, never a saving" />
       <M id="cleared" label="Cleared value" v={t.cleared} note="Innocent explanation confirmed" />
       <M id="finance" label="Finance-approved (billable)" v={t.financeApproved} note="Evidence, approval and sign-off present" />
       <M id="fees" label="Fees due" v={t.fees} note="15% of creditable value (A credited 100%, B 50%; C and D 0%)" />
     </div>
-    <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. </p></section>
+    <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(fromRandInput(t.financeApproved))} against platform cost {formatZar(fromRandInput(COST))} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. </p></section>
     <section className="mw-panel" data-testid="verdict"><h2>Did the insurer get what it is paying for?</h2>
       {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>The insurer would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}
     </section>
     </div>
     <div role="tabpanel" id="vb-panel-ledger" aria-labelledby="vb-tab-ledger" hidden={tab !== 'ledger'}>
     <section className="mw-panel" aria-label="Ledger">
-      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZarExact(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZarExact(V.fee(e))}</td>
+      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZarExact(fromRandInput(e.amount))}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZarExact(fromRandInput(V.fee(e)))}</td>
         <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
       {!mayApprove && <div data-testid="signin-needed" className="mw-grey ct-inline-note">{acct ? `View only. As ${roleLabel(acct)} you cannot sign off; Finance or a claims manager does.` : 'Sign in as Finance or a claims manager to sign off.'}<InfoNote title="About sign-off"><p>Sign-off and bank match need a signed-in manager or finance user. Two different people must sign.</p><p>Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p></InfoNote></div>}
       {srvMsg && <p role="alert">{srvMsg}</p>}

@@ -10,6 +10,7 @@ import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,
 import { friendlyMessage } from '../lib/friendlyError';
 import { AddClaimForm, AddFileToQueue, AddPullToQueue, MAX_ROWS_TEXT } from './intake/AddToQueue';
 import { useDataMode } from '../lib/uiSettings';
+import { fromRandInput } from '../lib/money';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -183,9 +184,9 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {notice&&!error&&<p role="status" className="network-muted">{notice}</p>}
  {result&&<>
  <section className="network-box"><h3>What came in</h3>
- <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(result.summary.total_paid_zar)}</b> source-labelled paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(result.summary.flagged_paid_zar)}</b> flagged</span></div>
+ <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(fromRandInput(result.summary.total_paid_zar))}</b> source-labelled paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(fromRandInput(result.summary.flagged_paid_zar))}</b> flagged</span></div>
  {Boolean(result.summary.conflicting_payment_status_claims)&&<p role="status">{result.summary.conflicting_payment_status_claims} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred financial positions and recovery candidates pending reconciliation.</p>}
- {Boolean(result.summary.unknown_status_claims)&&<p role="status">{result.summary.unknown_status_claims} rows have unknown payment status ({formatZar(result.summary.unknown_status_value_zar??0)} source value). Not counted as paid or pending; verify original payment records.</p>}
+ {Boolean(result.summary.unknown_status_claims)&&<p role="status">{result.summary.unknown_status_claims} rows have unknown payment status ({formatZar(fromRandInput(result.summary.unknown_status_value_zar??0))} source value). Not counted as paid or pending; verify original payment records.</p>}
  <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · read only, not yet in your queue</p>
  <p><button type="button" className="network-cta" onClick={openInLeakage}>Open findings in Leakage check</button></p>
  </section>

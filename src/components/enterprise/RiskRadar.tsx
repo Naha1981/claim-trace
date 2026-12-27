@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, ArrowUpRight, X, Building2 } from 'lucide-react';
 import type { ClaimPreviewRecord } from '../../lib/engine/types';
 import { formatZar } from '../../utils/format';
+import { fromRandInput } from '../../lib/money';
 
 function signals(claim: ClaimPreviewRecord): string[] {
   return [
@@ -146,7 +147,7 @@ export function RiskRadar({ claims }: { claims: ClaimPreviewRecord[] }) {
                       <strong>{claim.claim_id}</strong>
                       <small>{claim.parlour_name}</small>
                     </td>
-                    <td>{formatZar(claim.claim_amount)}</td>
+                    <td>{formatZar(fromRandInput(claim.claim_amount))}</td>
                     <td>
                       {signals(claim).length ? (
                         <ul>

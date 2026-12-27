@@ -17,6 +17,7 @@ import {
   sanitizePopiaText,
 } from '../lib/engine/popia';
 import { formatZar, ROLE_LABELS } from './format';
+import { fromRandInput } from '../lib/money';
 
 export { sanitizePopiaText };
 
@@ -221,13 +222,13 @@ export function generateAndDownloadPopiaPdf(input: PopiaPdfReportInput): string 
     ],
     body: [
       [
-        formatZar(metrics.ledger.confirmed_fraudulent_loss),
-        formatZar(metrics.ledger.bank_reconciled_cash_received),
-        formatZar(metrics.ledger.incremental_protected_live),
-        formatZar(metrics.ledger.futile_spend_avoided),
-        formatZar(metrics.ledger.judgment_order_value),
-        formatZar(metrics.ledger.agreed_repayment_plans),
-        formatZar(metrics.ledger.would_have_protected_backtest),
+        formatZar(fromRandInput(metrics.ledger.confirmed_fraudulent_loss)),
+        formatZar(fromRandInput(metrics.ledger.bank_reconciled_cash_received)),
+        formatZar(fromRandInput(metrics.ledger.incremental_protected_live)),
+        formatZar(fromRandInput(metrics.ledger.futile_spend_avoided)),
+        formatZar(fromRandInput(metrics.ledger.judgment_order_value)),
+        formatZar(fromRandInput(metrics.ledger.agreed_repayment_plans)),
+        formatZar(fromRandInput(metrics.ledger.would_have_protected_backtest)),
       ],
     ],
     theme: 'grid',
@@ -275,12 +276,12 @@ export function generateAndDownloadPopiaPdf(input: PopiaPdfReportInput): string 
     body: [
       [
         'Total Recovery Pipeline Value',
-        `${formatZar(metrics.recovery.total_collectable)} (${recoveryRate}% of ${formatZar(metrics.recovery.total_lost)})`,
-        `Across ${metrics.recovery.case_count} loss files: Civil/CPA s300 (${metrics.routes.s300Count}), Structured Settlement (${metrics.routes.settlementCount}), CPA s297 (${metrics.routes.s297Count}), Early Write-Off (${metrics.routes.writeOffCount}). Futile legal spend halted: ${formatZar(metrics.recovery.total_futile_spend_avoided)}.`,
+        `${formatZar(fromRandInput(metrics.recovery.total_collectable))} (${recoveryRate}% of ${formatZar(fromRandInput(metrics.recovery.total_lost))})`,
+        `Across ${metrics.recovery.case_count} loss files: Civil/CPA s300 (${metrics.routes.s300Count}), Structured Settlement (${metrics.routes.settlementCount}), CPA s297 (${metrics.routes.s297Count}), Early Write-Off (${metrics.routes.writeOffCount}). Futile legal spend halted: ${formatZar(fromRandInput(metrics.recovery.total_futile_spend_avoided))}.`,
       ],
       [
         'Pending Consent Actions',
-        `${metrics.consent.pendingConsent} / ${metrics.consent.totalPolicies} policies (${formatZar(metrics.consent.exposureAtGap)} exposure)`,
+        `${metrics.consent.pendingConsent} / ${metrics.consent.totalPolicies} policies (${formatZar(fromRandInput(metrics.consent.exposureAtGap))} exposure)`,
         `Missing Consent: ${metrics.consent.missingConsent} | Channel Not Independent: ${metrics.consent.channelIssue} | Unverified Contact: ${metrics.consent.contactIssue} | Silent Duress Alerts: ${metrics.consent.duressCount}.`,
       ],
       [
@@ -383,8 +384,8 @@ export function generateAndDownloadPopiaPdf(input: PopiaPdfReportInput): string 
       `${entry.entry_id}\n${entry.case_ref}`,
       sanitizePopiaText(`${entry.event_type}\n${entry.description}`),
       `${entry.basis}\n${entry.event_date}`,
-      formatZar(entry.amount_at_stake),
-      formatZar(counted),
+      formatZar(fromRandInput(entry.amount_at_stake)),
+      formatZar(fromRandInput(counted)),
       evalOut.language_label,
       entry.forensics_signoff ? 'Signed' : 'Pending',
       entry.finance_signoff ? 'Signed' : 'Pending',

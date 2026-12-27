@@ -8,6 +8,7 @@ import { useClaimRouting } from '../../lib/routing/useClaimRouting';
 import { ownerShortLabel } from '../../lib/routing/triage';
 import { RiskLight } from '../RiskLight';
 import { SampleTag, isSampleClaim } from '../claims/SampleBookCard';
+import { fromRandInput } from '../../lib/money';
 
 // What one light opens: only the claims behind that number, and one way back.
 // Nothing else sits above the list - no tiles, no counters, no sample strip -
@@ -70,7 +71,7 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
         <RiskLight light={light} size="lg" />
       </h1>
       <p className="tri-drill-sub" data-testid="light-drill-count">
-        {rows.length} claim{rows.length === 1 ? '' : 's'} · {formatZar(total)} · {d.message}
+        {rows.length} claim{rows.length === 1 ? '' : 's'} · {formatZar(fromRandInput(total))} · {d.message}
       </p>
 
       {loading && <p className="tri-note" role="status">Loading the {d.label} claims…</p>}
@@ -121,7 +122,7 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
                       {isSampleClaim(c) && <SampleTag />}
                     </span>
                   </span>
-                  <span className="tri-queue-amount"><small>Claim value</small><strong>{formatZar(c.claim_amount)}</strong></span>
+                  <span className="tri-queue-amount"><small>Claim value</small><strong>{formatZar(fromRandInput(c.claim_amount))}</strong></span>
                   <span className="tri-queue-sla">
                     <small>SLA / deadline</small>
                     <strong>{review ? formatDate(review.deadline_at) : 'No active review deadline'}</strong>

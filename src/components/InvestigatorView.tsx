@@ -3,6 +3,7 @@ import React from 'react';
 import { DocumentFindingReviewsPanel } from './DocumentFindingReviewsPanel';
 import { FindingReviewWorksheet } from './FindingReviewWorksheet';
 import { ChevronLeft } from 'lucide-react';
+import { cents } from '../lib/money';
 import {formatZar, formatZarCompact} from '../utils/format';
 import{fallbackBoardClaims}from'../lib/demo/investigatorBoard';
 import type {RoleId} from '../lib/engine/types';
@@ -128,7 +129,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
     {/* ClaimHeader */}
     <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
      <div className="flex items-baseline justify-between">
-      <div className="text-2xl font-bold">{formatZar(c.amount_claimed_cents/100)}</div>
+      <div className="text-2xl font-bold">{formatZar(cents(c.amount_claimed_cents))}</div>
       <div className="text-xs uppercase tracking-wide text-slate-500">{c.status.replace(/_/g,' ')}</div>
      </div>
      <div className="text-xs text-slate-500 mt-1">{c.claim_id} · clock {c.clock_status}</div>
@@ -148,7 +149,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
        <div className={`text-xs font-bold ${i.severity==='high'?'text-red-600':'text-amber-600'}`}>{i.severity.toUpperCase()}</div>
       </div>
       <div className="text-sm mt-1">{i.summary}</div>
-      <div className="text-sm mt-2">Amount at stake: <b>{formatZar(c.amount_claimed_cents/100)}</b></div>
+      <div className="text-sm mt-2">Amount at stake: <b>{formatZar(cents(c.amount_claimed_cents))}</b></div>
       <details className="mt-2 text-sm"><summary className="cursor-pointer">Innocent explanations</summary>
        <ul className="list-disc ml-5 mt-1 text-slate-600">
         <li>Possible duplicate policy held by the same family.</li>
@@ -163,7 +164,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
      <div className="font-semibold">Why is this claim flagged?</div>
      {c.indicators.some(i=>i.status==='open')?(
       <div className="text-sm mt-2 space-y-1">
-       <p>Bottom line: a possible duplicate is linked to this claim. {formatZar(c.amount_claimed_cents/100)} is at stake.</p>
+       <p>Bottom line: a possible duplicate is linked to this claim. {formatZar(cents(c.amount_claimed_cents))} is at stake.</p>
        <details className="text-sm"><summary className="cursor-pointer">Why</summary>
         <ul className="list-disc ml-5 mt-1 text-slate-600"><li>The same person, account or document appears on another claim.</li></ul>
        </details>
@@ -218,7 +219,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
     {kpiCard('Open cases',String(kpis.open))}
     {kpiCard('High risk',String(kpis.high),'text-red-600')}
     {kpiCard('Overdue',String(kpis.overdue),'text-amber-600')}
-    {kpiCard('At stake',formatZarCompact(kpis.atStake/100))}
+    {kpiCard('At stake',formatZarCompact(cents(kpis.atStake)))}
    </div>
    {figSource&&<p className="text-xs text-slate-500">{figSource==='file'?'Figures from your analysed claims file in this browser.':'Sample figures - SYNTHETIC / FICTIONAL TEST DATA.'}</p>}
    {/* FilterPanel */}
@@ -243,7 +244,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
      {claims.map(c=>(
       <button key={c.claim_id} onClick={()=>void openCase(c)} className="w-full rounded-2xl border border-slate-200 bg-white ns-light-surface p-3 text-left">
        <div className="flex items-baseline justify-between">
-        <span className="text-xl font-bold">{formatZar(c.amount_claimed_cents/100)}</span>
+        <span className="text-xl font-bold">{formatZar(cents(c.amount_claimed_cents))}</span>
         <span className={`text-xs font-bold ${bandClass(c.duplicate_risk_score)}`}>{band(c.duplicate_risk_score)}</span>
        </div>
        <div className="text-xs text-slate-500 mt-1">{c.status.replace(/_/g,' ')} · clock {c.clock_status}{c.indicators.some(i=>i.status==='open')?' · flag open':''}</div>

@@ -10,6 +10,7 @@ import {
 import type { ConsentPolicyInput } from '../lib/engine/types';
 import { formatZar, formatZarCompact } from '../utils/format';
 import type { NavRoute } from './LayoutShell';
+import { fromRandInput } from '../lib/money';
 
 interface AnomalyDensityHeatmapProps {
   consentPolicies: ConsentPolicyInput[];
@@ -213,7 +214,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
                     {seg.productType}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono tabular-nums mt-0.5">
-                    {seg.totalPolicies} policies · {formatZarCompact(seg.totalExposureZar)} gap
+                    {seg.totalPolicies} policies · {formatZarCompact(fromRandInput(seg.totalExposureZar))} gap
                   </div>
                 </td>
 
@@ -304,7 +305,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
               <span className="font-mono text-slate-300 tabular-nums">
                 ({activeCell.count}/{activeCell.totalInSegment} policies ·{' '}
                 {activeCell.densityPct}% density ·{' '}
-                {formatZar(activeCell.exposureZar)} cover scope)
+                {formatZar(fromRandInput(activeCell.exposureZar))} cover scope)
               </span>
             </div>
             <p className="text-slate-400 leading-relaxed">

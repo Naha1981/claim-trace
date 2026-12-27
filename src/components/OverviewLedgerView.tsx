@@ -36,6 +36,7 @@ import {
 } from '../lib/engine/approvalWorkflow';
 import type { NavRoute } from './LayoutShell';
 import { safeErrorText } from '../lib/friendlyError';
+import { fromRandInput } from '../lib/money';
 
 interface OverviewLedgerViewProps {
   orgId: string;
@@ -359,7 +360,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         <div className="p-4 rounded-md bg-[#131C31] border border-slate-800">
           <div className="text-xs text-slate-400">Exposure in scope</div>
           <div className="font-mono text-xl font-semibold text-white mt-1.5 tabular-nums">
-            {formatZar(summary.confirmed_fraudulent_loss)}
+            {formatZar(fromRandInput(summary.confirmed_fraudulent_loss))}
           </div>
           <div className="text-[13px] text-slate-400 mt-1">
             {recoverySummary.case_count} registered loss cases
@@ -371,7 +372,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             Reconciled cash · example
           </div>
           <div className="font-mono text-xl font-semibold text-emerald-400 mt-1.5 tabular-nums">
-            {formatZar(summary.bank_reconciled_cash_received)}
+            {formatZar(fromRandInput(summary.bank_reconciled_cash_received))}
           </div>
           <div className="text-[13px] text-slate-400 mt-1">
             Net of legal & tracing costs · dual-signed
@@ -383,7 +384,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             Protected value · example
           </div>
           <div className="font-mono text-xl font-semibold text-white mt-1.5 tabular-nums">
-            {formatZar(summary.incremental_protected_live)}
+            {formatZar(fromRandInput(summary.incremental_protected_live))}
           </div>
           <div className="text-[13px] text-slate-400 mt-1">
             10% booking factor applied to cancelled policies
@@ -393,7 +394,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         <div className="p-4 rounded-md bg-[#131C31] border border-slate-800">
           <div className="text-xs text-slate-400">Avoided spend · example</div>
           <div className="font-mono text-xl font-semibold text-slate-100 mt-1.5 tabular-nums">
-            {formatZar(summary.futile_spend_avoided)}
+            {formatZar(fromRandInput(summary.futile_spend_avoided))}
           </div>
           <div className="text-[13px] text-slate-400 mt-1">
             Litigation halted on PTO / nulla bona targets
@@ -409,7 +410,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             <div className="text-[13px] text-slate-500">Excluded from cash totals</div>
           </div>
           <div className="font-mono text-base font-semibold text-slate-200 tabular-nums">
-            {formatZar(summary.judgment_order_value)}
+            {formatZar(fromRandInput(summary.judgment_order_value))}
           </div>
         </div>
 
@@ -419,7 +420,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             <div className="text-[13px] text-slate-500">Counts only when EFT clears</div>
           </div>
           <div className="font-mono text-base font-semibold text-slate-200 tabular-nums">
-            {formatZar(summary.agreed_repayment_plans)}
+            {formatZar(fromRandInput(summary.agreed_repayment_plans))}
           </div>
         </div>
 
@@ -427,11 +428,11 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
           <div>
             <div className="text-xs text-slate-400">Legal Costs Spent · Cleared FP Friction</div>
             <div className="text-[13px] text-slate-500">
-              {summary.cleared_fp_count} FP review(s) · {formatZar(summary.fp_review_cost_total)}
+              {summary.cleared_fp_count} FP review(s) · {formatZar(fromRandInput(summary.fp_review_cost_total))}
             </div>
           </div>
           <div className="font-mono text-base font-semibold text-amber-300 tabular-nums">
-            {formatZar(summary.legal_costs_spent)}
+            {formatZar(fromRandInput(summary.legal_costs_spent))}
           </div>
         </div>
       </section>
@@ -506,7 +507,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                 Dual-Signed Savings & Recovery Ledger
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Forensics co-signature requires <span className="text-slate-200">Head of Forensics</span> role · Finance co-signature requires <span className="text-slate-200">Finance / CFO</span> role. Backtest total: <span className="font-mono text-slate-200">{formatZar(summary.would_have_protected_backtest)}</span> (excluded from Live).
+                Forensics co-signature requires <span className="text-slate-200">Head of Forensics</span> role · Finance co-signature requires <span className="text-slate-200">Finance / CFO</span> role. Backtest total: <span className="font-mono text-slate-200">{formatZar(fromRandInput(summary.would_have_protected_backtest))}</span> (excluded from Live).
               </p>
             </div>
             <button
@@ -608,11 +609,11 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                     </td>
                     <td className="py-2 px-1 sm:px-3 align-top text-right font-mono tabular-nums hidden sm:table-cell">
                       <div className="text-slate-200">
-                        {formatZar(entry.amount_at_stake)}
+                        {formatZar(fromRandInput(entry.amount_at_stake))}
                       </div>
                       {entry.legal_costs > 0 && (
                         <div className="text-[13px] text-slate-400">
-                          Costs: {formatZar(entry.legal_costs)}
+                          Costs: {formatZar(fromRandInput(entry.legal_costs))}
                         </div>
                       )}
                     </td>
@@ -622,16 +623,16 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                           countedAmount > 0 ? 'text-emerald-400' : 'text-slate-500'
                         }`}
                       >
-                        {formatZar(countedAmount)}
+                        {formatZar(fromRandInput(countedAmount))}
                       </div>
                       {evalOut.would_have_protected > 0 && (
                         <div className="text-[13px] text-emerald-300 hidden lg:block">
-                          Backtest: {formatZar(evalOut.would_have_protected)}
+                          Backtest: {formatZar(fromRandInput(evalOut.would_have_protected))}
                         </div>
                       )}
                       {evalOut.fp_review_cost > 0 && (
                         <div className="text-[13px] text-amber-300 hidden lg:block">
-                          FP cost: {formatZar(evalOut.fp_review_cost)}
+                          FP cost: {formatZar(fromRandInput(evalOut.fp_review_cost))}
                         </div>
                       )}
                     </td>
@@ -752,25 +753,25 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
               <div className="p-3.5 rounded bg-slate-900 border border-slate-800">
                 <div className="text-xs text-slate-400">R Lost (Confirmed Fraud)</div>
                 <div className="font-mono text-lg font-bold text-white mt-1 tabular-nums">
-                  {formatZar(recoverySummary.total_lost)}
+                  {formatZar(fromRandInput(recoverySummary.total_lost))}
                 </div>
               </div>
               <div className="p-3.5 rounded bg-slate-900 border border-emerald-500/40">
                 <div className="text-xs text-emerald-300">R Realistically Collectable</div>
                 <div className="font-mono text-lg font-bold text-emerald-400 mt-1 tabular-nums">
-                  {formatZar(recoverySummary.total_collectable)}
+                  {formatZar(fromRandInput(recoverySummary.total_collectable))}
                 </div>
               </div>
               <div className="p-3.5 rounded bg-slate-900 border border-slate-800">
                 <div className="text-xs text-slate-400">R Wasted / Futile Spend Avoided</div>
                 <div className="font-mono text-lg font-bold text-amber-300 mt-1 tabular-nums">
-                  {formatZar(recoverySummary.total_futile_spend_avoided)}
+                  {formatZar(fromRandInput(recoverySummary.total_futile_spend_avoided))}
                 </div>
               </div>
               <div className="p-3.5 rounded bg-slate-900 border border-slate-800">
                 <div className="text-xs text-slate-400">Consent Exposure Gap (M2)</div>
                 <div className="font-mono text-lg font-bold text-red-400 mt-1 tabular-nums">
-                  {formatZar(consentSummary.total_exposure_at_gap)}
+                  {formatZar(fromRandInput(consentSummary.total_exposure_at_gap))}
                 </div>
               </div>
             </div>
@@ -778,16 +779,16 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             <div className="text-xs text-slate-300 bg-slate-900/70 border border-slate-800 rounded p-3.5 leading-relaxed">
               Summary: Across {recoverySummary.case_count} recovery files,{' '}
               <span className="font-mono text-white">
-                {formatZar(recoverySummary.total_lost)}
+                {formatZar(fromRandInput(recoverySummary.total_lost))}
               </span>{' '}
               was lost to confirmed fraud, of which{' '}
               <span className="font-mono text-emerald-400">
-                {formatZar(recoverySummary.total_collectable)}
+                {formatZar(fromRandInput(recoverySummary.total_collectable))}
               </span>{' '}
               is legally accessible and practically collectable after bonds, arrears, forced-sale discounts, and legal costs. Halting litigation on{' '}
               {recoverySummary.write_off_count} non-executable or nulla bona targets avoids{' '}
               <span className="font-mono text-amber-300">
-                {formatZar(recoverySummary.total_futile_spend_avoided)}
+                {formatZar(fromRandInput(recoverySummary.total_futile_spend_avoided))}
               </span>{' '}
               in futile legal spend.
             </div>

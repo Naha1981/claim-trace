@@ -28,6 +28,7 @@ import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_WORDS } from './v2/model';
 import { attributionModel, savingsModel, CLASS_LABEL, PILOT_FEE_LABEL, PILOT_FEE_RATE } from './v2/sectionModel';
 import { CREATE_WORKSPACE_CTA, SYNTHETIC_WATERMARK, previewCsvName, useDemoPreview, watermarkedCsv } from '../lib/demoPreview';
+import { cents, fromRandInput } from '../lib/money';
 
 type Format = 'lookback' | 'board' | 'dossier' | 'finance' | 'rag' | 'certificate';
 
@@ -207,7 +208,7 @@ export const ReportsView: React.FC<{
             <ol className="mt-3 space-y-3">
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
                 <p className="text-xs text-slate-400">Slide 1 · Money position</p>
-                <p className="text-lg font-semibold text-slate-100 mt-1 break-words">{formatZarExact(summary.incremental_protected_live)} protected live · {formatZarExact(summary.bank_reconciled_cash_received)} recovered and bank-reconciled</p>
+                <p className="text-lg font-semibold text-slate-100 mt-1 break-words">{formatZarExact(fromRandInput(summary.incremental_protected_live))} protected live · {formatZarExact(fromRandInput(summary.bank_reconciled_cash_received))} recovered and bank-reconciled</p>
                 <Source label="Savings Ledger" route="/savings-ledger" />
               </li>
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
@@ -227,7 +228,7 @@ export const ReportsView: React.FC<{
               </li>
               <li className="ct-report-slide rounded-lg border border-slate-700 bg-slate-950 p-3">
                 <p className="text-xs text-slate-400">Slide 5 · Assurance and boundaries</p>
-                <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZarExact(summary.would_have_protected_backtest)} is excluded from live outcomes.</p>
+                <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZarExact(fromRandInput(summary.would_have_protected_backtest))} is excluded from live outcomes.</p>
                 <Source label="Audit & assurance" route="/compliance" />
               </li>
             </ol>
@@ -237,7 +238,7 @@ export const ReportsView: React.FC<{
             <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950 p-4">
               <label className="block text-sm font-medium text-slate-200" htmlFor="report-claim">Choose a claim</label>
               <select id="report-claim" className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-900 p-3 text-sm text-slate-100" value={selectedClaim} onChange={(event) => setSelectedClaim(event.target.value)}>
-                {claims.map((claim) => <option key={claim.claim_id} value={claim.claim_id}>{claim.claim_id} · {formatZar(claim.claim_amount)}</option>)}
+                {claims.map((claim) => <option key={claim.claim_id} value={claim.claim_id}>{claim.claim_id} · {formatZar(fromRandInput(claim.claim_amount))}</option>)}
               </select>
               <button type="button" disabled={!selectedClaim} className="ct-no-print mt-3 rounded-lg border border-slate-500 bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-100 disabled:opacity-50" onClick={() => onNavigate(`/claim-report?claim=${encodeURIComponent(selectedClaim)}` as import('../routes').NavRoute)}>
                 Open 16-Point Final Dossier
@@ -263,7 +264,7 @@ export const ReportsView: React.FC<{
                     <tr key={e.entry_id} className="border-b border-slate-800 align-top">
                       <td className="py-2 pr-3 text-slate-100 font-semibold whitespace-nowrap">{e.case_ref}</td>
                       <td className="py-2 pr-3 text-slate-300">{classOf.get(e.entry_id)?.cls ? `Class ${classOf.get(e.entry_id)!.cls} · ${Math.round(classOf.get(e.entry_id)!.rate * 100)}%` : 'Not counted (duplicate)'}</td>
-                      <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZarExact(e.amount_at_stake)}</td>
+                      <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZarExact(fromRandInput(e.amount_at_stake))}</td>
                       <td className="py-2 pr-3 text-slate-300">{e.forensics_signoff && e.finance_signoff ? `Dual · ${e.forensics_signoff_by ?? 'forensics'} + ${e.finance_signoff_by ?? 'finance'}` : 'Pending'}</td>
                       <td className="py-2 text-slate-300">{e.bank_reconciled ? 'Bank-reconciled' : 'Not bank-reconciled'}</td>
                     </tr>
@@ -296,7 +297,7 @@ export const ReportsView: React.FC<{
                         <tr key={light} className="border-b border-slate-800">
                           <td className="py-2 pr-3 text-slate-100 font-semibold whitespace-nowrap">{ROUTE_WORDS[light].word}</td>
                           <td className="py-2 pr-3 text-slate-300">{rows.length}</td>
-                          <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatZar(value)}</td>
+                          <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatZar(fromRandInput(value))}</td>
                           <td className="py-2"><button type="button" disabled={exporting} className="ct-no-print rounded border border-slate-500 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-100 disabled:opacity-60" onClick={() => void ragCsv(light)}>CSV ({ROUTE_WORDS[light].word})</button></td>
                         </tr>
                       );
@@ -304,7 +305,7 @@ export const ReportsView: React.FC<{
                     <tr className="border-b border-slate-800">
                       <td className="py-2 pr-3 text-slate-100 font-semibold">All four</td>
                       <td className="py-2 pr-3 text-slate-300">{routeRows.length}</td>
-                      <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatZar(routeRows.reduce((sum, row) => sum + row.amount_cents, 0))}</td>
+                      <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatZar(cents(routeRows.reduce((sum, row) => sum + row.amount_cents, 0)))}</td>
                       <td className="py-2"><button type="button" disabled={exporting} className="ct-no-print rounded border border-slate-500 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-100 disabled:opacity-60" onClick={() => void ragCsv(null)}>Combined CSV</button></td>
                     </tr>
                   </tbody>
@@ -317,7 +318,7 @@ export const ReportsView: React.FC<{
           {open === 'certificate' && (
             <div className="mt-3">
               <AttributionCertificate sav={sav} attr={attr} preview={preview} />
-              <p className="ct-no-print text-xs text-slate-400 mt-2">Totals are the same engine sums the Savings ledger shows (Net {formatZarExact(sav.net)} = protected {formatZarExact(sav.protected_live)} + saved {formatZarExact(sav.saved)} − review cost {formatZarExact(sav.review_cost)} − legal {formatZarExact(sav.legal)}).{preview ? ' Printed from the Demo Preview: no audit record while signed out.' : ' The print is audit-logged.'}</p>
+              <p className="ct-no-print text-xs text-slate-400 mt-2">Totals are the same engine sums the Savings ledger shows (Net {formatZarExact(fromRandInput(sav.net))} = protected {formatZarExact(fromRandInput(sav.protected_live))} + saved {formatZarExact(fromRandInput(sav.saved))} − review cost {formatZarExact(fromRandInput(sav.review_cost))} − legal {formatZarExact(fromRandInput(sav.legal))}).{preview ? ' Printed from the Demo Preview: no audit record while signed out.' : ' The print is audit-logged.'}</p>
             </div>
           )}
 
@@ -346,17 +347,17 @@ export const ReportsView: React.FC<{
 function AttributionCertificate({ sav, attr, preview }: { sav: ReturnType<typeof savingsModel>; attr: ReturnType<typeof attributionModel>; preview: boolean }) {
   const today = new Date().toISOString().slice(0, 10);
   const rows: Array<[string, string]> = [
-    ['Protected before payout (live)', formatZarExact(sav.protected_live)],
-    ['Legal / review spend saved', formatZarExact(sav.saved)],
-    ['Cash recovered and bank-reconciled', formatZarExact(sav.recovered_cash)],
-    ['Review cost', `\u2212 ${formatZarExact(sav.review_cost)}`],
-    ['Legal cost', `\u2212 ${formatZarExact(sav.legal)}`],
-    ['Net value', formatZarExact(sav.net)],
-    [CLASS_LABEL.A, formatZarExact(attr.totals.A.creditable)],
-    [CLASS_LABEL.B, formatZarExact(attr.totals.B.creditable)],
-    [CLASS_LABEL.C, `${formatZarExact(0)} (${attr.totals.C.count} line${attr.totals.C.count === 1 ? '' : 's'} flagged first by the insurer's existing control)`],
-    ['Creditable value (Class A + B)', formatZarExact(attr.creditable)],
-    [`${Math.round(PILOT_FEE_RATE * 100)}% Illustrative Pilot Fee`, formatZarExact(attr.fee)],
+    ['Protected before payout (live)', formatZarExact(fromRandInput(sav.protected_live))],
+    ['Legal / review spend saved', formatZarExact(fromRandInput(sav.saved))],
+    ['Cash recovered and bank-reconciled', formatZarExact(fromRandInput(sav.recovered_cash))],
+    ['Review cost', `\u2212 ${formatZarExact(fromRandInput(sav.review_cost))}`],
+    ['Legal cost', `\u2212 ${formatZarExact(fromRandInput(sav.legal))}`],
+    ['Net value', formatZarExact(fromRandInput(sav.net))],
+    [CLASS_LABEL.A, formatZarExact(fromRandInput(attr.totals.A.creditable))],
+    [CLASS_LABEL.B, formatZarExact(fromRandInput(attr.totals.B.creditable))],
+    [CLASS_LABEL.C, `${formatZarExact(fromRandInput(0))} (${attr.totals.C.count} line${attr.totals.C.count === 1 ? '' : 's'} flagged first by the insurer's existing control)`],
+    ['Creditable value (Class A + B)', formatZarExact(fromRandInput(attr.creditable))],
+    [`${Math.round(PILOT_FEE_RATE * 100)}% Illustrative Pilot Fee`, formatZarExact(fromRandInput(attr.fee))],
   ];
   return (
     <div className="v2-cert v2-cert-print" data-testid="v2-attribution-certificate">

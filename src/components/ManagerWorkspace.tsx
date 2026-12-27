@@ -13,6 +13,7 @@ import {applyDecisions,OUTCOME_LABELS,type Decision,type Decisions,type SixMonth
 import {insurerKpis,ledgerByMonth,applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
 import type {NavRoute} from '../routes';
 import { authHeader } from '../lib/auth/clientAuth';
+import { fromRandInput } from '../lib/money';
 
 // Manager view: five areas, one idea per screen, little text.
 // Data is the labelled synthetic six-month book. Decisions and money events share
@@ -30,7 +31,7 @@ const FILE='synthetic-six-month-claims.csv';
 const DKEY='claimtrace-six-month-decisions:'+FILE;
 const EKEY='claimtrace-six-month-ledger:'+FILE;
 const NOT='Not recorded yet';
-const money=(v:number|null)=>v==null?NOT:formatZar(v);
+const money=(v:number|null)=>v==null?NOT:formatZar(fromRandInput(v));
 const tierClass=(t:string)=>t==='High'?'mw-tier mw-high':t==='Medium'?'mw-tier mw-med':'mw-tier mw-low';
 
 
@@ -105,9 +106,9 @@ function Overview({r,go,savedZar,recoveredZar}:{r:SixMonthReview;go:(a:Area)=>vo
  return <>
   <Head kicker="SAMPLE BOOK · MAY TO OCT 2026" title="Six-month book" line="Sample book figures. Workspace-wide figures are in the strip above."/>
   <div className="mw-cards">
-   <Card label="Under review" value={formatZar(r.awaiting_decision.value_zar)} line={`${r.awaiting_decision.claims} flagged claims`} sub="Waiting for a person. Not a loss." tone="blue"/>
-   <Card label="Saved" value={savedZar!=null?formatZar(savedZar):ledgerHas?formatZar(saved):NOT} line="Spend stopped before it happened" sub="Same figure as the Value strip above." tone="green"/>
-   <Card label="Recovered" value={recoveredZar!=null?formatZar(recoveredZar):money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Same figure as the Value strip above." tone="orange"/>
+   <Card label="Under review" value={formatZar(fromRandInput(r.awaiting_decision.value_zar))} line={`${r.awaiting_decision.claims} flagged claims`} sub="Waiting for a person. Not a loss." tone="blue"/>
+   <Card label="Saved" value={savedZar!=null?formatZar(fromRandInput(savedZar)):ledgerHas?formatZar(fromRandInput(saved)):NOT} line="Spend stopped before it happened" sub="Same figure as the Value strip above." tone="green"/>
+   <Card label="Recovered" value={recoveredZar!=null?formatZar(fromRandInput(recoveredZar)):money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Same figure as the Value strip above." tone="orange"/>
   </div>
   <p className="mw-strip">Flags are leads, not findings. A person decides every one.</p>
   <div className="mw-split">
@@ -135,7 +136,7 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll,onGo}:{onGo:(r:NavRoute)
   <div className="mw-bar"><label>Risk<select aria-label="Risk tier" value={tier} onChange={e=>{setTier(e.target.value);setAll(false);}}><option value="all">All</option><option>High</option><option>Medium</option><option>Low</option></select></label><span className="mw-grey">{r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low</span></div>
   <p className="mw-strip" data-testid="tier-note">How tiers work: each rule that fires adds points. Strong rules (duplicate payment, shared bank account, reused document) add 3, medium rules (early claim, shared identity, beneficiary or cover patterns) add 2, concentration rules add 1. 5 or more is High, 3 to 4 Medium, below 3 Low. A claim held before payout was not paid twice, so it scores lower.</p>
   <ul className="mw-rows">{shown.map(s=><li key={s.claim_ref}>
-   <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
+   <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{s.amount_zar===null?'Amount unknown':formatZar(fromRandInput(s.amount_zar))}</span><span className="mw-grey">{s.status}</span></button>
    {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p><div className="mw-actions" data-testid="claim-checks"><button className="mw-btn ghost" onClick={()=>onGo('/sim-rica')}>SIM swap and RICA check (sample)</button><button className="mw-btn ghost" onClick={()=>onGo('/map-check')}>Check the address on the map</button><button className="mw-btn ghost" onClick={()=>onGo('/ai-chat')}>Ask the AI team</button><button className="mw-btn ghost" onClick={()=>onGo('/voice')}>Speak a command</button></div><p className="mw-grey">Missing data is not fraud. A person decides every flag.</p></div>}
   </li>)}</ul>
   <p className="mw-grey" data-testid="claims-count">Showing {shown.length} of {list.length}</p>
@@ -168,9 +169,9 @@ function Investigations({r,decisions,setD,reviewBlocked,handoffs,handoffBlocked,
   <Head kicker="INVESTIGATIONS" title="Decide and hand off" line={`${queue.length} waiting. Record what you checked and why.`}/>
   {!claim?<p className="mw-strip">Every flagged claim has a decision.</p>:<div className="mw-split">
    <section className="mw-panel"><h2>Queue</h2><p className="mw-grey">High risk first</p>
-    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)}</span></button></li>)}</ul>
+    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.amount_zar===null?'Amount unknown':formatZar(fromRandInput(s.amount_zar))}</span></button></li>)}</ul>
    </section>
-   <section className="mw-panel" data-testid="claim-panel"><h2>{claim.claim_ref}</h2><p className="mw-grey">{claim.product} · {claim.amount_zar===null?'Amount unknown':formatZar(claim.amount_zar)} · {claim.status}</p>
+   <section className="mw-panel" data-testid="claim-panel"><h2>{claim.claim_ref}</h2><p className="mw-grey">{claim.product} · {claim.amount_zar===null?'Amount unknown':formatZar(fromRandInput(claim.amount_zar))} · {claim.status}</p>
     <p><b>Why:</b> {claim.rules.join('; ')}.</p><p><b>Rule out first:</b> {claim.limitation}</p>
     <DecisionForm key={claim.claim_ref} claim={claim} disabled={reviewBlocked} onSave={(d:Decision)=>{if(!setD({...decisions,[claim.claim_ref]:d})){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision saved.');return true;}} onClear={()=>{const n={...decisions};delete n[claim.claim_ref];if(!setD(n)){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision cleared.');return true;}}/>
     <ManagerHandoffForm key={claim.claim_ref} claimRef={claim.claim_ref} disabled={reviewBlocked||handoffBlocked} onSave={h=>!reviewBlocked&&!handoffBlocked&&setH([...handoffs,h])}/>
@@ -195,7 +196,7 @@ function Financial({r,decided,decisions,setD,events,setE,storageError,ledger,cos
    <Card label="Cash received" value={money(f.cash_received_zar)} line="Money in" sub="Not yet bank-matched" tone="orange"/>
    <Card label="Bank reconciled" value={money(f.bank_reconciled_zar)} line="Matched to bank" sub="Counts as saved" tone="green"/>
   </div>
-  <p className="mw-strip" data-testid="creditable">Counted as saved: <b>{has?formatZar(ledger.totals.creditable_zar):NOT}</b>. This is prevented plus bank-reconciled only. The stages are never added.</p>
+  <p className="mw-strip" data-testid="creditable">Counted as saved: <b>{has?formatZar(fromRandInput(ledger.totals.creditable_zar)):NOT}</b>. This is prevented plus bank-reconciled only. The stages are never added.</p>
   <section className="mw-panel"><h2>Record a step</h2>
    <form className="mw-form" onSubmit={e=>{e.preventDefault();const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:form.claim.trim(),type:form.type,amount_zar:Number(form.amount.replace(/[R\s,]/g,'')),transaction_ref:form.transaction.trim()||undefined,evidence:form.evidence.trim(),recorded_by:form.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setMsg('Refused: '+bad.reason);return;}if(!setE([...events,ev])){setMsg('Refused: '+LEDGER_SAVE_FAILURE);return;}setMsg('Recorded.');setForm({...form,amount:'',transaction:'',evidence:''});}}>
     <label>Claim<input aria-label="Claim reference" list="mw-claims" value={form.claim} onChange={e=>setForm({...form,claim:e.target.value})} placeholder="Decided claim"/></label>
@@ -211,7 +212,7 @@ function Financial({r,decided,decisions,setD,events,setE,storageError,ledger,cos
   </section>
   {ledger.rejected.length>0&&<section className="mw-panel" aria-label="Steps held for review"><h2>Steps held for review</h2><p role="status">These records are excluded from totals, not deleted. Amounts must be positive whole cents; no rounding is applied. Unsupported total precision holds the computed ledger for reconciliation. Review original amounts and transaction references, never guess or clear evidence to make totals fit.</p><ul>{ledger.rejected.map((x,i)=><li key={i}>{x.event.claim_ref} · {x.event.id}: {x.reason}</li>)}</ul></section>}
   <MonthlyKpis decided={decided} ledger={ledger} costStore={costStore} disabled={Boolean(storageError)}/>
-  {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Evidence</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
+  {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Evidence</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(fromRandInput(x.amount_zar))}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
  </>;
 }
 
@@ -230,18 +231,18 @@ function MonthlyKpis({decided,ledger,costStore,disabled}:{decided:SixMonthReview
    <li><span>Recovery rate<small>Cash received of recovery started</small></span><b>{pct(k.recovery_rate)}</b></li>
    <li><span>Bank reconciliation<small>Reconciled of cash received</small></span><b>{pct(k.reconciliation_rate)}</b></li>
    <li><span>Cost per rand saved<small>Needs the review cost below</small></span><b data-testid="kpi-cpr">{k.cost_per_rand_saved==null?'Not recorded yet':k.cost_per_rand_saved<0.01?'Less than R 0.01':'R '+k.cost_per_rand_saved.toFixed(2)}</b></li>
-   <li><span>Net value after review cost<small>Counted as saved minus cost</small></span><b data-testid="kpi-net">{k.net_value_zar==null?'Not recorded yet':formatZar(k.net_value_zar)}</b></li>
+   <li><span>Net value after review cost<small>Counted as saved minus cost</small></span><b data-testid="kpi-net">{k.net_value_zar==null?'Not recorded yet':formatZar(fromRandInput(k.net_value_zar))}</b></li>
    <li><span>Return on review cost<small>Net value divided by cost</small></span><b data-testid="kpi-roi">{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</b></li>
   </ul>
   <ReviewCostForm costText={costStore.costText} onSave={costStore.saveCost} disabled={disabled||Boolean(costStore.costError)}/>
   <h3>By month</h3>
-  {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<div className="mw-scroll"><table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.prevented_zar)}</td><td>{formatZar(x.recovery_initiated_zar)}</td><td>{formatZar(x.cash_received_zar)}</td><td>{formatZar(x.bank_reconciled_zar)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></div>}
+  {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<div className="mw-scroll"><table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(fromRandInput(x.prevented_zar))}</td><td>{formatZar(fromRandInput(x.recovery_initiated_zar))}</td><td>{formatZar(fromRandInput(x.cash_received_zar))}</td><td>{formatZar(fromRandInput(x.bank_reconciled_zar))}</td><td>{formatZar(fromRandInput(x.creditable_zar))}</td></tr>)}</tbody></table></div>}
   <div className="mw-actions"><button disabled={rows.length===0} onClick={csv} data-testid="monthly-csv">Download monthly report (CSV)</button></div>
  </section>;
 }
 function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:ReturnType<typeof replayLedger>;reviewCostZar:number|null;costError:string}){
  const o=r.overview, f=r.financial, s=r.suspicious_summary;
- const money=(x:number|null)=>x==null?'Not recorded yet':formatZar(x);
+ const money=(x:number|null)=>x==null?'Not recorded yet':formatZar(fromRandInput(x));
  const k=insurerKpis(r,ledger,reviewCostZar);
  const months=ledgerByMonth(ledger.accepted);
  return <section className="mw-board-print" data-testid="board-print" aria-hidden="true">
@@ -250,19 +251,19 @@ function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:
   <h2>The book</h2>
   <table><tbody>
    <tr><td>Claims received</td><td>{o.claims_received.toLocaleString('en-ZA')}</td></tr>
-   <tr><td>Known amount total</td><td>{formatZar(o.total_claim_value_zar)}</td></tr>
+   <tr><td>Known amount total</td><td>{formatZar(fromRandInput(o.total_claim_value_zar))}</td></tr>
    <tr><td>Flagged claims (High / Medium / Low)</td><td>{s.claims} ({s.high} / {s.medium} / {s.low})</td></tr>
    <tr><td>Decisions still open</td><td>{r.awaiting_decision.claims}</td></tr>
    <tr><td>Funeral claims past 2 business days</td><td>{o.ppr?`${o.ppr.past_two_business_days} of ${o.ppr.open_funeral} open`:'Not available'}</td></tr>
   </tbody></table>
   <h2>Money, by stage (never added together)</h2>
   <table><tbody>
-   <tr><td>Paid on flagged claims (upper bound, not a loss)</td><td>{formatZar(f.paid_on_flagged_zar)}</td></tr>
+   <tr><td>Paid on flagged claims (upper bound, not a loss)</td><td>{formatZar(fromRandInput(f.paid_on_flagged_zar))}</td></tr>
    <tr><td>Payment prevented</td><td>{money(f.payment_prevented_zar)}</td></tr>
    <tr><td>Recovery started</td><td>{money(f.recovery_initiated_zar)}</td></tr>
    <tr><td>Cash received</td><td>{money(f.cash_received_zar)}</td></tr>
    <tr><td>Bank reconciled</td><td>{money(f.bank_reconciled_zar)}</td></tr>
-   <tr><td>Counted as saved (prevented plus bank reconciled)</td><td>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</td></tr>
+   <tr><td>Counted as saved (prevented plus bank reconciled)</td><td>{ledger.accepted.length?formatZar(fromRandInput(ledger.totals.creditable_zar)):'Not recorded yet'}</td></tr>
   </tbody></table>
   {costError&&<p>{costError}</p>}
   <h2>Insurer KPIs</h2>
@@ -272,7 +273,7 @@ function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:
    <tr><td>Recovery rate</td><td>{pct(k.recovery_rate)}</td></tr>
    <tr><td>Return on review cost</td><td>{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</td></tr>
   </tbody></table>
-  {months.length>0&&<><h2>By month{months.length>6?' (latest 6)':''}</h2><table><thead><tr><th>Month</th><th>Counted as saved</th></tr></thead><tbody>{months.slice(-6).map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></>}
+  {months.length>0&&<><h2>By month{months.length>6?' (latest 6)':''}</h2><table><thead><tr><th>Month</th><th>Counted as saved</th></tr></thead><tbody>{months.slice(-6).map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(fromRandInput(x.creditable_zar))}</td></tr>)}</tbody></table></>}
   <p className="mw-print-foot">Fictional insurer. No real claims. Each figure shows "Not recorded yet" until a person records the step behind it.</p>
  </section>;
 }

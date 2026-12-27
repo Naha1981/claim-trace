@@ -24,7 +24,7 @@ const ICON: Record<RouteLight, React.ComponentType<{ size?: number; 'aria-hidden
   not_assessed: HelpCircle,
 };
 
-const rands = (cents: number) => formatZar(Math.round(cents / 100));
+const rands = (v: number) => formatZar(cents(v));
 
 export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; onNavigate: (route: string) => void }) {
   const [detail, setDetail] = React.useState<RoutingDetail | null>(null);

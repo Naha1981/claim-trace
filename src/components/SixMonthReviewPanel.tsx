@@ -7,6 +7,7 @@ import {formatZar} from '../utils/format';
 import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
 import {FrontPageLights} from './FrontPageLights';
 import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim,type EarlyClaims} from '../lib/engine/sixMonthReview';
+import { cents, fromRandInput } from '../lib/money';
 
 // Six-month claims intelligence review: five sections for a claims manager.
 // Everything shown comes from the uploaded or synthetic file. A flag is a lead
@@ -14,7 +15,7 @@ import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisio
 
 const KEY='claimtrace-six-month-decisions:';
 const fmtDate=(d:string|null)=>d?new Date(d+'T00:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):'Not in file';
-const money=(v:number|null)=>v==null?'Not recorded yet':formatZar(v);
+const money=(v:number|null)=>v==null?'Not recorded yet':formatZar(fromRandInput(v));
 
 function download(name:string,text:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 
@@ -47,7 +48,7 @@ export function MonitoringBlock({m}:{m?:SixMonthReview['monitoring']}){
    <span><b>{k.paid_within_48h==null?'Not in file':`${k.paid_within_48h} of ${k.paid_with_dates}`}</b><small>Paid within 48 hours of documents ({pct(k.paid_within_48h_share)})</small></span>
    <span><b>{k.median_days_to_pay==null?'Not in file':`${k.median_days_to_pay} days`}</b><small>Typical time to pay</small></span>
    <span><b>{k.green_claims.toLocaleString('en-ZA')} of {k.all_claims.toLocaleString('en-ZA')}</b><small>Green: could go straight through ({pct(k.green_share)})</small></span>
-   <span><b>{k.honest_delayed?`${k.honest_delayed.claims} · ${formatZar(k.honest_delayed.value_zar)}`:'Not in file'}</b><small>Green claims still paid after 48 hours</small></span>
+   <span><b>{k.honest_delayed?`${k.honest_delayed.claims} · ${formatZar(fromRandInput(k.honest_delayed.value_zar))}`:'Not in file'}</b><small>Green claims still paid after 48 hours</small></span>
   </div>
   {watch.length?<ul className="sm-watch" aria-label="Watch list">{watch.map(w=><li key={w}>{w}</li>)}</ul>:<p className="network-muted">No province or language is flagged far more than the rest, and no rule changed sharply in the latest month.</p>}
   {(m.fairness.length>0||m.drift)&&<details className="network-info"><summary>Flag rates by group and month</summary>
@@ -65,12 +66,12 @@ export function EarlyClaimsBlock({early}:{early?:EarlyClaims}){
  if(!early)return null;
  const [waiting,later,over,unknown]=early.bands;
  const n=(v:number)=>v.toLocaleString('en-ZA');
- const cell=(m:{count:number;value_zar:number})=>`${n(m.count)} · ${formatZar(m.value_zar)}`;
+ const cell=(m:{count:number;value_zar:number})=>`${n(m.count)} · ${formatZar(fromRandInput(m.value_zar))}`;
  return <div className="sm-early" data-testid="early-claims">
   <h4>Early claims · first 12 months</h4>
   <table className="sm-table"><caption>Policy age at claim</caption><thead><tr><th>Band</th><th>Claims</th><th>Paid</th><th>Pending</th><th>Natural death</th></tr></thead><tbody>
    {[waiting,later].map(b=><tr key={b.band} data-band={b.band}><td>{b.label}</td><td>{n(b.claims)}</td><td>{cell(b.paid)}</td><td>{cell(b.pending)}</td><td>{b.natural_death?cell(b.natural_death):'Not in file'}</td></tr>)}
-   <tr data-band="first_year"><td><strong>First year</strong></td><td><strong>{n(early.first_year.claims)}</strong></td><td><strong>{formatZar(early.first_year.paid_zar)}</strong></td><td><strong>{formatZar(early.first_year.pending_zar)}</strong></td><td></td></tr>
+   <tr data-band="first_year"><td><strong>First year</strong></td><td><strong>{n(early.first_year.claims)}</strong></td><td><strong>{formatZar(fromRandInput(early.first_year.paid_zar))}</strong></td><td><strong>{formatZar(fromRandInput(early.first_year.pending_zar))}</strong></td><td></td></tr>
   </tbody></table>
   <p className="network-muted">{early.note} Over 12 months: {n(over.claims)} claims{unknown.claims?` · policy age unknown: ${n(unknown.claims)}`:''}.</p>
   <details className="network-info"><summary>Why months 1–6 and 7–12</summary><p>{early.rule_basis}</p></details>
@@ -124,22 +125,22 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   <div className="sm-cards">
    <span><b>{fmtDate(o.period_start)} to {fmtDate(o.period_end)}</b><small>Period in file</small></span>
    <span><b>{o.claims_received.toLocaleString('en-ZA')}</b><small>Claims received</small></span>
-   <span><b>{formatZar(o.total_claim_value_zar)}</b><small>Known amount total</small></span>
-   <span><b>{o.paid.count.toLocaleString('en-ZA')} · {formatZar(o.paid.value_zar)}</b><small>Paid</small></span>
-   <span><b>{o.rejected.count.toLocaleString('en-ZA')} · {formatZar(o.rejected.value_zar)}</b><small>Rejected</small></span>
-   <span><b>{o.unknown ? `${o.unknown.count.toLocaleString('en-ZA')} · ${formatZar(o.unknown.value_zar)}` : 'Not recorded in this review'}</b><small>Unknown payment status · not paid or pending</small></span>
-   <span><b>{o.pending.count.toLocaleString('en-ZA')} · {formatZar(o.pending.value_zar)}</b><small>Pending</small></span>
+   <span><b>{formatZar(fromRandInput(o.total_claim_value_zar))}</b><small>Known amount total</small></span>
+   <span><b>{o.paid.count.toLocaleString('en-ZA')} · {formatZar(fromRandInput(o.paid.value_zar))}</b><small>Paid</small></span>
+   <span><b>{o.rejected.count.toLocaleString('en-ZA')} · {formatZar(fromRandInput(o.rejected.value_zar))}</b><small>Rejected</small></span>
+   <span><b>{o.unknown ? `${o.unknown.count.toLocaleString('en-ZA')} · ${formatZar(fromRandInput(o.unknown.value_zar))}` : 'Not recorded in this review'}</b><small>Unknown payment status · not paid or pending</small></span>
+   <span><b>{o.pending.count.toLocaleString('en-ZA')} · {formatZar(fromRandInput(o.pending.value_zar))}</b><small>Pending</small></span>
   </div>
   {o.amount_unknown_rows>0&&<p role="status" className="sm-bad">{o.amount_unknown_rows.toLocaleString('en-ZA')} rows have no readable amount. Values shown are partial totals from readable amounts only; the source total cannot be confirmed.</p>}
-  {o.products?<table className="sm-table"><caption>Life and funeral</caption><thead><tr><th>Product</th><th>Claims</th><th>Value</th><th>Paid</th><th>Flagged</th></tr></thead><tbody>{o.products.map(p=><tr key={p.product}><td>{p.product}</td><td>{p.claims}</td><td>{formatZar(p.value_zar)}</td><td>{p.paid}</td><td>{p.flagged}</td></tr>)}</tbody></table>:<p className="network-muted">No product column in this file, so life and funeral are not split.</p>}
-  <table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Value</th><th>Flagged</th></tr></thead><tbody>{o.months.map(m=><tr key={m.month}><td>{m.month}</td><td><span className="sm-bar" style={{width:`${Math.round(m.claims/maxMonth*100)}%`}}/>{m.claims}</td><td>{formatZar(m.value_zar)}</td><td>{m.flagged}</td></tr>)}</tbody></table>
+  {o.products?<table className="sm-table"><caption>Life and funeral</caption><thead><tr><th>Product</th><th>Claims</th><th>Value</th><th>Paid</th><th>Flagged</th></tr></thead><tbody>{o.products.map(p=><tr key={p.product}><td>{p.product}</td><td>{p.claims}</td><td>{formatZar(fromRandInput(p.value_zar))}</td><td>{p.paid}</td><td>{p.flagged}</td></tr>)}</tbody></table>:<p className="network-muted">No product column in this file, so life and funeral are not split.</p>}
+  <table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Value</th><th>Flagged</th></tr></thead><tbody>{o.months.map(m=><tr key={m.month}><td>{m.month}</td><td><span className="sm-bar" style={{width:`${Math.round(m.claims/maxMonth*100)}%`}}/>{m.claims}</td><td>{formatZar(fromRandInput(m.value_zar))}</td><td>{m.flagged}</td></tr>)}</tbody></table>
   <ul className="sm-facts">
    <li><strong>Missing documents:</strong> {o.missing_documentation==null?'document column not in this file':o.missing_documentation}</li>
    <li><strong>Repeated claim references:</strong> {o.duplicate_records.repeated_claim_refs} · <strong>identical export rows retained:</strong> {o.duplicate_records.export_rows_retained ?? 0} · payment-run verification required</li>
   </ul>
   <div className="sm-recon"><h5>Check against the insurer system</h5>
    <div className="network-controls"><label>Rows in source<input aria-label="Rows in source system" inputMode="numeric" value={declRows} onChange={e=>setDeclRows(e.target.value)} placeholder="e.g. 2000"/></label><label>Total in source (R)<input aria-label="Total in source system" inputMode="decimal" value={declTotal} onChange={e=>setDeclTotal(e.target.value)} placeholder="e.g. 61250000"/></label></div>
-   <p role="status" className={rec.status==='differs'||rec.status==='incomplete'?'sm-bad':rec.status==='matches'?'sm-ok':'network-muted'}>{rec.note}{rec.rows_difference!=null&&rec.rows_difference!==0?` Rows differ by ${rec.rows_difference}.`:''}{rec.total_difference_zar!=null&&Math.abs(rec.total_difference_zar)>=0.005?` Known total differs by ${formatZar(rec.total_difference_zar)}.`:''}</p></div>
+   <p role="status" className={rec.status==='differs'||rec.status==='incomplete'?'sm-bad':rec.status==='matches'?'sm-ok':'network-muted'}>{rec.note}{rec.rows_difference!=null&&rec.rows_difference!==0?` Rows differ by ${rec.rows_difference}.`:''}{rec.total_difference_zar!=null&&Math.abs(rec.total_difference_zar)>=0.005?` Known total differs by ${formatZar(fromRandInput(rec.total_difference_zar))}.`:''}</p></div>
   {o.import_exceptions.length>0&&<details className="network-info"><summary>Import exceptions ({o.import_exceptions.length})</summary><ul>{o.import_exceptions.map(w=><li key={w}>{w}</li>)}</ul></details>}
 
   {Boolean(o.payment_status_conflicts)&&<p role="status">{o.payment_status_conflicts} exact claim references have contradictory payment statuses. Source totals retain all rows, but no paid/pending financial position or prevention/recovery eligibility is inferred for these conflicts. Reconcile original transaction history first.</p>}
@@ -151,7 +152,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
   <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
    <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
-    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
+    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {s.amount_zar===null?'Amount unknown':formatZar(fromRandInput(s.amount_zar))} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
    </button>
    {open===s.claim_ref&&<div className="sm-detail">
     {s.payment_status_conflict&&<p role="status"><strong>Payment status conflict:</strong> {s.source_status_kinds?.join(', ')}. No status transition is inferred from row order; reconcile source transactions before any action.</p>}
@@ -168,23 +169,23 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {list.length===0&&<p className="network-muted">No claims in this tier.</p>}
 
   <h4>3. Investigation outcomes</h4>
-  <p className="network-muted">A flag is never counted as fraud. Only a person's recorded decision moves a claim into an outcome. {r.awaiting_decision.claims} claims worth {formatZar(r.awaiting_decision.value_zar)} are still awaiting a decision.</p>
+  <p className="network-muted">A flag is never counted as fraud. Only a person's recorded decision moves a claim into an outcome. {r.awaiting_decision.claims} claims worth {formatZar(fromRandInput(r.awaiting_decision.value_zar))} are still awaiting a decision.</p>
   <table className="sm-table"><thead><tr><th>Outcome</th><th>Claims</th><th>Value</th></tr></thead><tbody>
-   <tr><td>Awaiting human decision</td><td>{r.awaiting_decision.claims}</td><td>{formatZar(r.awaiting_decision.value_zar)}</td></tr>
-   {r.outcomes.map(x=><tr key={x.id}><td>{x.label}</td><td>{x.claims}</td><td>{formatZar(x.value_zar)}</td></tr>)}</tbody></table>
+   <tr><td>Awaiting human decision</td><td>{r.awaiting_decision.claims}</td><td>{formatZar(fromRandInput(r.awaiting_decision.value_zar))}</td></tr>
+   {r.outcomes.map(x=><tr key={x.id}><td>{x.label}</td><td>{x.claims}</td><td>{formatZar(fromRandInput(x.value_zar))}</td></tr>)}</tbody></table>
 
   <h4>4. Financial position</h4>
   <div className="sm-cards">
-   <span><b>{formatZar(f.paid_on_flagged_zar)}</b><small>Potential exposure: paid on flagged claims (upper bound)</small></span>
-   <span><b>{formatZar(f.pending_flagged_zar)}</b><small>Flagged but not yet paid: could still be held</small></span>
-   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Candidate repeat value · distinct supplied payment references, not bank-confirmed</small></span>
+   <span><b>{formatZar(fromRandInput(f.paid_on_flagged_zar))}</b><small>Potential exposure: paid on flagged claims (upper bound)</small></span>
+   <span><b>{formatZar(fromRandInput(f.pending_flagged_zar))}</b><small>Flagged but not yet paid: could still be held</small></span>
+   <span><b>{formatZar(fromRandInput(f.duplicate_payment_surplus_zar))}</b><small>Candidate repeat value · distinct supplied payment references, not bank-confirmed</small></span>
    <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
    <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
    <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
   </div>
   <p className="network-muted">{f.note}</p>
-  <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims that were paid ({formatZar(paidFlaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-paidFlaggedValue)*100)/100)} is the repeat payments.</p>
+  <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(fromRandInput(f.paid_on_flagged_zar))}) is larger than the value of the flagged claims that were paid ({formatZar(fromRandInput(paidFlaggedValue))}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(cents(Math.round((f.paid_on_flagged_zar-paidFlaggedValue)*100)))} is the repeat payments.</p>
 
   <EarlyClaimsBlock early={r.early_claims}/>
 
@@ -195,7 +196,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
    <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
    <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
-   <span><b>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</b><small>Counted as saved</small></span>
+   <span><b>{ledger.accepted.length?formatZar(fromRandInput(ledger.totals.creditable_zar)):'Not recorded yet'}</b><small>Counted as saved</small></span>
   </div>
   <p className="network-muted">Counted as saved = prevented payments plus bank-reconciled cash. The stages are not added together.</p>
   <p className="network-muted">Cash/bank steps require a separate source-namespaced transaction reference; evidence text is not an identity. These are local recorded steps, not independent bank verification or Finance approval.</p>
@@ -211,8 +212,8 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    {evMsg&&<p role="status" data-testid="event-msg" className={evMsg.startsWith('Event recorded')||evMsg.startsWith('SAMPLE')||evMsg.endsWith('cleared.')?'sm-ok':'sm-bad'} style={{gridColumn:'1/-1',margin:0}}>{evMsg}</p>}
   </form>
   {ledger.rejected.length>0&&<p role="status">{ledger.rejected.length} ledger records are excluded from totals. Review the refusal reasons against original source records; do not round, guess or clear retained evidence to make the totals fit.</p>}
-  {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {x.event.id} · {formatZar(x.event.amount_zar)} · Transaction reference: {x.event.transaction_ref||'Not supplied'}: {x.reason}</li>)}</ul></details>}
-  {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Evidence</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
+  {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {x.event.id} · {formatZar(fromRandInput(x.event.amount_zar))} · Transaction reference: {x.event.transaction_ref||'Not supplied'}: {x.reason}</li>)}</ul></details>}
+  {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Evidence</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(fromRandInput(x.amount_zar))}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
 
   <MonitoringBlock m={r.monitoring}/>
   <h4>5. What to do next</h4>

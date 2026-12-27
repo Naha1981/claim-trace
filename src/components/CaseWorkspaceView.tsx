@@ -34,6 +34,7 @@ import { CaseAddressReport } from './AddressReport';
 import { useDataMode } from '../lib/uiSettings';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { caseProgress } from '../lib/engine/caseProgress';
+import { fromRandInput } from '../lib/money';
 
 type TabId =
   | 'overview'
@@ -174,7 +175,7 @@ function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: 
   events.push({ when: new Date(inception).toISOString().slice(0, 10), what: 'Estimated policy inception · derived from the recorded day intervals' });
   events.push({ when: new Date(death).toISOString().slice(0, 10), what: 'Estimated date of death · derived from the recorded day intervals' });
   events.push({ when: new Date(death + claim.death_to_reg_days * 86400000).toISOString().slice(0, 10), what: `Estimated death-registration date · ${claim.death_to_reg_days}-day interval applied` });
-  events.push({ when: claim.submitted_at.slice(0, 10), what: `Claim submitted for ${formatZar(claim.claim_amount)}` });
+  events.push({ when: claim.submitted_at.slice(0, 10), what: `Claim submitted for ${formatZar(fromRandInput(claim.claim_amount))}` });
   if (claim.has_dispute_notice && claim.dispute_opened_at) {
     events.push({ when: claim.dispute_opened_at.slice(0, 10), what: `Dispute notice opened: ${claim.dispute_reason ?? 'reason recorded in case file'}` });
   }
@@ -509,7 +510,7 @@ export const CaseWorkspaceView: React.FC<{
         </div>
         <dl className="cw-header-facts mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{plainStatus(claim.status)}</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(fromRandInput(claim.claim_amount))}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">SLA / review clock</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{timer.clock_label}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned owner</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{reviewOwner}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
@@ -741,7 +742,7 @@ export const CaseWorkspaceView: React.FC<{
             <p className="cw-rail-eyebrow">Decision context</p>
             <h2>One claim. One review.</h2>
             <dl className="cw-rail-facts">
-              <div><dt>Financial exposure</dt><dd className="cw-rail-money">{formatZar(claim.claim_amount)}</dd></div>
+              <div><dt>Financial exposure</dt><dd className="cw-rail-money">{formatZar(fromRandInput(claim.claim_amount))}</dd></div>
               <div><dt>Review clock</dt><dd>{timer.clock_label}</dd></div>
               <div><dt>Reviewing as</dt><dd>{ROLE_LABELS[activeRole]}</dd></div>
             </dl>

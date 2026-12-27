@@ -17,6 +17,7 @@ import { MONEY_MEANING } from './MoneyState';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
+import { cents, fromRandInput } from '../lib/money';
 
 const HOME_AGENTS = ['investigator', 'identity', 'fraud', 'evidence', 'chief'] as const;
 
@@ -33,7 +34,7 @@ interface Props {
   afterTiles?: React.ReactNode;
 }
 
-const rand = (cents: number) => formatZar(Math.round(cents / 100));
+const rand = (v: number) => formatZar(cents(v));
 
 /** Open red + amber exposure, read from the server's overview (signed in) or its four totals (signed out). */
 export interface AtRisk { cents: number; claims: number; total: number; red: { count: number; cents: number }; amber: { count: number; cents: number } }
@@ -57,9 +58,9 @@ export function atRiskFrom(overview: Pick<RoutingOverview, 'metrics'> | null | u
  */
 export function netFormula(summary: LedgerSummary): string {
   const { net } = executiveAttribution(summary);
-  return `Net ${formatZar(net)} = Protected ${formatZar(summary.incremental_protected_live)} + Saved ${formatZar(summary.futile_spend_avoided)}`
-    + ` − review costs ${formatZar(summary.fp_review_cost_total)} − legal costs ${formatZar(summary.legal_costs_spent)}.`
-    + ` Recovered ${formatZar(summary.bank_reconciled_cash_received)} is shown on its own and not added.`;
+  return `Net ${formatZar(fromRandInput(net))} = Protected ${formatZar(fromRandInput(summary.incremental_protected_live))} + Saved ${formatZar(fromRandInput(summary.futile_spend_avoided))}`
+    + ` − review costs ${formatZar(fromRandInput(summary.fp_review_cost_total))} − legal costs ${formatZar(fromRandInput(summary.legal_costs_spent))}.`
+    + ` Recovered ${formatZar(fromRandInput(summary.bank_reconciled_cash_received))} is shown on its own and not added.`;
 }
 
 /** Where the "Needs your OK" rows come from, said once above them. */
@@ -98,25 +99,25 @@ export function BookToday({ summary, atRisk, sample, onNavigate }: BoardProps) {
       <a className="gl-kpi gl-kpi-net gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
         <span className="gl-kpi-src">Savings ledger · to date</span>
         <span className="gl-kpi-k">Net value to date</span>
-        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
+        <strong className="ct-money" data-testid="executive-net">{formatZar(fromRandInput(net))}</strong>
         <small>After review and legal costs.{sample ? ' Sample figures.' : ''}</small>
       </a>
       <a className="gl-kpi is-protected gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
         <span className="gl-kpi-src">Savings ledger · to date</span>
         <span className="gl-kpi-k"><ShieldCheck size={14} aria-hidden="true" />Protected</span>
-        <strong className="ct-money">{formatZar(summary.incremental_protected_live)}</strong>
+        <strong className="ct-money">{formatZar(fromRandInput(summary.incremental_protected_live))}</strong>
         <small>{MONEY_MEANING.protected}</small>
       </a>
       <a className="gl-kpi is-saved gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
         <span className="gl-kpi-src">Savings ledger · to date</span>
         <span className="gl-kpi-k"><PiggyBank size={14} aria-hidden="true" />Saved</span>
-        <strong className="ct-money">{formatZar(summary.futile_spend_avoided)}</strong>
+        <strong className="ct-money">{formatZar(fromRandInput(summary.futile_spend_avoided))}</strong>
         <small>{MONEY_MEANING.saved}</small>
       </a>
       <a className="gl-kpi is-recovered gl-kpi-link" href="/recovery" onClick={goLink(onNavigate, '/recovery')} title="Open the recovery cases">
         <span className="gl-kpi-src">Recovery cases · to date</span>
         <span className="gl-kpi-k"><HandCoins size={14} aria-hidden="true" />Recovered</span>
-        <strong className="ct-money" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong>
+        <strong className="ct-money" data-testid="executive-cash">{formatZar(fromRandInput(summary.bank_reconciled_cash_received))}</strong>
         <small>{MONEY_MEANING.recovered}.</small>
         <small>Not added to net attributable value</small>
       </a>
@@ -151,7 +152,7 @@ export function BookToday({ summary, atRisk, sample, onNavigate }: BoardProps) {
       {kpiRow}
       <p className="gl-board-formula" data-testid="home-net-formula">{netFormula(summary)}</p>
       <p className="gl-board-foot">
-        <span data-testid="home-lookback"><SearchCheck size={14} aria-hidden="true" /> Look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> found in closed, already-paid claims. Separate from the {atRisk ? `${atRisk.total} ` : ''}open claims above and not in net.</span>
+        <span data-testid="home-lookback"><SearchCheck size={14} aria-hidden="true" /> Look-back <b>{formatZar(fromRandInput(summary.would_have_protected_backtest))}</b> found in closed, already-paid claims. Separate from the {atRisk ? `${atRisk.total} ` : ''}open claims above and not in net.</span>
         <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
         <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
       </p>
@@ -220,7 +221,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
                     <span className={`ct-chip ${overdue ? 'ct-chip-red' : soon ? 'ct-chip-amber' : ''}`}>{remaining}</span>
                     {due && <small>Due {due}</small>}
                   </span>
-                  <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>
+                  <span className="ct-num ct-row-amount">{formatZar(fromRandInput(c.claim_amount))}</span>
                 </button>
               </li>
             );
