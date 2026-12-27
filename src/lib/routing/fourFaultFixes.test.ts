@@ -68,3 +68,30 @@ test('LABELS: raw status codes never display; sample wording only on ClaimTrace-
   assert.ok(view.includes("isSampleClaim(claim) ? ' \u00b7 Synthetic example'"), 'sample wording is claim-provenance gated');
   assert.ok(view.includes('plainStatus(claim.status)'), 'case status renders plain words, not raw codes');
 });
+
+test('NAV: the sidebar reads as four sections — Work, Risk and value, Assurance, Platform', async () => {
+  const { V2_NAV, V2_NAV_GROUPS } = await import('../../components/v2/nav');
+  assert.deepEqual(V2_NAV_GROUPS.map((g) => g.label), ['Work', 'Risk and value', 'Assurance', 'Platform']);
+  const grouped = V2_NAV_GROUPS.flatMap((g) => g.items);
+  // Every primary destination is grouped exactly once (the groups may reorder; the display
+  // order is the group order: Work first, Platform last).
+  assert.deepEqual([...grouped].sort(), [...V2_NAV.map((n) => n.id)].sort());
+  assert.equal(new Set(grouped).size, grouped.length, 'no destination appears twice');
+  // Daily Triage is the first item of the first section (the landing route leads the menu).
+  assert.equal(grouped[0], 'triage');
+  assert.equal(V2_NAV_GROUPS[V2_NAV_GROUPS.length - 1].label, 'Platform');
+});
+
+test('DECISION: the inspection sequence guides and is recorded, never blocks; the 409 refusal names the next step', async () => {
+  const view = fs.readFileSync(path.join(import.meta.dirname, '../../components/NeedsOkView.tsx'), 'utf8');
+  const server = fs.readFileSync(path.join(import.meta.dirname, '../../../server/claimRouting.ts'), 'utf8');
+  // The written reason stays a hard requirement (the audit record needs it)...
+  assert.ok(view.includes('const ready = reason.trim().length >= 10 && !busy;'), 'written reason still gates the button');
+  // ...but the five ticks are guidance: they are sent to the server and recorded, not enforced.
+  assert.ok(view.includes('inspection_steps_done: checked.filter(Boolean).length'), 'unticked steps travel with the decision');
+  assert.ok(!/const ready = allChecked/.test(view), 'the checklist no longer gates the decision button');
+  assert.ok(server.includes('inspection_steps_done: entry.inspection_steps_done, inspection_total: entry.inspection_total'), 'the server records the walkthrough on the audit trail');
+  // A disabled action explains itself next to the button; a 409 refusal is visible and links to the review.
+  assert.ok(view.includes('needs-ok-why-disabled') && view.includes('needs-ok-review-hold'), 'both requirements render');
+  assert.ok(view.includes('This claim has an open review. Close the review or ask the approver to release it'), 'the ruled 409 wording');
+});

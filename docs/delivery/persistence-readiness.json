@@ -1224,7 +1224,7 @@
     "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8",
     "src/components/BeforePayoutView.tsx": "bcec8cd536d1c8a9d413666e3d8880c50803c48ccf34d1fbc86f3f59bc354e33",
     "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2",
-    "src/components/v2/Shell.tsx": "fe38b533e3257a01d04618fd1acdd7082c0be04b10617c389f61c7d7fa089de0",
+    "src/components/v2/Shell.tsx": "a1c4349e5168c714bae7d03d31595066b4afc5a0570cf22e407732d482d3fe4e",
     "src/components/v2/theme.ts": "55d578c473047484e6bcdf1f645f2d045d621ce3df4322e8d2d2763a4f3b8eb8",
     "src/lib/sampleAccess.ts": "de41a47693c210aa8b1e440b50f2f5ea6212186da437f0ef5035f48cf9015ae2"
   },

@@ -755,3 +755,8 @@ html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30;
 .v2-rulehits-table { width: 100%; text-align: left; font-size: 13.5px; border-collapse: collapse; margin: 4px 0 8px; }
 .v2-rulehits-table th { color: var(--v2-ink-2); font-weight: 600; padding: 4px 8px 4px 0; }
 .v2-rulehits-table td { padding: 4px 8px 4px 0; color: var(--v2-ink); }
+
+/* Sidebar group headers: the menu reads as four sections, not ten peers. */
+.v2-menu-group > ul { list-style: none; margin: 0; padding: 0; }
+.v2-menu-group-label { margin: 14px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--v2-muted); }
+.v2-menu-group:first-child .v2-menu-group-label { margin-top: 6px; }

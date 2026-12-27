@@ -2,7 +2,7 @@ import React from 'react';
 import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun, FileText, Plug } from 'lucide-react';
 import { useTheme } from './theme';
 import { LogoIcon, Wordmark } from './Logo';
-import { V2_NAV, RAIL_ROUTES } from './nav';
+import { V2_NAV, V2_NAV_GROUPS, RAIL_ROUTES } from './nav';
 import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
 import { roleLabel } from '../../lib/auth/roleAccess';
 import { useAgentsMenu } from '../../lib/uiSettings';
@@ -98,7 +98,13 @@ export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, chil
         </a>
         {!rail && <div className="v2-org" title="Your organisation" data-testid="v2-org">{org}</div>}
         <ul className="v2-menu">
-          {V2_NAV.map((item) => {
+          {V2_NAV_GROUPS.map((group) => (
+            <li key={group.id} className="v2-menu-group">
+              {!rail && <p className="v2-menu-group-label" aria-hidden="true">{group.label}</p>}
+              <ul>
+            {group.items.map((id) => {
+              const item = V2_NAV.find((n) => n.id === id);
+              if (!item) return null;
             const Icon = ICONS[item.id];
             const active = item.match(route);
             const label = item.id === 'ai' && agents === 'off' ? `${item.label} (off)` : item.label;
@@ -114,7 +120,10 @@ export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, chil
                 </a>
               </li>
             );
-          })}
+            })}
+              </ul>
+            </li>
+          ))}
         </ul>
         <div className="v2-side-foot">
           {!rail && <p className="v2-user" data-testid="v2-user">{userLine}</p>}

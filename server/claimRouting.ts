@@ -63,6 +63,11 @@ export interface ReviewAction {
   evidence_refs: string[];
   confirmed_irregularity: boolean | null;
   at: string;
+  /** How many of the inspection steps the person had ticked when they decided (null: not reported).
+   *  The inspection sequence guides, it does not block: an incomplete walkthrough is recorded here,
+   *  visible in the audit trail, never silently enforced. */
+  inspection_steps_done: number | null;
+  inspection_total: number | null;
 }
 
 export interface ReviewItem {
@@ -1025,8 +1030,16 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     }
     const ci = req.body?.confirmed_irregularity;
     if (ci !== undefined && typeof ci !== 'boolean') return err(res, 400, 'VALIDATION_ERROR', 'confirmed_irregularity must be true or false when given.');
+    // The inspection checklist is guidance, not a gate: record how far the person got (ruling: the
+    // only hard blocks are the law-required ones — a written reason, and cited evidence to clear).
+    const stepsDoneRaw = req.body?.inspection_steps_done;
+    const stepsTotalRaw = req.body?.inspection_total;
+    const badSteps = (v: unknown) => v !== undefined && v !== null && !(typeof v === 'number' && Number.isInteger(v) && v >= 0);
+    if (badSteps(stepsDoneRaw) || badSteps(stepsTotalRaw) || (stepsTotalRaw !== undefined && stepsTotalRaw !== null && (!Number.isInteger(stepsTotalRaw) || stepsTotalRaw <= 0))) return err(res, 400, 'VALIDATION_ERROR', 'inspection_steps_done and inspection_total must be whole numbers (total at least 1) when given.');
+    const stepsDone = typeof stepsDoneRaw === 'number' ? stepsDoneRaw : null;
+    const stepsTotal = typeof stepsTotalRaw === 'number' ? stepsTotalRaw : null;
     const at = now();
-    const entry: ReviewAction = { action: action as ReviewAction['action'], by: w.user_id, by_role: w.role, reason: reason.trim(), evidence_refs: refs, confirmed_irregularity: ci ?? null, at };
+    const entry: ReviewAction = { action: action as ReviewAction['action'], by: w.user_id, by_role: w.role, reason: reason.trim(), evidence_refs: refs, confirmed_irregularity: ci ?? null, at, inspection_steps_done: stepsDone, inspection_total: stepsTotal };
     item.actions.push(entry);
     item.status = spec.status;
     if (spec.final) {
@@ -1036,6 +1049,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     } else if (action === 'request_investigation' || action === 'request_verification') item.outcome = action;
     audit(s, ws, item.claim_ref, w.user_id, w.role, kind === 'red_pre_payout' ? 'routing.red_disposition' : 'routing.amber_action', {
       review_id: item.review_id, action, reason: entry.reason, evidence_refs: refs, confirmed_irregularity: entry.confirmed_irregularity,
+      inspection_steps_done: entry.inspection_steps_done, inspection_total: entry.inspection_total,
       status: item.status, elapsed_minutes: item.elapsed_minutes, payment_executed: false, claim_status_changed: false, ppr_clock_changed: false,
     }, at);
     persist(ws);
