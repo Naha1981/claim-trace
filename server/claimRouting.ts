@@ -175,7 +175,7 @@ async function snapshotText(sp: WorkspaceRouting): Promise<string> {
   const parts: string[] = [];
   let bytes = 0;
   const push = (t: string) => { parts.push(t); bytes += t.length; };
-  const maybeYield = async () => { if (bytes > 1_500_000) { await yieldTick(); } };
+  const maybeYield = async () => { if (bytes > 1_500_000) { bytes = 0; await yieldTick(); } };
   push('{"catalogue":');
   push(JSON.stringify(sp.catalogue));
   push(',"assessments":[');
@@ -401,7 +401,7 @@ export async function initClaimRoutingStore(db: ReconDb, legacyFile: string): Pr
   return { imported };
 }
 
-export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.clear(); runningPasses.clear(); stampProbeLogged.clear(); seq = 0; }
+export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.clear(); locks.clear(); runningPasses.clear(); stampProbeLogged.clear(); seq = 0; }
 export function disableClaimRoutingPersistence() { persistFile = null; routingDb = null; }
 /** Read-only view for tests. */
 export const claimRoutingState = (ws: string) => structuredClone(space(ws));
@@ -745,60 +745,89 @@ function assessOne(
  * chunks that found them commit, so the safety property holds incrementally, not at the end.
  */
 async function kickAssessmentPass(p: RunningPass): Promise<void> {
-  await yieldTick(); // the request that kicked this pass answers first
+  await yieldTick(); // the request that kicked this pass builds its snapshot first
+  const largeBook = p.claims.length > 200;
+  const sliceCap = largeBook ? Math.max(80, Math.min(250, Math.floor(p.claims.length / 20))) : Math.max(1, p.claims.length);
+  const sliceBudget = () => Math.max(5, Math.min(assessTuning.sliceMs, 25));
+  const breath = () => (largeBook ? yieldDelay(30) : yieldTick());
+  const commitCheckpoint = () => locked(p.ws, async () => {
+    if (runningPasses.get(p.ws) !== p) return;
+    persist(p.ws);
+    await commit(p.ws);
+  }).catch(() => undefined);
   try {
     if (runningPasses.get(p.ws) !== p) return;
-    // Whole-book pre-pass: per-claim facts plus the two cross-claim inputs (certifier
-    // clusters need every claim's doctor; the policy book needs every claim's account).
-    // Cheap arithmetic per claim, sliced the same way as the main loop.
-    if (!p.facts || !p.book) {
-      const raw: RoutingFacts[] = [];
-      let sliceEnd = performance.now() + assessTuning.sliceMs;
-      for (const c of p.claims) {
-        raw.push(factsFromPreview(c));
-        if (performance.now() >= sliceEnd) { await yieldTick(); if (runningPasses.get(p.ws) !== p) return; sliceEnd = performance.now() + assessTuning.sliceMs; }
-      }
-      p.facts = markDoctorClusters(raw).map(withDocumentFacts);
-      p.book = bookFromFacts(p.facts);
-    }
-    // The workspace may have been forgotten while we yielded: no checkpoint state, no pass.
-    const st0 = spaces.get(p.ws)?.assess_pass;
-    if (!st0 || st0.stamp !== p.stamp || runningPasses.get(p.ws) !== p) return;
-    let s = space(p.ws);
-    let l = lookupsOf(s);
+    let s: WorkspaceRouting | null = null;
+    let l: Lookups | null = null;
     // Main loop, resumed from the committed checkpoint.
     for (;;) {
-      // Re-attach after every await: another server's row (hydrate) or a failed request
-      // (forget) may have replaced this workspace's cached space.
+      if (runningPasses.get(p.ws) !== p) return;
       const cur = spaces.get(p.ws);
-      if (cur !== s) { if (!cur) return; s = cur; l = lookupsOf(s); }
+      if (!cur) return;
+      if (cur !== s || !l) { s = cur; l = lookupsOf(s); }
       const st = s.assess_pass;
       if (!st || st.stamp !== p.stamp || s.assess_watermark?.stamp === p.stamp) return; // replaced or completed elsewhere
       const heap = process.memoryUsage().heapUsed;
       if (heap > assessTuning.heapCeilingMb * 1024 * 1024) {
         // At the ceiling: stop claiming memory, give GC room, checkpoint where we are.
         if (!p.warnedCeiling) { console.warn(`[claim-routing] assessment pass on ${p.ws} at the memory ceiling (${Math.round(heap / 1048576)}MB heap); checkpointing and yielding until it drops.`); p.warnedCeiling = true; }
-        persist(p.ws);
-        await commit(p.ws).catch(() => undefined);
+        await commitCheckpoint();
         await yieldDelay(500);
         continue;
       }
-      const sliceEnd = performance.now() + assessTuning.sliceMs;
+      // Whole-book pre-pass: per-claim facts plus the two cross-claim inputs (certifier
+      // clusters need every claim's doctor; the policy book needs every claim's account).
+      // Time-sliced at sliceBudget() so small books run in one turn while 10k+ books never block.
+      if (!p.facts || !p.book) {
+        const raw: RoutingFacts[] = [];
+        let sliceEnd = performance.now() + sliceBudget();
+        for (const c of p.claims) {
+          raw.push(factsFromPreview(c));
+          if (performance.now() >= sliceEnd) {
+            await yieldTick();
+            if (runningPasses.get(p.ws) !== p) return;
+            sliceEnd = performance.now() + sliceBudget();
+          }
+        }
+        const clustered = markDoctorClusters(raw);
+        if (performance.now() >= sliceEnd) {
+          await yieldTick();
+          if (runningPasses.get(p.ws) !== p) return;
+          sliceEnd = performance.now() + sliceBudget();
+        }
+        const enriched: RoutingFacts[] = [];
+        for (const f of clustered) {
+          enriched.push(withDocumentFacts(f));
+          if (performance.now() >= sliceEnd) {
+            await yieldTick();
+            if (runningPasses.get(p.ws) !== p) return;
+            sliceEnd = performance.now() + sliceBudget();
+          }
+        }
+        p.facts = enriched;
+        p.book = bookFromFacts(enriched);
+        if (performance.now() >= sliceEnd) {
+          await yieldTick();
+          continue;
+        }
+      }
+      const sliceEnd = performance.now() + sliceBudget();
+      const sliceStop = Math.min(p.facts.length, st.total, st.cursor + sliceCap);
       let i = st.cursor;
-      for (; i < p.facts.length && i < st.total && performance.now() < sliceEnd; i++) assessOne(s, l, p.ws, p.facts[i], p.book!, 'claim_book', p.at);
+      for (; i < sliceStop && performance.now() < sliceEnd; i++) assessOne(s, l, p.ws, p.facts[i], p.book, 'claim_book', p.at);
       const done = i >= p.facts.length || i >= st.total;
       st.cursor = i;
-      persist(p.ws);
-      await yieldTick(); // the event loop breathes between every slice, committed or not
-      if (done || Date.now() - p.lastCheckpointAt >= assessTuning.checkpointMs) {
-        await commit(p.ws).catch(() => undefined); // conflict: another server owns the row; our state is stale
+      if (done) break;
+      if (Date.now() - p.lastCheckpointAt >= assessTuning.checkpointMs) {
+        await commitCheckpoint(); // conflict: another server owns the row; our state is stale
         p.lastCheckpointAt = Date.now();
         if (runningPasses.get(p.ws) !== p) return;
-        if (done) break;
       }
+      await breath(); // the event loop breathes between every slice, committed or not
     }
     // Idempotent tail, shared with the old synchronous path: the fictional scenario book is
     // a fixed handful of claims; its payments and the amber settle run once, after the book.
+    if (runningPasses.get(p.ws) !== p || !spaces.has(p.ws)) return;
     s = space(p.ws); l = lookupsOf(s);
     for (const u of universe([], p.withScenarios)) {
       if (u.source !== 'scenario_book') continue;
@@ -817,8 +846,7 @@ async function kickAssessmentPass(p: RunningPass): Promise<void> {
     if (finalStamp !== p.stamp || s.assess_pass?.stamp !== p.stamp) { console.warn(`[claim-routing] assessment pass on ${p.ws} finished against changed inputs; not stamping (a fresh pass will start).`); return; }
     s.assess_watermark = { stamp: p.stamp, at: p.at };
     delete s.assess_pass;
-    persist(p.ws);
-    await commit(p.ws).catch(() => undefined);
+    await commitCheckpoint();
     console.log(`[claim-routing] assessment pass on ${p.ws} complete: ${s.assessments.length} assessed claims on file, inputs stamped ${p.stamp.slice(0, 12)}.`);
   } catch (e) {
     console.error(`[claim-routing] assessment pass on ${p.ws} stopped: ${(e as Error).message}. The checkpoint stays; the next read resumes it.`);

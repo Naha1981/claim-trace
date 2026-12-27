@@ -506,7 +506,7 @@ async function startServer() {
   // workspace router so its own Idempotency-Key handling applies. Recommends only; never pays or declines.
   // A real organisation account never gets the made-up routing scenarios: it starts empty and only ever
   // sees its own claims. The signed-out sample and the fictional sample-role accounts keep them.
-  app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.claimsPreview(), scenarios: (req) => { const u = authUserOf(req)?.user; return !(u && identityTenantName(u.tenant_id)); } }));
+  app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview, scenarios: (req) => { const u = authUserOf(req)?.user; return !(u && identityTenantName(u.tenant_id)); } }));
   app.use('/api/v1', workspaceApiRoutes());
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());

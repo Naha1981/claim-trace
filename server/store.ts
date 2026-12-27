@@ -863,12 +863,6 @@ export class NahaShieldStore {
     });
   }
 
-  /** Detached copy of ONLY `claims_preview` (avoids cloning `audit_log`/`ledger_entries` or re-verifying the evidence chain when a caller only needs the claim book). */
-  claimsPreview(): ClaimPreviewRecord[] {
-    this.assertUsable();
-    return structuredClone(this.state.claims_preview);
-  }
-
   // Command boundaries own caller data before any await and detach results.
   // This prevents reference-based edits, not concurrent commands or partial commits.
   async auditForExport(): Promise<AuditLogRecord[]> {
