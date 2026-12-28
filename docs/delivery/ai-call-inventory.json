@@ -27,14 +27,14 @@
     },
     {
       "file": "server/cloudIntelligence.ts",
-      "line": 92,
+      "line": 95,
       "kind": "operator_key_text_transport",
       "anchor": "fetcher(",
       "target": "Operator API key, OpenAI-compatible chat completions (CLAIMTRACE_MODEL_MODE=cloud_api); remote; synthetic hosts only; ID, phone, email and bank numbers redacted first (not names); drafts only"
     },
     {
       "file": "server/cloudIntelligence.ts",
-      "line": 214,
+      "line": 217,
       "kind": "operator_key_text_transport",
       "anchor": "fetcher(",
       "target": "Operator API key, OpenAI-compatible chat completions (CLAIMTRACE_MODEL_MODE=cloud_api); remote; synthetic hosts only; ID, phone, email and bank numbers redacted first (not names); drafts only"
@@ -204,10 +204,10 @@
     "server/claimRouting.ts": "c7e643475d154ecec708e7fc0a091c3c53dc15cd78fc41ee06da0b207416d68e",
     "server/claimsAgentsAssertion.ts": "b42fc08b4031b53e44b967d7112fcc8c2c7d7a50f1b565b893bb1a4a7b23fbb9",
     "server/claimsAgentsBackend.ts": "ad6aeeb416b53cd30ba511073467b1253f98d559e4b4f8cb258554d93853f82c",
-    "server/claimsAgentsBridge.ts": "e462d34b9a10a04881a0ce5e22738eda0466d52e91c98f61e54e42b778e5a3f7",
+    "server/claimsAgentsBridge.ts": "98e879d22b9868238d8200b42c13e0dcbb09b77e867f493ce70c2e39c76b427a",
     "server/claimsAgentsPlaybooks.ts": "d724e724cef0d545e24fef5e3e677897bf0624f6709d4a097cdac0a753f38a48",
     "server/claimsFileParse.ts": "3a2fe882e042d1e7bb009ba360a4f86cbba9af02e01a1849e678af5d433d7aac",
-    "server/cloudIntelligence.ts": "782417cc2efe00082a59fa74b822863ac02b6e3cfde5ee90fa6ef0230212f1d2",
+    "server/cloudIntelligence.ts": "9a3a75f51bf3b4a0fe436d2931a85329297b6763c925b085820a2d9015fe26f9",
     "server/collisionRules.ts": "81557931f1aff9883e1b22d976a47a62c98d14594d8f5aca42787fa227a87931",
     "server/composioSearch.ts": "632502785d428bbbfee39da1f37cb41874176edd0485ed31ea024d6ace36f3c8",
     "server/connectorSsrfGuard.ts": "27d04ca31e4997042137b3e49fb1cbd3a1eb061ebac8e61f1b1c23a5a1fe09d4",
@@ -717,7 +717,7 @@
     "src/lib/tools/safeLink.ts": "27a66d2df2840b6ddfdc78beefc234ffb306ba336c45a375e2d200215d567b13",
     "src/lib/uiSettings.ts": "ba0d2b9dfe1e19a214377a24132b561d2313e5757cdf8cd1f99f843ba35d0e01",
     "src/lib/useCurrentTime.ts": "d959d92a8550d1cddeae4c84814be30150d46b3242f8fffa2bb3c0a4379fab8b",
-    "src/lib/voice/piiRedact.ts": "8e5069a23dfc7061a819d3ebadad9bdd6786cb2c3be8802479e840bc261545eb",
+    "src/lib/voice/piiRedact.ts": "fa36f29e38b85a5de36a891d770524c21b3430b5369575a237501c1de6807067",
     "src/lib/voice/voiceCommands.ts": "a4284cf15bc73c1b92826c62687e785393022d15c4bd882a5b2e658857c79650",
     "src/lib/voice/voskTranscriber.ts": "fcb760483f448ed2af06972dea0aa348dc17e12f6265e903c7fd936bc89f5ec8",
     "src/main.tsx": "9bae4f5e2f746dd6c5121b46d4d0e89ae153192ad96ded1ba389882cfabd117e",

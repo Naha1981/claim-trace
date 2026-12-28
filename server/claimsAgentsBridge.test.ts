@@ -72,6 +72,7 @@ test('signed in: the playbook answers from the organisation\'s own claim, names 
   assert.equal(body.label, 'AI draft for human review');
   const prompt = prompts.at(-1)!;
   assert.ok(prompt.includes('SYN-CLM-A01') && prompt.includes('BI-1663 box 24 word-of-mouth: yes'), 'the claim came from the store');
+  assert.equal(prompt.includes('Synthetic Person A') || prompt.includes('Synthetic Parlour'), false, 'claim names are scrubbed before the prompt reaches a model');
   assert.ok(prompt.includes('Document Evidence Analyst'));
   assert.deepEqual(scopes.at(-1), { workspace: iso.workspaceIdFor(A.tenant_id), signedIn: true }, 'the model ran in organisation A\'s workspace scope');
   const rows = await auditOf(A.tenant_id);
