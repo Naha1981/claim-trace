@@ -167,3 +167,47 @@ test('scoped ?claim= deep link opens that claim’s folder directly', async () =
     assert.match(f.text(), /SYN-CLM-002 · funeral claim folder/);
   } finally { await f.close(); }
 });
+
+test('custody metadata & examination output hash render on ingested items', async () => {
+  await setPreview(false);
+  const ingestedItem = item({
+    evidence_id: 'EVD-9010',
+    case_ref: 'INS-001',
+    title: 'Death Notice / BI-1663: sample.pdf',
+    original_stored: true,
+    attachment_meta: {
+      filename: 'sample.pdf',
+      mime_type: 'application/pdf',
+      declared_mime_type: 'application/octet-stream',
+      detected_mime_type: 'application/pdf',
+      byte_size: 2048,
+      binary_sha256: '1'.repeat(64),
+      capture_mode: 'drag_drop',
+      document_class: 'Death Notice / BI-1663',
+      pii_redactions_count: 1,
+      extracted_refs: ['INS-001'],
+      record_count: 2,
+      ingested_at: '2026-11-29T08:00:00.000Z',
+      processed_at: '2026-11-29T08:00:01.000Z',
+      processor_software: 'ClaimTrace Evidence Ingestion Engine',
+      processor_version: 'nahashield@1.0.0 · pdfjs-dist@6.5.438',
+      examination_status: 'completed',
+      examination_summary: 'Magic-byte header matched application/pdf (2,048 B); 2 page marker(s) parsed; 1 POPIA s19 PII token(s) masked.',
+      examination_output_sha256: '2'.repeat(64),
+    },
+  });
+  const f = await mount({ items: [ingestedItem], allowedClaimRefs: ['INS-001'] });
+  try {
+    const text = f.text();
+    assert.match(text, /Ingestion and processing timestamps/);
+    assert.match(text, /Detected file type and size/);
+    assert.match(text, /application\/pdf \(declared: application\/octet-stream\) · 2,048 bytes/);
+    assert.match(text, /Processing software and version/);
+    assert.match(text, /nahashield@1\.0\.0 · pdfjs-dist@6\.5\.438/);
+    assert.match(text, /Examination status and results/);
+    assert.match(text, /Examination output SHA-256/);
+    assert.match(text, /2222222222222222222222222222222222222222222222222222222222222222/);
+  } finally {
+    await f.close();
+  }
+});

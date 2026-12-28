@@ -10,8 +10,14 @@ process.env.NAHASHIELD_DATA_DIR = fs.mkdtempSync(
   path.join(os.tmpdir(), 'nahashield-originals-test-'),
 );
 
-const { EvidenceOriginals, evidenceOriginalsRoutes, ORIGINAL_REVIEW_ROLES, ORIGINAL_REVIEW_ACCOUNT_ROLES } =
-  await import('./evidenceOriginals');
+const {
+  EvidenceOriginals,
+  evidenceOriginalsRoutes,
+  ORIGINAL_REVIEW_ROLES,
+  ORIGINAL_REVIEW_ACCOUNT_ROLES,
+  verifyStoreEvidenceIntegrity,
+} = await import('./evidenceOriginals');
+const { processEvidencePayload } = await import('../src/lib/engine/evidenceIngestion');
 const { NahaShieldStore } = await import('./store');
 
 const sha = (b: Uint8Array | string) =>
@@ -224,4 +230,108 @@ test('router: an insurer admin account downloads its own originals; other accoun
     assert.equal(cross.status, 404);
   } finally { b.srv.close(); }
   assert.deepEqual([...ORIGINAL_REVIEW_ACCOUNT_ROLES], ['insurer_admin']);
+});
+
+test('integrity sweep: recalculates chain, retained original SHA-256 on disk, and examination output SHA-256; identifies mismatches and missing files', async () => {
+  const wsId = 'ws_' + 'c9'.repeat(16);
+  const store = new NahaShieldStore(wsId, { empty: true, orgName: 'Synthetic Integrity Org' });
+  await store.init();
+
+  const pdfBytes = Buffer.from('%PDF-1.7\n% synthetic evidence document\n1 0 obj /Type /Page endobj\n');
+  const pdfSha = sha(pdfBytes);
+  const processed = processEvidencePayload({
+    bytes: pdfBytes,
+    filename: 'bi1663-sample.pdf',
+    mimeType: 'application/pdf',
+    binarySha256: pdfSha,
+    captureMode: 'drag_drop',
+    ingestedAt: '2026-11-29T09:00:00.000Z',
+    processedAt: '2026-11-29T09:00:01.000Z',
+    processorSoftware: 'ClaimTrace Evidence Ingestion Engine',
+    processorVersion: 'nahashield@1.0.0 · pdfjs-dist@6.5.438',
+  });
+
+  const sealed = await store.appendEvidence({
+    ...baseAppend,
+    content_summary: processed.extracted_summary,
+    attachment_meta: processed.meta,
+    original_bytes: pdfBytes,
+  });
+
+  // 1. Healthy vault passes all 3 checks (chain + original file on disk + examination output hash).
+  const cleanSweep = verifyStoreEvidenceIntegrity(store);
+  assert.equal(cleanSweep.valid, true);
+  assert.equal(cleanSweep.totals.items_checked, 1);
+  assert.equal(cleanSweep.totals.originals_expected, 1);
+  assert.equal(cleanSweep.totals.originals_verified, 1);
+  assert.equal(cleanSweep.totals.examination_hashes_checked, 1);
+  assert.equal(cleanSweep.totals.examination_hashes_mismatched, 0);
+  assert.equal(cleanSweep.mismatches.length, 0);
+
+  // 2. Altering the retained original file on disk is flagged with expected vs recalculated SHA-256.
+  const diskFile = path.join(
+    process.env.NAHASHIELD_DATA_DIR!,
+    'evidence-originals',
+    sha(wsId),
+    pdfSha,
+  );
+  const alteredBytes = Buffer.from('%PDF-1.7\n% altered bytes on disk\n');
+  fs.writeFileSync(diskFile, alteredBytes);
+  const mismatchSweep = verifyStoreEvidenceIntegrity(store);
+  assert.equal(mismatchSweep.valid, false);
+  assert.equal(mismatchSweep.totals.originals_mismatched, 1);
+  assert.equal(mismatchSweep.mismatches[0]?.evidence_id, sealed.evidence_id);
+  assert.equal(mismatchSweep.mismatches[0]?.original_status, 'hash_mismatch');
+  assert.equal(mismatchSweep.mismatches[0]?.expected_binary_sha256, pdfSha);
+  assert.equal(mismatchSweep.mismatches[0]?.actual_binary_sha256, sha(alteredBytes));
+
+  // 3. Deleting the retained original file on disk is flagged as missing_original.
+  fs.rmSync(diskFile, { force: true });
+  const missingSweep = verifyStoreEvidenceIntegrity(store);
+  assert.equal(missingSweep.valid, false);
+  assert.equal(missingSweep.totals.originals_missing, 1);
+  assert.equal(missingSweep.mismatches[0]?.original_status, 'missing_original');
+
+  // Restore exact original bytes on disk, then tamper with examination_summary in memory.
+  fs.writeFileSync(diskFile, pdfBytes);
+  const rawItems = (store as unknown as { state: { evidence_items: Array<{ attachment_meta?: { examination_summary?: string } }> } }).state.evidence_items;
+  rawItems[0].attachment_meta = {
+    ...rawItems[0].attachment_meta!,
+    examination_summary: 'Altered derivative summary after sealing.',
+  };
+  const examMismatch = verifyStoreEvidenceIntegrity(store);
+  assert.equal(examMismatch.valid, false);
+  assert.equal(examMismatch.totals.originals_verified, 1, 'original file itself still matches');
+  assert.equal(examMismatch.totals.examination_hashes_mismatched, 1);
+  assert.equal(examMismatch.mismatches[0]?.examination_hash_status, 'hash_mismatch');
+
+  // 4. Router POST /verify-integrity enforces claim-book role gate and logs EVIDENCE_INTEGRITY_SWEEP_RUN.
+  const app = express();
+  const actor = () => ({ role: 'head_of_forensics' as never, userId: 'usr_forensics' });
+  const account = (req: express.Request) => String(req.header('x-test-account-role') || '') || null;
+  app.use('/api/vault', evidenceOriginalsRoutes(() => store, actor, account));
+  const srv = app.listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  try {
+    const denied = await fetch(`${base}/api/vault/verify-integrity`, {
+      method: 'POST',
+      headers: { 'x-test-account-role': 'policyholder' },
+    });
+    assert.equal(denied.status, 403);
+
+    const allowed = await fetch(`${base}/api/vault/verify-integrity`, {
+      method: 'POST',
+      headers: { 'x-test-account-role': 'insurer_admin' },
+    });
+    assert.equal(allowed.status, 200);
+    const body = (await allowed.json()) as { ok: boolean; integrity_sweep: { valid: boolean; totals: { examination_hashes_mismatched: number } } };
+    assert.equal(body.ok, true);
+    assert.equal(body.integrity_sweep.valid, false);
+    assert.equal(body.integrity_sweep.totals.examination_hashes_mismatched, 1);
+    const audit = store.getSnapshot().audit_log.find((a) => a.action === 'EVIDENCE_INTEGRITY_SWEEP_RUN');
+    assert.ok(audit, 'EVIDENCE_INTEGRITY_SWEEP_RUN audited');
+  } finally {
+    srv.close();
+  }
 });

@@ -5,10 +5,23 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { dataPath } from './dataPaths';
 import type { NahaShieldStore } from './store';
-import type { RoleId } from '../src/lib/engine/types';
+import type {
+  EvidenceIntegritySweepResult,
+  EvidenceItemIntegrityResult,
+  RoleId,
+} from '../src/lib/engine/types';
+import { verifyEvidenceChain } from '../src/lib/engine/vault';
+import { computeExaminationOutputHash } from '../src/lib/engine/evidenceIngestion';
 import { personKey } from './userRateLimit';
 
 const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
+
+export interface OriginalFileVerifyOutcome {
+  status: 'verified' | 'hash_mismatch' | 'missing_original';
+  expected_sha256: string;
+  actual_sha256: string | null;
+  byte_size_on_disk: number | null;
+}
 
 /** Private content-addressed originals, never under the public/static tree. */
 export class EvidenceOriginals {
@@ -36,6 +49,156 @@ export class EvidenceOriginals {
     if (sha(bytes) !== hash) throw Error('Original evidence integrity check failed');
     return bytes;
   }
+  verify(org: string, expectedHash: string, expectedByteSize?: number | null): OriginalFileVerifyOutcome {
+    const filename = this.filename(org, expectedHash);
+    let bytes: Buffer;
+    try {
+      bytes = fs.readFileSync(filename);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return {
+          status: 'missing_original',
+          expected_sha256: expectedHash,
+          actual_sha256: null,
+          byte_size_on_disk: null,
+        };
+      }
+      throw error;
+    }
+    const actual = sha(bytes);
+    const sizeMismatch =
+      typeof expectedByteSize === 'number' && bytes.length !== expectedByteSize;
+    if (actual !== expectedHash || sizeMismatch) {
+      return {
+        status: 'hash_mismatch',
+        expected_sha256: expectedHash,
+        actual_sha256: actual,
+        byte_size_on_disk: bytes.length,
+      };
+    }
+    return {
+      status: 'verified',
+      expected_sha256: expectedHash,
+      actual_sha256: actual,
+      byte_size_on_disk: bytes.length,
+    };
+  }
+}
+
+/**
+ * Recalculates every chain link, retained original binary SHA-256 on disk, and
+ * recorded examination-output SHA-256 across an organisation's vault without
+ * altering stored records.
+ */
+export function verifyStoreEvidenceIntegrity(
+  store: NahaShieldStore,
+  originals = new EvidenceOriginals(),
+): EvidenceIntegritySweepResult {
+  const snap = store.getSnapshot();
+  const chain = verifyEvidenceChain(snap.evidence_items);
+  const orgKey = snap.org_id.startsWith('ws_') ? snap.org_id : 'original';
+  const checkedAt = new Date().toISOString();
+
+  let originalsExpected = 0;
+  let originalsVerified = 0;
+  let originalsMismatched = 0;
+  let originalsMissing = 0;
+  let examinationHashesChecked = 0;
+  let examinationHashesMismatched = 0;
+
+  const items: EvidenceItemIntegrityResult[] = snap.evidence_items.map((item) => {
+    const mismatchReasons: string[] = [];
+    const chainLinkValid = !(!chain.valid && chain.failed_evidence_id === item.evidence_id);
+    if (!chainLinkValid && chain.reason) {
+      mismatchReasons.push(chain.reason);
+    }
+
+    let originalStatus: EvidenceItemIntegrityResult['original_status'] = 'not_retained';
+    const expectedBinarySha: string | null = item.attachment_meta?.binary_sha256 ?? null;
+    let actualBinarySha: string | null = null;
+    let byteSizeOnDisk: number | null = null;
+
+    if (item.original_stored) {
+      originalsExpected += 1;
+      if (!expectedBinarySha || !/^[a-f0-9]{64}$/.test(expectedBinarySha)) {
+        originalStatus = 'hash_mismatch';
+        originalsMismatched += 1;
+        mismatchReasons.push(
+          `Original marked stored on ${item.evidence_id} without a valid recorded binary_sha256`,
+        );
+      } else {
+        const check = originals.verify(orgKey, expectedBinarySha, item.attachment_meta?.byte_size ?? null);
+        originalStatus = check.status;
+        actualBinarySha = check.actual_sha256;
+        byteSizeOnDisk = check.byte_size_on_disk;
+        if (check.status === 'verified') {
+          originalsVerified += 1;
+        } else if (check.status === 'missing_original') {
+          originalsMissing += 1;
+          mismatchReasons.push(
+            `Retained original file missing on disk for ${item.evidence_id} (expected SHA-256 ${expectedBinarySha.slice(0, 16)}…)`,
+          );
+        } else {
+          originalsMismatched += 1;
+          mismatchReasons.push(
+            `Retained original SHA-256 or byte-size mismatch on ${item.evidence_id} (expected ${expectedBinarySha.slice(0, 16)}…, recalculated ${(actualBinarySha ?? 'none').slice(0, 16)}…)`,
+          );
+        }
+      }
+    }
+
+    let examinationHashStatus: EvidenceItemIntegrityResult['examination_hash_status'] = 'not_recorded';
+    const expectedExamSha = item.attachment_meta?.examination_output_sha256 ?? null;
+    let actualExamSha: string | null = null;
+    if (item.attachment_meta && expectedExamSha) {
+      examinationHashesChecked += 1;
+      actualExamSha = computeExaminationOutputHash(item.attachment_meta);
+      if (actualExamSha === expectedExamSha) {
+        examinationHashStatus = 'verified';
+      } else {
+        examinationHashStatus = 'hash_mismatch';
+        examinationHashesMismatched += 1;
+        mismatchReasons.push(
+          `Examination output SHA-256 mismatch on ${item.evidence_id} (expected ${expectedExamSha.slice(0, 16)}…, recalculated ${actualExamSha.slice(0, 16)}…)`,
+        );
+      }
+    }
+
+    return {
+      evidence_id: item.evidence_id,
+      case_ref: item.case_ref,
+      title: item.title,
+      chain_link_valid: chainLinkValid,
+      original_status: originalStatus,
+      expected_binary_sha256: expectedBinarySha,
+      actual_binary_sha256: actualBinarySha,
+      byte_size_on_disk: byteSizeOnDisk,
+      examination_hash_status: examinationHashStatus,
+      expected_examination_sha256: expectedExamSha,
+      actual_examination_sha256: actualExamSha,
+      mismatch_reasons: mismatchReasons,
+    };
+  });
+
+  const mismatches = items.filter((row) => row.mismatch_reasons.length > 0);
+  const valid = chain.valid && mismatches.length === 0;
+
+  return {
+    checked_at: checkedAt,
+    valid,
+    chain,
+    totals: {
+      items_checked: items.length,
+      originals_expected: originalsExpected,
+      originals_verified: originalsVerified,
+      originals_mismatched: originalsMismatched,
+      originals_missing: originalsMissing,
+      examination_hashes_checked: examinationHashesChecked,
+      examination_hashes_mismatched: examinationHashesMismatched,
+    },
+    mismatches,
+    items,
+  };
 }
 
 /** Roles allowed to download retained evidence originals. */
@@ -111,6 +274,35 @@ export function evidenceOriginalsRoutes(
       res.json({ claim_id: claimId, reads: store.evidenceReadsFor(claimId) });
     } catch {
       res.status(503).json({ error: 'The audit trail could not be read from storage just now. Nothing was changed.', code: 'AUDIT_UNAVAILABLE' });
+    }
+  });
+  r.post('/verify-integrity', readsLimiter, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const account = accountRole(req);
+    if (account !== null && NO_CLAIM_BOOK_ACCOUNTS.has(account)) {
+      res.status(403).json({ error: 'Your role cannot run evidence integrity checks. Claims, investigation and audit roles can.', code: 'ROLE_NOT_ALLOWED' });
+      return;
+    }
+    const desk = actor(req);
+    try {
+      const store = getStore();
+      const integrity_sweep = verifyStoreEvidenceIntegrity(store);
+      await store.logAudit({
+        actor_role: (account && ORIGINAL_REVIEW_ACCOUNT_ROLES.has(account) ? account : desk.role) as RoleId,
+        actor_id: desk.userId,
+        action: 'EVIDENCE_INTEGRITY_SWEEP_RUN',
+        object_type: 'evidence_vault',
+        object_id: store.getSnapshot().org_id,
+        details: {
+          valid: integrity_sweep.valid,
+          chain_valid: integrity_sweep.chain.valid,
+          ...integrity_sweep.totals,
+          mismatch_ids: integrity_sweep.mismatches.map((m) => m.evidence_id),
+        },
+      });
+      res.json({ ok: true, verification: integrity_sweep.chain, integrity_sweep });
+    } catch {
+      res.status(503).json({ error: 'Evidence storage could not be checked right now. Nothing was changed.', code: 'INTEGRITY_CHECK_UNAVAILABLE' });
     }
   });
   return r;

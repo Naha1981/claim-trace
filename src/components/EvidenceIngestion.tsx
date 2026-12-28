@@ -553,8 +553,11 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               </div>
               <div className="font-mono text-[11px] text-emerald-200/85 tabular-nums">
                 File SHA-256 {shortHash(confirmation.ingestion.binary_sha256)} · Chain{' '}
-                {shortHash(confirmation.chain_hash)} ·{' '}
-                {confirmation.ingestion.pii_redactions_count} POPIA PII redaction(s)
+                {shortHash(confirmation.chain_hash)}
+                {confirmation.ingestion.examination_output_sha256
+                  ? ` · Exam SHA-256 ${shortHash(confirmation.ingestion.examination_output_sha256)}`
+                  : ''}{' '}
+                · {confirmation.ingestion.pii_redactions_count} POPIA PII redaction(s)
               </div>
             </div>
           </div>

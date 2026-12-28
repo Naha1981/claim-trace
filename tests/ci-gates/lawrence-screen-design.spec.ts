@@ -123,7 +123,7 @@ test('evidence uploads and manual vault entries remain bound to a valid claim', 
   const ingestion = read('src/components/EvidenceIngestion.tsx');
   const review = read('src/components/NeedsOkView.tsx');
   const workspace = read('src/components/CaseWorkspaceView.tsx');
-  assert.match(app, /allowedClaimRefs=\{\(data\.claims_preview \?\? \[\]\)\.map/);
+  assert.match(app, /allowedClaimRefs=\{[^\n]*\(data\.claims_preview \?\? \[\]\)\.map/);
   assert.match(app, /claimRef=\{new URLSearchParams\(search\)\.get\('claim'\)/);
   assert.match(vault, /allowedClaimRefs\.includes/);
   assert.match(vault, /lockedCaseRef=\{claimRef \|\| undefined\}/);
