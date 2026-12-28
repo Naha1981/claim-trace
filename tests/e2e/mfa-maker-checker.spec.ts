@@ -45,10 +45,10 @@ const apiHeaders = (token: string, role: string, origin: string, idem?: string):
 /** Sign in through the main sign-in card (named sample store first, then organisation accounts). */
 async function signInWithEmail(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
-  const form = page.locator('form.ct-login-form');
-  await form.getByLabel('Email').fill(email);
+  const form = page.locator('#v2-panel-signin');
+  await form.getByLabel('Work email').fill(email);
   await form.getByLabel('Password').fill(password);
-  await form.getByRole('button', { name: 'Sign in with email' }).click();
+  await form.getByRole('button', { name: 'Sign in' }).click();
 }
 
 test.describe('TOTP MFA enrolment', () => {
@@ -64,11 +64,13 @@ test.describe('TOTP MFA enrolment', () => {
 
     // 1. Sign up a brand-new organisation; the creator lands signed in with MFA off.
     await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Sign up' }).click();
+    await page.getByRole('tab', { name: 'Create organisation' }).click();
     await page.getByLabel('Organisation name').fill('MFA Enrol QA (fictional)');
     await page.getByLabel('Work email').fill(email);
-    await page.getByLabel('Password (at least 10 characters)').fill(password);
-    await page.getByRole('button', { name: 'Create organisation account' }).click();
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByLabel('Confirm password').fill(password);
+    await page.locator('.v2-check input[type="checkbox"]').check();
+    await page.getByRole('button', { name: 'Create isolated workspace' }).click();
     await expect.poll(async () => page.evaluate(() => localStorage.getItem('nahashield-auth-session')), { timeout: 20_000 }).toContain('"role":"insurer_admin"');
 
     // 2. Settings: generate the secret and confirm it with a code from a real
@@ -88,13 +90,13 @@ test.describe('TOTP MFA enrolment', () => {
     //    now stops at the challenge, a wrong code is refused, the right one lands.
     await page.evaluate(() => localStorage.removeItem('nahashield-auth-session'));
     await signInWithEmail(page, email, password);
-    const form = page.locator('form.ct-login-form');
+    const form = page.locator('#v2-panel-signin');
     await expect(form.getByLabel('Authenticator code')).toBeVisible({ timeout: 20_000 });
     await form.getByLabel('Authenticator code').fill('000000');
     await form.getByRole('button', { name: 'Confirm code' }).click();
     // A wrong code is refused; the screen never says whether the code or the
     // account was wrong (401s share one plain message).
-    await expect(page.getByRole('alert')).toContainText('Sign in again', { timeout: 20_000 });
+    await expect(page.getByRole('alert')).toContainText(/verification code didn't match|Sign in again/i, { timeout: 20_000 });
     await form.getByLabel('Authenticator code').fill(totp(secret));
     await form.getByRole('button', { name: 'Confirm code' }).click();
     await expect.poll(async () => page.evaluate(() => localStorage.getItem('nahashield-auth-session')), { timeout: 20_000 }).toContain(email);

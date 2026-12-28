@@ -28,6 +28,14 @@ test('config: https chat-completions URL, a real key and a model name are requir
     { CLAIMTRACE_AI_API_KEY: 'short' },
     { CLAIMTRACE_AI_MODEL: 'bad model name' },
   ]) assert.throws(() => cloudModelConfig({ ...ENV, ...bad }), /CLOUD_MODEL_CONFIG_REQUIRED/);
+  for (const grok of [
+    { CLAIMTRACE_AI_API_URL: 'https://api.x.ai/v1/chat/completions', CLAIMTRACE_AI_MODEL: 'grok-2-latest' },
+    { CLAIMTRACE_AI_MODEL: 'grok-3' },
+    { CLAIMTRACE_AI_MODEL: 'x-ai/grok-2' },
+  ]) assert.throws(() => cloudModelConfig({ ...ENV, ...grok }), /CLOUD_MODEL_NON_OPEN_SOURCE_BLOCKED/);
+  for (const oss of ['meta-llama/Llama-3.3-70B-Instruct', 'Qwen/Qwen2.5-72B-Instruct', 'mistralai/Mistral-Small-24B-Instruct-2501']) {
+    assert.equal(cloudModelConfig({ ...ENV, CLAIMTRACE_AI_MODEL: oss }).model, oss);
+  }
   const status = cloudModelStatus(ENV);
   assert.deepEqual(status, { mode: 'cloud_api', configured: true, provider_host: 'ai.example.invalid', model: 'synthetic-model-1' });
   assert.equal(JSON.stringify(status).includes(KEY), false);

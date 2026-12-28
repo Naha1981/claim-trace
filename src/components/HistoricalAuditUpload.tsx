@@ -6,6 +6,7 @@ import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 import { useDataMode } from '../lib/uiSettings';
 
 type Job = { id: string; state: string; expected_bytes: number; received_bytes: number; next_chunk: number; error?: string; result_sha256?: string };
+let retainedSessionAudit: { job: Job | null; id: string; message: string } | null = null;
 async function api(path: string, init: RequestInit = {}) {
   const response = await fetch('/api/historical-audits' + path, { ...init, headers: { ...authHeader(), ...init.headers } });
   if (!response.ok) { const result = await response.json().catch(() => ({})); throw Error(friendlyMessage(response.status, result, 'The upload did not finish. No result is claimed.')); }
@@ -15,12 +16,12 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
   // Insurer data: the server takes the organisation's own file (server/historicalAuditJobs.ts), so the sample-only wording does not apply.
   const own = useDataMode() === 'insurer';
   const [file, setFile] = React.useState<File | null>(null);
-  const [job, setJob] = React.useState<Job | null>(null);
-  const [id, setId] = React.useState('');
+  const [job, setJob] = React.useState<Job | null>(() => retainedSessionAudit?.job ?? null);
+  const [id, setId] = React.useState(() => retainedSessionAudit?.id ?? '');
   const [consent, setConsent] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
-  const [message, setMessage] = React.useState('');
+  const [message, setMessage] = React.useState(() => retainedSessionAudit?.message ?? '');
   const key = React.useRef(crypto.randomUUID());
   const lock = React.useRef(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,10 +34,14 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
   async function refresh(jobId: string) {
     const saved: Job = await (await api(`/jobs/${encodeURIComponent(jobId)}`)).json();
     if (!mounted.current) return;
-    setJob(saved); setId(saved.id); setMessage(`${saved.state}: ${saved.received_bytes.toLocaleString()} / ${saved.expected_bytes.toLocaleString()} source bytes saved.`);
+    const runningMsg = `${saved.state}: ${saved.received_bytes.toLocaleString()} / ${saved.expected_bytes.toLocaleString()} source bytes saved.`;
+    setJob(saved); setId(saved.id); setMessage(runningMsg);
     if (saved.state === 'completed') {
       const result = await (await api(`/jobs/${encodeURIComponent(jobId)}/result`)).json();
-      onResult(result); setMessage(`Audit completed. ${result.ingest_report.rows_used.toLocaleString()} source rows analysed; no verified money booked.`);
+      const doneMsg = `Audit completed. ${result.ingest_report.rows_used.toLocaleString()} source rows analysed; no verified money booked.`;
+      retainedSessionAudit = { job: saved, id: saved.id, message: doneMsg };
+      setMessage(doneMsg);
+      onResult(result);
     } else if (saved.state === 'running') {
       timer.current = setTimeout(() => { void refresh(jobId).catch(cause => setError(String(cause))); }, 750);
     } else if (saved.error) setError(saved.error);
@@ -78,7 +83,7 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
     <label>{own ? 'Historical claims file' : 'Synthetic historical source'}<input aria-label={own ? 'Historical claims file' : 'Synthetic historical source'} type="file" accept=".csv,.xlsx,.json" disabled={busy || job?.state === 'running'} onChange={event => { setFile(event.target.files?.[0] || null); setError(''); }}/></label>
     <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> {own ? 'I confirm this file holds my organisation’s claims and understand that saved candidates are not proven outcomes.' : 'I confirm this is fictional test data and understand that saved candidates are not proven outcomes.'}</label>
     <div className="network-controls"><button type="button" disabled={busy || !file || !consent || job?.state === 'running'} onClick={() => void upload()}>Upload or resume audit</button>
-      <button type="button" disabled={busy || job?.state === 'running'} onClick={() => { key.current = crypto.randomUUID(); setId(''); setJob(null); setMessage('New audit selected. Earlier saved jobs remain unchanged.'); }}>Start another audit</button></div>
+      <button type="button" disabled={busy || job?.state === 'running'} onClick={() => { retainedSessionAudit = null; key.current = crypto.randomUUID(); setId(''); setJob(null); setMessage('New audit selected. Earlier saved jobs remain unchanged.'); }}>Start another audit</button></div>
     <label>Saved historical audit ID<input aria-label="Saved historical audit ID" value={id} disabled={busy || job?.state === 'running'} onChange={event => setId(event.target.value)}/></label>
     <button type="button" disabled={busy || !id} onClick={() => void task(async () => { await refresh(id); })}>Reload saved historical audit</button>
     {job?.state === 'completed' && <div className="network-controls"><button type="button" disabled={busy} onClick={() => void download('pdf')}>Download server PDF review pack</button><button type="button" disabled={busy} onClick={() => void download('xlsx')}>Download server Excel review pack</button><button type="button" disabled={busy} onClick={() => void download('source')}>Download original audit source</button></div>}

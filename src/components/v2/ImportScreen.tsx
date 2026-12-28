@@ -14,6 +14,10 @@ import { RouteIcon } from './Status';
 import { downloadText, sha256Of } from './api';
 import { V2Link } from './bits';
 import type { CanonicalColumn } from '../../lib/engine/claimsFileIngest';
+import type { RoleId } from '../../lib/engine/types';
+import type { NavRoute } from '../LayoutShell';
+
+const IntakeView = React.lazy(() => import('../IntakeView').then((m) => ({ default: m.IntakeView })));
 
 // Screen 04: upload, confirm mapping, read and check, triage results. The file goes to the same
 // server route as before (/api/intake/store-file) with the mapping the person confirmed.
@@ -37,6 +41,7 @@ async function storeFile(p: Picked, mapping: Mapping | null): Promise<QueueResul
 }
 
 export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }) {
+  const [mode, setMode] = React.useState<'file' | 'connectors'>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'connectors' ? 'connectors' : 'file'));
   const [step, setStep] = React.useState(0);
   const [picked, setPicked] = React.useState<Picked | null>(null);
   const [mapping, setMapping] = React.useState<Mapping>({});
@@ -80,9 +85,21 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
 
   const skipped = (result?.rows ?? []).filter((r) => r.status === 'skipped');
   const msg = result ? intakeSaveMessage(result) : null;
+  const activeRole = (role === 'insurer_admin' ? 'head_of_forensics' : (role ?? 'head_of_forensics')) as RoleId;
   return (
     <div className="v2-page v2-import" data-testid="v2-import">
-      <header className="v2-page-head"><h1>Import claims</h1></header>
+      <header className="v2-page-head">
+        <h1>Import claims</h1>
+        <div className="v2-pills" role="tablist" aria-label="Import mode">
+          <button type="button" role="tab" aria-selected={mode === 'file'} className={`v2-pill${mode === 'file' ? ' is-on' : ''}`} onClick={() => setMode('file')}>Upload file</button>
+          <button type="button" role="tab" aria-selected={mode === 'connectors'} className={`v2-pill${mode === 'connectors' ? ' is-on' : ''}`} onClick={() => setMode('connectors')}>Connectors &amp; import log</button>
+        </div>
+      </header>
+      {mode === 'connectors' ? (
+        <React.Suspense fallback={<p role="status" className="v2-muted">Loading intake connectors…</p>}>
+          <IntakeView onNavigate={(r: NavRoute) => onNavigate(r)} activeRole={activeRole} />
+        </React.Suspense>
+      ) : (<>
       <ol className="v2-stepper" aria-label="Import steps">
         {STEPS.map((s, i) => <li key={s} className={i === step ? 'is-on' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>{i + 1}. {s}</li>)}
       </ol>
@@ -168,6 +185,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
           </>}
         </section>
       </div>
+      </>)}
     </div>
   );
 }

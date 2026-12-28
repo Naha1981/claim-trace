@@ -47,8 +47,8 @@ test('Draft a letter: ask creates a waiting draft, approval records it, and noth
   expect(asked.status()).toBe(200);
   const askedBody = await asked.json();
   expect((askedBody.answers as Array<{ reply: string }>).map((a) => a.reply).join(' ')).toContain('draft(s) ready to review');
-  const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; title: string; status: string }>;
-  const card = cards.find((c) => c.kind === 'send' && c.title.includes('Ask the parlour for its invoice') && c.status === 'awaiting_approval')!;
+  const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; title: string; summary?: string; status: string }>;
+  const card = cards.find((c) => c.kind === 'send' && `${c.title} ${c.summary ?? ''}`.includes('Ask the parlour for its invoice') && c.status === 'awaiting_approval')!;
   expect(card, 'waiting draft card exists').toBeTruthy();
   const decided = await page.evaluate(async (id: string) => {
     const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'approve' }) });
@@ -83,9 +83,12 @@ test('group room: one question, every bot answers by name', async ({ page }) => 
   const body = await asked.json();
   const answers = body.answers as Array<{ bot: { name: string }; reply: string }>;
   expect(answers).toHaveLength(6);
-  for (const name of ['Claims SLA & Completeness', 'Document Evidence', 'Entity & Geospatial', 'Network, Timeline & Payout Pattern', 'Integration Auditor', 'ClaimTrace Assistant']) {
+  for (const name of ['Claims SLA & Completeness', 'Document Evidence', 'Entity & Geospatial', 'Network, Timeline & Payout Pattern', 'Tool & Integration Auditor', 'ClaimTrace Assistant']) {
     expect(answers.some((a) => a.bot.name === name), name).toBe(true);
   }
+  await expect(page.getByTestId('v2-ai-tools')).toBeVisible();
+  await expect(page.getByTestId('v2-ai-open-room')).toBeVisible();
+  await expect(page.getByTestId('v2-ai-open-bots')).toBeVisible();
 });
 
 // Phase D: the bot builder with review, per-bot chats and the stop switches. The second person

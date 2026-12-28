@@ -37,13 +37,13 @@ export function TriageScreen({ entries, recoveryCases, onNavigate, demo }: { ent
         <button type="button" className="v2-btn v2-btn-primary" onClick={() => onNavigate('/intake')}>Import claims file</button>
       </header>
 
-      <div className="v2-route-cards">
+      <div className="v2-route-cards" data-testid="triage-tiles">
         {ROUTE_ORDER.map((l) => <RouteCard key={l} light={l} count={m?.counts?.[l] ?? null} cents={m?.value_cents?.[l] ?? null} onNavigate={onNavigate} />)}
       </div>
 
       <div className="v2-triage-grid">
         <NeedsTable overview={routing.data} now={now} onNavigate={onNavigate} total={total} signedOut={!routing.data && Boolean(routing.signInNeeded)} />
-        <LookBack entries={entries} recoveryCases={recoveryCases} overview={overview} demo={demo} />
+        <LookBack entries={entries} recoveryCases={recoveryCases} overview={overview} demo={demo} onNavigate={onNavigate} />
       </div>
       <p className="v2-foot-note">Decision support only. A person decides every payout and decline. Leads, not findings.</p>
     </div>
@@ -124,7 +124,7 @@ function NeedsTable({ overview, now, onNavigate, total, signedOut }: { overview:
   );
 }
 
-function LookBack({ entries, recoveryCases, overview, demo }: { entries: LedgerEntryInput[]; recoveryCases: RecoveryCaseInput[]; overview: RoutingOverview | null; demo: boolean }) {
+function LookBack({ entries, recoveryCases, overview, demo, onNavigate }: { entries: LedgerEntryInput[]; recoveryCases: RecoveryCaseInput[]; overview: RoutingOverview | null; demo: boolean; onNavigate: (r: string) => void }) {
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const s = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
   const { net } = executiveAttribution(s);
@@ -133,7 +133,10 @@ function LookBack({ entries, recoveryCases, overview, demo }: { entries: LedgerE
   const z = (n: number) => formatZar(n).replace(/\u00a0/g, ' ');
   return (
     <section className="v2-card v2-lookback" aria-labelledby="v2-lb-h" data-testid="v2-lookback">
-      <h2 id="v2-lb-h">Closed 6-month look-back</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <h2 id="v2-lb-h">Closed 6-month look-back</h2>
+        <button type="button" className="v2-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
+      </div>
       <p className="v2-net"><span>Net value</span> <strong data-testid="v2-net">{z(net)}</strong></p>
       <p className="v2-muted v2-small" data-testid="v2-net-formula">Protected {z(s.incremental_protected_live)} + saved {z(s.futile_spend_avoided)} − review {z(s.fp_review_cost_total)} − legal {z(s.legal_costs_spent)}{demo ? '. Sample figures.' : ''}</p>
       <div className="v2-tiles">

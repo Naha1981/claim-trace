@@ -19,11 +19,13 @@ test('a brand-new sign-up keeps admin controls, starts blank, and sees real rout
 
   // 1. Sign up through the real form.
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('tab', { name: 'Sign up' }).click();
+  await page.getByRole('tab', { name: 'Create organisation' }).click();
   await page.getByLabel('Organisation name').fill('Creator QA Mutual (fictional)');
   await page.getByLabel('Work email').fill(email);
-  await page.getByLabel('Password (at least 10 characters)').fill('CreatorQa#2026x');
-  await page.getByRole('button', { name: 'Create organisation account' }).click();
+  await page.getByLabel('Password', { exact: true }).fill('CreatorQa#2026x');
+  await page.getByLabel('Confirm password').fill('CreatorQa#2026x');
+  await page.locator('.v2-check input[type="checkbox"]').check();
+  await page.getByRole('button', { name: 'Create isolated workspace' }).click();
   await expect.poll(async () => page.evaluate(() => localStorage.getItem('nahashield-auth-session')), { timeout: 20_000 }).toContain('"extraRoles":["routing_viewer"]');
   const session = JSON.parse((await page.evaluate(() => localStorage.getItem('nahashield-auth-session')))!);
   expect(session.role).toBe('insurer_admin');
@@ -36,11 +38,9 @@ test('a brand-new sign-up keeps admin controls, starts blank, and sees real rout
 
   // 3. Import fictional claims: they land in this organisation's own queue.
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Upload claims file, PDF or scan').setInputFiles({ name: 'creator-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
-  const add = page.getByTestId('add-to-queue-btn');
-  await expect(add).toBeVisible({ timeout: 20_000 });
-  await add.click();
-  await expect(page.getByTestId('queue-summary')).toContainText('2 claims added to your queue');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'creator-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+  await page.getByRole('button', { name: 'Confirm and run checks' }).click();
+  await expect(page.getByTestId('v2-import-summary')).toContainText('2 claims added to your queue', { timeout: 20_000 });
 
   // 4. The Route column shows real route text on every row: never "Not shown for your role".
   await page.goto('/claims', { waitUntil: 'domcontentloaded' });

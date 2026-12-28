@@ -367,7 +367,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
   const body = adminBlocked
     ? <section className="v2-card v2-pad" data-testid="admin-restricted"><p>{SETTINGS_ADMIN_MESSAGE}</p>{role === 'head_of_forensics' && <a href="/settings/integrations">View read-only Integrations status</a>}<button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Daily Triage</button></section>
     : switchedOff
-      ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
+      ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><h1>Not on this site</h1><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
       : <React.Fragment key={props.activeRoute}>{props.children}</React.Fragment>;
   return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo} needsOkCount={props.needsOkCount} anomalyAlerts={props.anomalyAlerts} anomalyThresholdPct={props.anomalyThresholdPct} ledgerAlerts={v2LedgerAlerts} onAcknowledgeAlert={props.onAcknowledgeAlert} onInspectHeatmap={props.onInspectHeatmap}>{body}</ShellV2>;
 };

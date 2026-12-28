@@ -23,6 +23,7 @@ import { buildLegalPack } from '../lib/engine/legalPack';
 import { useDataMode } from '../lib/uiSettings';
 import { safeErrorText } from '../lib/friendlyError';
 import { evaluateLedgerEntry } from '../lib/engine/ledger';
+import { RecoveryFinancialPosition } from './RecoveryFinancialPosition';
 import { recoveryRouteLanguage } from './v2/sectionModel';
 
 interface RecoveryDeskViewProps {
@@ -1114,6 +1115,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           </form>
         </div>
       )}
+      <RecoveryFinancialPosition role={activeRole} />
     </div>
   );
 };

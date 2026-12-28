@@ -1,18 +1,23 @@
 import React from 'react';
-import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun, FileText, Plug } from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun, FileText, Plug, Ellipsis } from 'lucide-react';
 import { useTheme } from './theme';
 import { LogoIcon, Wordmark } from './Logo';
 import { V2_NAV, V2_NAV_GROUPS, RAIL_ROUTES } from './nav';
 import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
 import { roleLabel } from '../../lib/auth/roleAccess';
-import { useAgentsMenu } from '../../lib/uiSettings';
+import { useAgentsMenu, useDataMode } from '../../lib/uiSettings';
+import { routeShown } from '../../lib/practiceScreens';
 import { tenantLogout, clearRefreshToken } from '../../lib/auth/tenantAuth';
 import { leaveSample, lookingAround } from '../../lib/sampleAccess';
 import { getSession } from '../../lib/engine/tenantAccess';
 import { DEMO_PREVIEW_ROLE_LABEL } from '../../lib/demoPreviewWords';
-import { pageFor } from '../../navigation';
+import { ALL_PAGES, canonicalRoute, pageFor, sectionFor } from '../../navigation';
 import { AlertsMenu } from '../shell/AlertsMenu';
+import { VoiceMic } from '../VoiceMic';
+import { ReportBugButton } from '../ReportBug';
 import type { AnomalyAlertRecord } from '../../lib/engine/anomaly';
+
+const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
   triage: LayoutDashboard, 'needs-ok': ClipboardCheck, claims: Briefcase, recoveries: HandCoins, savings: PiggyBank,
@@ -44,7 +49,29 @@ export interface ShellProps {
 export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, children,
   anomalyAlerts = [], anomalyThresholdPct = 75, ledgerAlerts = [], onAcknowledgeAlert, onInspectHeatmap }: ShellProps) {
   const agents = useAgentsMenu();
+  const dataMode = useDataMode();
   const [theme, toggleTheme] = useTheme();
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const moreRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    if (!moreOpen) return;
+    const down = (e: MouseEvent) => { if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+  }, [moreOpen]);
+  const voicePages = React.useMemo(
+    () => ALL_PAGES
+      .filter((p) => {
+        const canon = canonicalRoute(p.route);
+        if (!routeShown(dataMode, canon)) return false;
+        if (agents === 'off' && (AGENT_MENU_ROUTES.has(canon) || canon.startsWith('/ai-agents') || sectionFor(p.route).id === ('agents' as string))) return false;
+        return true;
+      })
+      .map((p) => ({ route: p.route as string, label: p.label })),
+    [agents, dataMode],
+  );
   const forcedRail = RAIL_ROUTES.includes(route);
   const [railPref, setRailPref] = React.useState<boolean>(() => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch { return false; } });
   const rail = forcedRail || railPref;
@@ -97,9 +124,9 @@ export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, chil
           {!rail && <Wordmark />}
         </a>
         {!rail && <div className="v2-org" title="Your organisation" data-testid="v2-org">{org}</div>}
-        <ul className="v2-menu">
+        <div className="v2-menu">
           {V2_NAV_GROUPS.map((group) => (
-            <li key={group.id} className="v2-menu-group">
+            <div key={group.id} className="v2-menu-group">
               {!rail && <p className="v2-menu-group-label" aria-hidden="true">{group.label}</p>}
               <ul>
             {group.items.map((id) => {
@@ -122,9 +149,9 @@ export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, chil
             );
             })}
               </ul>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
         <div className="v2-side-foot">
           {!rail && <p className="v2-user" data-testid="v2-user">{userLine}</p>}
           {!rail && !auth && <button type="button" onClick={leaveSample} data-testid="v2-sign-in" style={{ marginTop: 6, padding: 0, border: 0, background: 'transparent', color: '#93c5fd', font: '600 13px/1.4 inherit', textAlign: 'left', cursor: 'pointer' }}>Sign in</button>}
@@ -147,6 +174,19 @@ export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, chil
             <div className="v2-top-alerts">
               <span className="v2-ledger-chip" title={ledgerAlerts.join(' | ') || 'No ledger alerts'}>Ledger alerts <span data-testid="ledger-alert-badge" className="v2-count">{ledgerAlerts.length}</span></span>
               <AlertsMenu anomalyAlerts={anomalyAlerts} anomalyThresholdPct={anomalyThresholdPct} ledgerAlerts={ledgerAlerts} onAcknowledgeAlert={onAcknowledgeAlert ?? (async () => undefined)} onInspectHeatmap={onInspectHeatmap} />
+              <div ref={moreRef} className="ct-pop-anchor">
+                <button type="button" className="ct-icon-btn util-toggle" aria-label="More options" aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((v) => !v)}>
+                  <Ellipsis size={18} aria-hidden="true" />
+                </button>
+                <div className="ct-pop ct-menu" hidden={!moreOpen}>
+                  <div className="ct-menu-item ct-menu-voice">
+                    <VoiceMic pages={voicePages} onGo={(href) => { setMoreOpen(false); const [path, hash] = href.split('#'); onNavigate(path); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
+                    <span>Voice command</span>
+                  </div>
+                  <div className="ct-menu-sep" />
+                  <ReportBugButton />
+                </div>
+              </div>
             </div>
           </header>
         )}
