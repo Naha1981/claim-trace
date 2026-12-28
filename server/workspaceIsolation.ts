@@ -21,7 +21,7 @@ export function localWorkspaceKey(dir = dataPath()): Buffer | null {
  * a database is configured, so a tenant maps to the same workspace after any restart or
  * deploy. Without it the key lives in the data folder, next to the files it protects.
  */
-export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceDb?: WorkspaceRepo | null; signingKey?: Buffer } = {}) {
+export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceDb?: WorkspaceRepo | null; signingKey?: Buffer; onStoreReady?: (id: string, store: NahaShieldStore, kind: 'tenant' | 'visitor') => void } = {}) {
   const workspaceDb = opts.workspaceDb ?? null;
   const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
   const stores = new Map<string, { store: Promise<NahaShieldStore>; active: number; used: number }>();
@@ -74,8 +74,9 @@ export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceD
         }
         if (!stores.has(id)) {
           const orgName = user ? identityTenantName(user.tenant_id) : null;
+          const kind: 'tenant' | 'visitor' = orgName || user ? 'tenant' : 'visitor';
           const store = new NahaShieldStore(id, orgName ? { empty: true, orgName, kind: 'tenant' } : { kind: user ? 'tenant' : 'visitor' });
-          stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
+          stores.set(id, { store: store.init().then(() => { try { opts.onStoreReady?.(id, store, kind); } catch { /* seeding must never break workspace creation */ } return store; }), active: 0, used: Date.now() });
         }
         const entry = stores.get(id)!; entry.active++; entry.used = Date.now();
         let released = false;

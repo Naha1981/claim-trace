@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, initClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, assessmentPassesIdle, assessmentPassStatus, tuneAssessmentPass, type ReviewItem } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, initClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, assessmentPassesIdle, assessmentPassStatus, tuneAssessmentPass, seedSampleRoutingBook, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import { rowsToRecords } from './uploadStore';
 import { claimDocuments } from '../src/lib/engine/routing/claimDocuments';
@@ -165,6 +165,29 @@ test('sign-in on, sample data: opted-in visitors can read fictional rows, equal 
     assert.equal(o2.body.metrics.total, signedIn.body.metrics.total);
     assert.deepEqual(o2.body.claims.map((c: any) => c.claim_ref), signedIn.body.claims.map((c: any) => c.claim_ref));
     assert.equal(o2.body.metrics.total, signedIn.body.claims.length, 'the four counts add up to the sample book');
+  } finally { h.close(); }
+});
+
+test('seeded sample book: statuses live on the records, identical for visitor and signed-in reads', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
+  try {
+    // Creation-time seeding (server.ts wires this into visitor-store creation, boot and the
+    // sample-book load): the assessments are on the records before any read happens.
+    seedSampleRoutingBook('ws_a', h.claims, true);
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
+    assert.equal(o.status, 200, JSON.stringify(o.body));
+    assert.deepEqual(
+      ['red', 'amber', 'green', 'not_assessed'].map((light) => o.body.claims.filter((claim: any) => claim.light === light).length),
+      [8, 6, 6, 2],
+      'the seeded book reads back its assessed spread on the first visitor read',
+    );
+    const d = await h.call('GET', '/claims/SYN-CLM-001', null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
+    assert.equal(d.status, 200);
+    assert.equal(d.body.claim.light, 'red', 'the case view carries the seeded record\'s light');
+    const mgr = await h.call('GET', '/overview', 'claims_manager');
+    assert.deepEqual(mgr.body.metrics.counts, o.body.metrics.counts, 'signed-in reads the identical counts');
+    assert.deepEqual(mgr.body.claims.map((c: any) => c.claim_ref), o.body.claims.map((c: any) => c.claim_ref), 'signed-in reads the identical records');
+    assert.deepEqual(claimRoutingCachedWorkspaces(), ['ws_a'], 'the seeded workspace is retained like any other');
   } finally { h.close(); }
 });
 
