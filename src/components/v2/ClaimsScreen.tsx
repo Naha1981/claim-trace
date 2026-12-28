@@ -8,6 +8,7 @@ import { plainStatus } from '../../lib/plainLabels';
 import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { ClaimSourceInvestigation } from '../ClaimSourceInvestigation';
+import { SourceList } from './SourceList';
 import { RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand } from './model';
 import { BackLink, V2Link } from './bits';
@@ -210,7 +211,11 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeR
               {claims.map((c) => <option key={c.claim_id} value={c.claim_id}>{c.claim_id}{c.deceased_alias ? ` · ${c.deceased_alias}` : ''}</option>)}
             </select>
           </label>
-          <ClaimSourceInvestigation claimId={sourceClaimId || claims[0].claim_id} role={activeRole} />
+          {preview ? (
+            <SourceList claimId={sourceClaimId || claims[0].claim_id} onNavigate={onNavigate} />
+          ) : (
+            <ClaimSourceInvestigation claimId={sourceClaimId || claims[0].claim_id} role={activeRole} />
+          )}
         </div>
       ) : (<>
       <div className="v2-card v2-table-card" data-testid="claims-table-container">
