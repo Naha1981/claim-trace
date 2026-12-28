@@ -9,7 +9,7 @@ import type { LedgerEntryInput, RecoveryCaseInput } from '../../lib/engine/types
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { HonestStatus, RouteBadge, RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand, timeLeft } from './model';
-import { V2Link } from './bits';
+import { V2Link, scrollElementIntoView } from './bits';
 
 // Screen 05, Daily Triage. Every count, rand total and clock comes from the server's routing
 // overview; the look-back figures come from the savings ledger. Nothing is typed in by hand.
@@ -98,6 +98,16 @@ const reasonOf = (line: string) => { const i = line.indexOf(': '); return i > 0 
  *  card counted, from the same routing answer. Opening one claim goes to its case workspace;
  *  a long list keeps a way into the full filtered list in Claims & cases. */
 function TriageOpenList({ light, overview, onNavigate }: { light: RouteLight; overview: RoutingOverview | null; onNavigate: (r: string) => void }) {
+  const ref = React.useRef<HTMLElement | null>(null);
+  // The card was clicked to see these claims: land on the list itself, not back at
+  // the top of the page with the list somewhere below the fold (28 Dec live report).
+  React.useEffect(() => {
+    const t = window.setTimeout(() => {
+      scrollElementIntoView(ref.current);
+      ref.current?.querySelector<HTMLElement>('#v2-triage-open-h')?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [light]);
   const w = ROUTE_WORDS[light];
   const rows = React.useMemo(
     () => (overview?.claims ?? []).filter((r) => r.light === light).sort((a, b) => b.amount_cents - a.amount_cents || a.claim_ref.localeCompare(b.claim_ref)),
@@ -105,9 +115,9 @@ function TriageOpenList({ light, overview, onNavigate }: { light: RouteLight; ov
   );
   const shown = rows.slice(0, 25);
   return (
-    <section className="v2-card v2-pad v2-triage-open" aria-labelledby="v2-triage-open-h" data-testid="v2-triage-open-list" data-light={light}>
+    <section ref={ref} className="v2-card v2-pad v2-triage-open" aria-labelledby="v2-triage-open-h" data-testid="v2-triage-open-list" data-light={light}>
       <div className="v2-triage-open-head">
-        <h2 id="v2-triage-open-h">{w.word} claims ({rows.length})</h2>
+        <h2 id="v2-triage-open-h" tabIndex={-1}>{w.word} claims ({rows.length})</h2>
         <span className="v2-muted v2-small">{w.action}. Same list the card counted.</span>
       </div>
       {rows.length === 0 ? <p className="v2-muted">No {w.word.toLowerCase()} claims in the open queue right now.</p> : (

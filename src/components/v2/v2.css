@@ -821,7 +821,8 @@ html[data-theme='dark'] .finding-review-surface .text-red-700 { color: #fecaca; 
 
 
 /* Daily Triage: the claims list that opens under the route cards. */
-.v2-triage-open { display: flex; flex-direction: column; gap: 10px; }
+.v2-triage-open { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: calc(var(--ct-topbar-h, 56px) + 12px); }
+.v2-table-card { scroll-margin-top: calc(var(--ct-topbar-h, 56px) + 12px); }
 .v2-triage-open-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .v2-triage-open-head h2 { font-size: 18px; }
 

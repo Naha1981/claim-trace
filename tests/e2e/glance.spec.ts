@@ -23,6 +23,12 @@ async function bg(page: Page, selector: string) {
   return page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
 }
 
+/** Viewport-relative top of the first match (Playwright boxes are viewport-relative). */
+async function topY(page: Page, selector: string) {
+  const box = await page.locator(selector).first().boundingBox();
+  return box ? box.y : Number.POSITIVE_INFINITY;
+}
+
 test('Home: key figures and the colour × deadline matrix come first, then what needs you; rows carry their light', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const strip = page.getByTestId('triage-tiles');
@@ -45,6 +51,11 @@ test('Home: key figures and the colour × deadline matrix come first, then what 
   await expect(page).toHaveURL(/\/$/);
   const openList = page.getByTestId('v2-triage-open-list');
   await expect(openList).toBeVisible();
+  // 28 Dec live report: clicking a traffic-light card must LAND on its claims, not
+  // leave the person at the top of the page scrolling down to find them. The first
+  // claim row sits comfortably in the viewport and the list heading takes focus.
+  await expect.poll(() => topY(page, '[data-testid="v2-triage-open-list"] tbody tr'), { timeout: 10_000 }).toBeLessThan(400);
+  await expect(page.locator('#v2-triage-open-h')).toBeFocused();
   await expect(openList).toContainText(new RegExp(`claims \\(${reds}\\)`, 'i'));
   await expect(openList.locator('tbody tr[data-row-light]')).toHaveCount(Math.min(reds, 25));
   for (const r of await openList.locator('tbody tr[data-row-light]').all()) await expect(r).toHaveAttribute('data-row-light', 'red');
@@ -77,6 +88,9 @@ test('Claims queue: pressing a colour shows only those claims; the claim banner 
   const rows = page.locator('tbody tr[data-row-light]');
   await expect(rows.first()).toBeVisible();
   for (const r of await rows.all()) await expect(r).toHaveAttribute('data-row-light', 'red');
+  // Same landing rule as Daily Triage (28 Dec live report): the filtered claims
+  // themselves are in view after the card click, not buried below the page head.
+  await expect.poll(() => topY(page, '[data-testid="claims-table-container"] tbody tr'), { timeout: 10_000 }).toBeLessThan(400);
   const banner = page.getByTestId('v2-route-banner');
   await expect(banner).not.toContainText(/fraud|proof|\bsafe\b/i);
 

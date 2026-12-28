@@ -11,7 +11,7 @@ import { ClaimSourceInvestigation } from '../ClaimSourceInvestigation';
 import { SourceList } from './SourceList';
 import { RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand } from './model';
-import { BackLink, V2Link } from './bits';
+import { BackLink, V2Link, scrollElementIntoView } from './bits';
 import { auditUi, downloadText } from './api';
 import { CREATE_WORKSPACE_CTA, SYNTHETIC_WATERMARK, useDemoPreview, watermarkedCsv } from '../../lib/demoPreview';
 
@@ -123,6 +123,24 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeR
   const allTotal = m?.value_cents ? ROUTE_ORDER.reduce((a, l) => a + (m.value_cents?.[l] ?? 0), 0) : null;
   const bannerLight: RouteLight | null = route;
   const preview = useDemoPreview();
+  // A traffic-light card was clicked to see its claims: land on the filtered table,
+  // not at the top of the page above the cards (28 Dec live report). The short delay
+  // lets the router's scroll-to-top for the new route settle first.
+  const prevRouteRef = React.useRef<RouteLight | null | undefined>(undefined);
+  const prevTabRef = React.useRef<'claims' | 'sources' | undefined>(undefined);
+  React.useEffect(() => {
+    const prevRoute = prevRouteRef.current;
+    const prevTab = prevTabRef.current;
+    prevRouteRef.current = route;
+    prevTabRef.current = tab;
+    const routeChanged = prevRoute === undefined ? route !== null : prevRoute !== route;
+    const returnedToClaims = prevTab === 'sources' && tab === 'claims' && route !== null;
+    if (tab !== 'claims' || (!routeChanged && !returnedToClaims)) return;
+    const t = window.setTimeout(() => {
+      scrollElementIntoView(document.querySelector('[data-testid="claims-table-container"]'));
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [route, tab]);
   const exportCsv = async () => {
     setMsg('');
     const head = ['no', 'claim_ref', 'policy_ref', 'insured', 'amount_zar', 'route', 'reason', 'payment', 'owner'];
