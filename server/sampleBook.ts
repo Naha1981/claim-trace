@@ -138,13 +138,19 @@ function caller(req: express.Request, res: express.Response, loginOn: () => bool
   return user;
 }
 
-export function sampleBookRoutes(getStore: () => StoreLike, loginOn: () => boolean, onRemoved?: (refs: string[]) => void): express.Router {
+export function sampleBookRoutes(getStore: () => StoreLike, loginOn: () => boolean, onRemoved?: (refs: string[]) => void, onLoaded?: (tenantId: string, claims: ClaimPreviewRecord[]) => void, syntheticOnly?: () => boolean): express.Router {
   const r = express.Router();
 
   // Load the book. Pressing it twice adds nothing: the book is the same twelve rows.
   r.post('/sample-book', async (req, res, next) => {
     try {
       const user = caller(req, res, loginOn); if (!user) return;
+      // Sample data exists only on a synthetic installation. On a real insurer
+      // installation the load is refused outright - nothing is processed.
+      if (syntheticOnly && !syntheticOnly()) {
+        res.status(403).json({ error: 'Sample data can only be loaded on a synthetic demo installation. This installation holds real insurer data, so nothing was loaded.', code: 'SYNTHETIC_ONLY' });
+        return;
+      }
       const store = getStore();
       const snapshot = store.getSnapshot().claims_preview;
       const present = new Set(snapshot.map((c) => c.claim_id));
@@ -155,6 +161,10 @@ export function sampleBookRoutes(getStore: () => StoreLike, loginOn: () => boole
         return;
       }
       await store.addUploadedClaims({ claims: missing, ledger: [], actor_role: user.role, actor_id: user.user_id, file_name: 'Sample book (fictional)' });
+      // Statuses live on the records from creation: assess only the rows this load just
+      // added, exactly as every later read (signed-in or visitor) will find them. Rows
+      // already in the preview are the organisation's own claims and are never seeded here.
+      try { onLoaded?.(user.tenant_id, missing); } catch { /* routing state is rebuilt on the next read */ }
       res.json({ ok: true, added: missing.length, already_loaded: false, claims: missing.map((c) => c.claim_id), note: 'Sample book loaded. These twelve claims are fictional and belong to your organisation only.' });
     } catch (e) { next(e); }
   });

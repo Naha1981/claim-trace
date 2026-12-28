@@ -7,10 +7,13 @@
 //   CLAIMTRACE_AI_API_KEY=<key>            (never logged, never sent to the browser)
 //   CLAIMTRACE_AI_MODEL=<model name>
 //
-// Guards that stay on: the release gate (synthetic hosts only: on an insurer-data host every call refuses),
-// ID numbers, phone numbers, email addresses and bank account numbers are redacted before the prompt
-// leaves (names are NOT removed), every reply is an unapproved draft (it never decides, pays or sends),
-// one audit entry per request without the prompt or the key, a 25 s deadline and a 128 KB reply cap.
+// Guards that stay on: signed-in scope plus the release gate (an insurer-data host must pass its
+// security settings or every call refuses); ID numbers, phone numbers, email addresses and bank
+// account numbers are redacted before the prompt leaves, structured name fields and caller-supplied
+// names are redacted too (a name typed freely into chat text cannot be detected reliably - known
+// limitation with mitigations in docs/LIMITATIONS.md), every reply is an unapproved draft (it never
+// decides, pays or sends), one audit entry per request without the prompt or the key, a 25 s deadline
+// and a 128 KB reply cap.
 import { createHash, randomUUID } from 'node:crypto';
 import { assertEvaluationRelease } from './releasePolicy';
 import { redactPii } from '../src/lib/voice/piiRedact';

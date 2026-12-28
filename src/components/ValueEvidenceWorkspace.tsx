@@ -21,8 +21,11 @@ const ASSURANCE = [
   ['Privacy & counsel', 'Access and disclosure scope, retention, original evidence/custody, contradictions, actual counsel review and controlled release.', '/compliance'],
 ] as const;
 
-export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNavigate }: {
+export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNavigate, preview = false }: {
   orgId: string; entries: LedgerEntryInput[]; evidenceItems: EvidenceItemRecord[]; onNavigate: (route: NavRoute) => void;
+  /** Demo Preview: constant fictional records, so browser-scope drift has nothing real to
+   *  withhold. Signed-in workspaces (the default) keep every scope guard below. */
+  preview?: boolean;
 }) {
   const [focus, setFocus] = React.useState<Focus>('finance');
   const [path, setPath] = React.useState<ValuePath | 'all'>('all');
@@ -33,12 +36,13 @@ export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNaviga
   const initialScope = React.useRef(browserScope());
   const [scopeChanged, setScopeChanged] = React.useState(false);
   React.useEffect(() => {
+    if (preview) return;
     const invalidate = () => { attempt.current++; setSelection(''); setMessage(''); setBusy(false); setScopeChanged(true); };
     const check = () => { if (browserScope() === null || browserScope() !== initialScope.current) invalidate(); };
     window.addEventListener('workspace-changed', invalidate); window.addEventListener('ct-session', invalidate); window.addEventListener('claimtrace-auth-changed', invalidate);
     window.addEventListener('storage', check); window.addEventListener('focus', check);
     return () => { window.removeEventListener('workspace-changed', invalidate); window.removeEventListener('ct-session', invalidate); window.removeEventListener('claimtrace-auth-changed', invalidate); window.removeEventListener('storage', check); window.removeEventListener('focus', check); };
-  }, []);
+  }, [preview]);
   React.useEffect(() => { setSelection(''); setMessage(''); setBusy(false); return () => { attempt.current++; }; }, [orgId, entries, evidenceItems]);
   const partition = partitionLedgerSnapshots(entries);
   const visible = partition.accepted.filter(e => path === 'all' || valuePath(e) === path);
@@ -47,13 +51,13 @@ export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNaviga
   let error = '';
   if (selectedId) try { dossier = buildValueEvidenceReview({ orgId, entries, evidenceItems, entryId: selectedId }); } catch { error = 'This entry is incomplete or conflicted. Resolve its source before preparing a dossier.'; }
   async function download() {
-    if (!dossier || scopeChanged || browserScope() === null || browserScope() !== initialScope.current) { setScopeChanged(true); return; }
+    if (!dossier || (!preview && (scopeChanged || browserScope() === null || browserScope() !== initialScope.current))) { if (!preview) setScopeChanged(true); return; }
     const seq = ++attempt.current;
     setBusy(true); setMessage('');
     try {
       const envelope = await fingerprintValueReview(dossier);
       if (attempt.current !== seq) return;
-      if (browserScope() === null || browserScope() !== initialScope.current) { setScopeChanged(true); return; }
+      if (!preview && (browserScope() === null || browserScope() !== initialScope.current)) { setScopeChanged(true); return; }
       const url = URL.createObjectURL(new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = 'claimtrace-value-evidence-SYNTHETIC-DRAFT.json';
       document.body.appendChild(a);
@@ -64,7 +68,7 @@ export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNaviga
   }
   function choose(id: string) { attempt.current++; setBusy(false); setMessage(''); setSelection(id); }
   const open = (route: NavRoute, label: string) => <button type="button" className="ve-link" onClick={() => onNavigate(route)}>{label}<ArrowUpRight size={15} aria-hidden="true" /></button>;
-  if (scopeChanged || initialScope.current === null) return <section className="ve-panel" aria-label="Workspace scope changed"><h2>Reload the current workspace</h2><p role="alert">The session or workspace changed, or its scope could not be checked. Previous entries and draft downloads are unavailable.</p><button type="button" className="ve-primary" onClick={() => window.location.reload()}>Reload workspace</button></section>;
+  if (!preview && (scopeChanged || initialScope.current === null)) return <section className="ve-panel" aria-label="Workspace scope changed"><h2>Reload the current workspace</h2><p role="alert">The session or workspace changed, or its scope could not be checked. Previous entries and draft downloads are unavailable.</p><button type="button" className="ve-primary" onClick={() => window.location.reload()}>Reload workspace</button></section>;
   return <div className="ve-workspace">
     <header className="ve-header"><div><p className="ve-eyebrow">OUTCOMES · EVIDENCE · ASSURANCE</p><h2>Make the result defensible.</h2><p>From a review lead to a financial result you can explain.</p></div><span className="ve-badge">SAMPLE WORKSPACE · NOT LIVE EVIDENCE</span></header>
     <section className="ve-truth" aria-label="Outcome assurance boundary"><ShieldCheck size={24} aria-hidden="true"/><div><h2>Actual recovered or protected value: not established</h2><p>These fictional records demonstrate a review workflow. Recorded flags, source hashes and AI findings do not prove bank cash, incremental prevention or an approved release. “Not established” does not mean zero.</p></div></section>

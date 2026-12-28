@@ -34,7 +34,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded, assessmentPassStatus } from './server/claimRouting';
+import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded, assessmentPassStatus, seedSampleRoutingBook } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -299,6 +299,9 @@ async function startServer() {
     const { imported } = await initClaimRoutingStore(coreDb, claimRoutingFile);
     if (imported) console.log(`[ClaimTrace] claim routing: ${imported} workspace(s) moved into their own PostgreSQL rows`);
   } else initClaimRoutingPersistence(claimRoutingFile);
+  // Demo statuses live on the records from boot (synthetic hosts only): the original
+  // workspace's sample claims are assessed at creation, identical for every later viewer.
+  if (syntheticDataMode()) { try { seedSampleRoutingBook('original', originalStore.getSnapshot().claims_preview, true); } catch { /* the background pass assesses on first read */ } }
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   const identityFile = process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json');
   if (coreDb) {
@@ -314,7 +317,12 @@ async function startServer() {
   // The tenant-to-workspace key lives in PostgreSQL when there is one (migration 005), so a
   // restart or deploy on a host without a disk never strands an insurer's workspace.
   const signingKey = workspaceDb ? await workspaceDb.signingKey(localWorkspaceKey() ?? randomBytes(32)) : undefined;
-  const isolation=workspaceIsolation(originalStore,{workspaceDb,signingKey});
+  const isolation=workspaceIsolation(originalStore,{workspaceDb,signingKey,onStoreReady:(id,store,kind)=>{
+    // A new visitor workspace is seeded with the fictional demo book: work its lights out on
+    // the records at creation (synthetic hosts only), so visitor and signed-in reads alike
+    // find the same assessed statuses. Tenant workspaces are never seeded here.
+    if (kind==='visitor' && syntheticDataMode()) seedSampleRoutingBook(id,store.getSnapshot().claims_preview,true);
+  }});
   if (workspaceDb) {
     const tenantWorkspaces = new Set(identityOverview().map((t) => isolation.workspaceIdFor(t.tenant_id)));
     const moved = await workspaceDb.importLegacyDir(dataPath('workspaces'), (id) => tenantWorkspaces.has(id) ? 'tenant' : 'visitor');
@@ -409,6 +417,15 @@ async function startServer() {
       // 22 Dec walkthrough: one fictional claim and its supporting evidence, read-only. The routing
       // router lets this through only for a browser that opted into the sample (ct_sample=1).
       (req.method==='GET'&&/^\/v1\/claim-routing\/claims\/[A-Za-z0-9_-]{1,80}(\/findings\/[A-Za-z0-9_-]{1,40}\/evidence)?$/.test(req.path))||
+      // Worked-example walkthrough: open either fictional worked case, and load the sample cases.
+      // The seed route itself only ever runs on synthetic-data hosts, into the demo tenant.
+      (req.method==='GET'&&/^\/v1\/worked-cases\/[A-Za-z0-9_-]{1,80}$/.test(req.path))||
+      (req.method==='POST'&&req.path==='/v1/worked-example/seed')||
+      // Privacy-safe usage analytics and client error reports: handlers allowlist the
+      // payload, mask PII and record against the demo tenant on synthetic hosts only.
+      // Without this, every signed-out screen view logged a 401 in the console.
+      (req.method==='POST'&&req.path==='/v1/analytics/events')||
+      (req.method==='POST'&&req.path==='/v1/errors')||
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
       (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
       (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||
@@ -454,7 +471,12 @@ async function startServer() {
   app.use('/api/intake',sampleBookRoutes(()=>isolation.store as any,()=>LOGIN_ON,(refs)=>{
     // The sample book is gone: drop its assessments and reviews too, so no tile stays open for a claim that no longer exists.
     try { forgetClaims(isolation.current(), refs); } catch { /* routing state is rebuilt on the next read */ }
-  }));
+  },(tenantId,claims)=>{
+    // The book was just loaded into this organisation: assess the rows it added onto their
+    // records now, so their lights are identical for every later viewer (scenarios mirror
+    // the read-time rule). Only the just-added rows are seeded, never the whole preview.
+    try { seedSampleRoutingBook(isolation.workspaceIdFor(tenantId),claims,!identityTenantName(tenantId)); } catch { /* routing state is rebuilt on the next read */ }
+  },()=>syntheticDataMode()));
   app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,async(who,u)=>{
     const frozen=await freezeUploadIntake(reconStore,who,u,recon.unavailable);
     // Party cards are extra: a failure never fails the upload or its snapshot.

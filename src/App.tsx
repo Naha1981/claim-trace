@@ -71,11 +71,13 @@ export default function App() {
   const dataMode = useDataMode();
   // UX v2 switch (UI_V2, off by default). Off: every screen exactly as before.
   const ui = useUiVersion();
-  // Step 2 (F5): the sidebar badge counts the same queue the Needs your OK page lists.
-  const routingDesk = useClaimRouting();
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
+  // Step 2 (F5): the sidebar badge counts the same queue the Needs your OK page lists.
+  // Not fetched on standalone public pages (worked example, map check, ...): a signed-out
+  // visitor there has not opted into the sample yet, and the stale refusal hid the queue.
+  const routingDesk = useClaimRouting({ enabled: !findStandaloneRoute(route) });
   // The URL's query string, held in state so a link such as /claims?route=red
   // survives a refresh, can be shared, and re-renders the page it belongs to.
   const [search, setSearch] = React.useState(() => window.location.search);
@@ -390,7 +392,7 @@ export default function App() {
       )}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
-      {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
+      {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate} previewOrgId={data.org_id} previewEntries={data.ledger_entries ?? []} previewEvidenceItems={data.evidence_items ?? []}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
       {route === '/document-intelligence' && <section style={{background:'white',padding:24,borderRadius:12}}><h1>ClaimTrace document intelligence</h1><p>Fictional retrospective review test copy</p><DocumentIntelligenceReview/></section>}
@@ -450,7 +452,7 @@ export default function App() {
           verification={data.vault_verification}
           tamperSimulated={data.tamper_simulated}
           activeRole={activeRole}
-          allowedClaimRefs={(data.claims_preview ?? []).map((claim) => claim.claim_id)}
+          allowedClaimRefs={[...new Set([...(data.claims_preview ?? []).map((claim) => claim.claim_id), ...(routingDesk.data?.claims ?? []).map((c) => c.claim_ref)])]}
           claimRef={new URLSearchParams(search).get('claim') ?? undefined}
           onRefresh={() => loadState(activeRole)}
         />
@@ -480,7 +482,7 @@ export default function App() {
       {route === '/compliance' && (
         <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading governance…</div>}>
         <ComplianceAuditView
-          guardrails={data.guardrails}
+          guardrails={data.guardrails ?? []}
           auditLog={data.audit_log}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
@@ -492,25 +494,25 @@ export default function App() {
   );
 }
 
-// UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls: a summary in
-// the new style on top, then the page's full tools unchanged underneath. (/ai-agents and
-// /consent are excluded: Step 10 gave ai-agents one clean landing surface of its own, and
-// Step 13 gave consent review ONE screen — five filter cards, one table, in-row detail —
-// with no "Full tools" second page under it.)
+// UX v2 headers for Recoveries, Savings ledger and Audit controls: a summary in the new
+// style on top, then the page's casework unchanged underneath as one continuous screen —
+// no labelled second page under the lead. (/ai-agents and /consent are excluded: Step 10
+// gave ai-agents one clean landing surface of its own, and Step 13 gave consent review
+// ONE screen — five filter cards, one table, in-row detail.) The casework section carries
+// the v2-tools-anchor id so a lead KPI card can scroll to the list it filters.
 function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId, onRefresh: () => Promise<void>, page: React.ReactNode): React.ReactNode {
   if (ui !== 'v2') return page;
   if (route === '/consent') return <React.Suspense fallback={null}>{page}</React.Suspense>;
   const go = (r: string) => navigate(r as NavRoute);
   const demo = (data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
   let lead: React.ReactNode = null;
-  if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} />;
+  if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} knownClaims={(data.claims_preview ?? []).map((c) => c.claim_id)} />;
   else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
   else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
   if (!lead) return page;
   return (<>
     <React.Suspense fallback={null}>{lead}</React.Suspense>
-    <section className="v2-classic" aria-labelledby="v2-classic-h" data-testid="v2-classic-tools">
-      <h2 id="v2-classic-h" className="v2-classic-h">Full tools</h2>
+    <section className="v2-classic" id="v2-tools-anchor" aria-label="Casework">
       <div className="v2-classic-body">{page}</div>
     </section>
   </>);

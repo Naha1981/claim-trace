@@ -9,45 +9,47 @@
 }
 
 .v2 {
-  --v2-navy: #020f26;
-  --v2-navy-2: #0b1d3f;
-  --v2-blue: #0057e0;
-  --v2-blue-dark: #0046b5;
-  --v2-cyan: #19c3e6;
-  --v2-canvas: #f3f6fa;
-  --v2-card: #ffffff;
-  --v2-line: #d9e0ea;
-  --v2-ink: #0b1220;
-  --v2-ink-2: #3a4558;
-  --v2-muted: #5b6678;
-  --v2-red: #b3121b;
-  --v2-red-bg: #fdecee;
-  --v2-amber: #ffb000;
-  --v2-amber-ink: #8a5200;
-  --v2-amber-bg: #fff6e0;
-  --v2-green: #127a3a;
-  --v2-green-bg: #e8f4ec;
-  --v2-grey: #4b5563;
-  --v2-grey-bg: #f1f3f6;
-  --v2-focus: #0057e0;
-  --v2-red-ink: #b3121b;
-  --v2-green-ink: #127a3a;
-  --v2-invert: #0b1220;
-  --v2-invert-ink: #ffffff;
-  --v2-chip: #e9eff8;
-  --v2-line-soft: #e8edf3;
-  --v2-row-alt: #f8fafc;
-  --v2-field-line: #c3ccd9;
-  --v2-sel: #eef2f7;
-  --v2-doc-wrap: #e6ebf2;
-  --v2-drop: #fafcff;
-  --v2-drop-on: #eef4ff;
-  --v2-info-bg: #eaf2ff;
-  --v2-info-ink: #12305f;
+  /* One palette: the v2 names are aliases of the shared --ct-* tokens (src/tokens.css),
+     so the new screens, the older pages and Reports all draw from the same colours. */
+  --v2-navy: var(--ct-navy, #172042);
+  --v2-navy-2: var(--ct-navy-2, #1e2a5a);
+  --v2-blue: var(--ct-primary, #1f6b47);
+  --v2-blue-dark: var(--ct-primary-hover, #185839);
+  --v2-cyan: var(--ct-rail-indicator, #1e7a55);
+  --v2-canvas: var(--ct-ground, #eef2f6);
+  --v2-card: var(--ct-surface, #ffffff);
+  --v2-line: var(--ct-rule, #e1e6ee);
+  --v2-ink: var(--ct-ink, #17203a);
+  --v2-ink-2: var(--ct-muted, #566079);
+  --v2-muted: var(--ct-muted, #566079);
+  --v2-red: var(--ct-route-red, #b3121b);
+  --v2-red-bg: var(--ct-red-bg, #fbe7e5);
+  --v2-amber: var(--ct-route-amber, #ffb000);
+  --v2-amber-ink: var(--ct-route-amber-ink, #8a5200);
+  --v2-amber-bg: var(--ct-amber-bg, #fbf0da);
+  --v2-green: var(--ct-route-green, #127a3a);
+  --v2-green-bg: var(--ct-green-bg, #e3f3ea);
+  --v2-grey: var(--ct-route-grey, #6b7280);
+  --v2-grey-bg: var(--ct-neutral-bg, #f0f2ef);
+  --v2-focus: var(--ct-primary, #1f6b47);
+  --v2-red-ink: var(--ct-red, #b42318);
+  --v2-green-ink: var(--ct-green, #1e7a55);
+  --v2-invert: var(--ct-ink, #17203a);
+  --v2-invert-ink: var(--ct-surface, #ffffff);
+  --v2-chip: var(--ct-info-bg, #e3eef8);
+  --v2-line-soft: var(--ct-rule, #e1e6ee);
+  --v2-row-alt: var(--ct-surface-muted, #f3f5f9);
+  --v2-field-line: var(--ct-rule-strong, #cdd4e0);
+  --v2-sel: var(--ct-surface-muted, #f3f5f9);
+  --v2-doc-wrap: var(--ct-rule, #e1e6ee);
+  --v2-drop: var(--ct-surface, #ffffff);
+  --v2-drop-on: var(--ct-tint, #e4f2ea);
+  --v2-info-bg: var(--ct-info-bg, #e3eef8);
+  --v2-info-ink: var(--ct-info, #245e8f);
   color-scheme: light;
-  --v2-radius: 10px;
-  --v2-head: 'Jost', 'Futura', 'Century Gothic', 'Inter', system-ui, sans-serif;
-  --v2-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --v2-radius: var(--ct-radius-md, 10px);
+  --v2-head: var(--ct-font-sans);
+  --v2-body: var(--ct-font-sans);
   font-family: var(--v2-body);
   color: var(--v2-ink);
   font-size: 15px;
@@ -189,10 +191,10 @@
 
 /* Route badges, pills, banners and cards */
 .v2-route-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 6px; font-weight: 700; font-size: 12.5px; letter-spacing: 0.03em; white-space: nowrap; }
-.v2-route-badge.is-red { background: var(--v2-red); color: #fff; }
-.v2-route-badge.is-amber { background: var(--v2-amber); color: #1b1300; }
-.v2-route-badge.is-green { background: var(--v2-green); color: #fff; }
-.v2-route-badge.is-not_assessed { background: var(--v2-card); color: var(--v2-ink); border: 2px dashed #6b7280; }
+.v2-route-badge.is-red { background: var(--v2-red-bg); color: var(--v2-red-ink); }
+.v2-route-badge.is-amber { background: var(--v2-amber-bg); color: var(--v2-amber-ink); }
+.v2-route-badge.is-green { background: var(--v2-green-bg); color: var(--v2-green-ink); }
+.v2-route-badge.is-not_assessed { background: var(--v2-card); color: var(--v2-ink-2); border: 1px dashed var(--v2-field-line); }
 
 .v2-banner { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 12px; color: var(--v2-ink); flex-wrap: wrap; }
 .v2-banner > div { flex: 1 1 320px; min-width: 0; }
@@ -206,6 +208,8 @@
 .v2-approve small { font-size: 12.5px; text-align: right; }
 
 .v2-route-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+/* Route cards: solid traffic-light colour. On Daily Triage the colour must say the risk
+   at a glance - red means hold now. Word, icon and count still carry the meaning too. */
 .v2-route-card { border-radius: 12px; padding: 20px 22px; color: #fff; display: flex; flex-direction: column; gap: 6px; min-height: 210px; text-decoration: none; }
 .v2-route-card h2 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
 .v2-route-card.is-red { background: var(--v2-red); }
@@ -214,9 +218,9 @@
 .v2-route-card.is-not_assessed { background: var(--v2-card); color: var(--v2-ink); border: 3px dashed #6b7280; }
 .v2-route-action { font-weight: 600; font-size: 16px; }
 .v2-route-figs { display: flex; align-items: baseline; gap: 16px; margin: 6px 0; flex-wrap: wrap; }
-.v2-route-figs strong { font-family: var(--v2-head); font-size: 52px; font-weight: 600; line-height: 1; }
-.v2-route-figs span { font-size: 21px; font-weight: 600; }
-.v2-route-link { color: inherit !important; font-weight: 600; font-size: 17px; text-decoration: underline; margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; }
+.v2-route-figs strong { font-family: var(--v2-head); font-size: 52px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.v2-route-figs span { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v2-route-link { color: inherit !important; font-weight: 600; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; }
 .v2-route-card:hover { filter: brightness(0.96); }
 .v2-route-card.is-selected { outline: 3px solid var(--v2-ink); outline-offset: 3px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16); }
 .v2-route-card:focus-visible { outline: 3px solid var(--v2-focus); outline-offset: 3px; }
@@ -225,18 +229,20 @@
 .v2-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .v2-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--v2-line); background: var(--v2-card); color: var(--v2-ink); text-decoration: none; font-size: 14px; font-weight: 500; cursor: pointer; }
 .v2-pill.is-on { border-color: var(--v2-ink); background: var(--v2-invert); color: var(--v2-invert-ink); }
-.v2-pill.is-red.is-on { background: var(--v2-red); border-color: var(--v2-red-ink); }
-.v2-pill.is-amber.is-on { background: var(--v2-amber); border-color: var(--v2-amber); color: #1b1300; }
-.v2-pill.is-green.is-on { background: var(--v2-green); border-color: var(--v2-green-ink); }
+.v2-pill.is-red.is-on { background: var(--v2-red-bg); border-color: var(--v2-red-ink); color: var(--v2-red-ink); }
+.v2-pill.is-amber.is-on { background: var(--v2-amber-bg); border-color: var(--v2-amber-ink); color: var(--v2-amber-ink); }
+.v2-pill.is-green.is-on { background: var(--v2-green-bg); border-color: var(--v2-green-ink); color: var(--v2-green-ink); }
 .v2-pill.is-not_assessed.is-on { background: var(--v2-card); color: var(--v2-ink); border: 2px dashed #6b7280; }
 
 /* Triage */
 .v2-eye { display: block; background: var(--v2-card); border: 1px solid var(--v2-line); border-radius: 10px; padding: 0; font-size: 14px; }
 .v2-triage-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.v2-triage-grid > * { min-width: 0; }
+.v2-needs { overflow-x: auto; }
 .v2-needs h2, .v2-lookback h2 { margin-bottom: 10px; }
 .v2-net { font-family: var(--v2-head); font-size: 30px; font-weight: 600; margin: 4px 0; }
-.v2-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
-.v2-tile { border: 1px solid var(--v2-line); border-left: 4px solid var(--v2-grey); border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; }
+.v2-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
+.v2-tile { border: 1px solid var(--v2-line); border-left: 4px solid var(--v2-grey); border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; min-width: 0; }
 .v2-tile span { font-size: 13px; color: var(--v2-ink-2); }
 .v2-tile strong { font-size: 19px; }
 .v2-tile.is-protected { border-left-color: var(--v2-red-ink); }
@@ -246,7 +252,7 @@
 
 /* Tables */
 .v2-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.v2-table th { text-align: left; font-weight: 600; color: var(--v2-ink-2); padding: 8px 10px; border-bottom: 1px solid var(--v2-line); white-space: nowrap; font-size: 13.5px; }
+.v2-table th { text-align: left; font-weight: 600; color: var(--v2-muted); padding: 8px 10px; border-bottom: 1px solid var(--v2-line); white-space: nowrap; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .v2-table td { padding: 10px; border-bottom: 1px solid var(--v2-line-soft); vertical-align: middle; }
 .v2-table tr:last-child td { border-bottom: 0; }
 .v2-table-card { overflow-x: auto; padding: 4px 8px; }
@@ -436,7 +442,7 @@ html .v2 .v2-auth-pitch h1 { font-size: 40px !important; line-height: 1.15 !impo
 html .v2 .v2-page :is(.v2-card, .v2-page-head) h1, html .v2 .v2-page :is(.v2-card) :is(h2, h3) { color: var(--v2-ink) !important; }
 html .v2 .v2-route-card.is-red h2, html .v2 .v2-route-card.is-green h2 { color: #fff !important; }
 html .v2 .v2-route-card.is-amber h2, html .v2 .v2-banner h1 { color: var(--v2-ink) !important; }
-html .v2 .v2-page th { padding: 8px 10px !important; font-size: 13.5px !important; text-transform: none; letter-spacing: 0; color: var(--v2-ink-2); background: transparent; }
+html .v2 .v2-page th { padding: 8px 10px !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--v2-muted); background: transparent; }
 html .v2 .v2-page thead { background: transparent; }
 html .v2 header.v2-top { background: var(--v2-card) !important; }
 html .v2 header.v2-page-head, html .v2 header.v2-drawer-head { background: transparent !important; }
@@ -485,11 +491,21 @@ html .v2 .v2-search input { padding: 0 18px 0 42px !important; border-radius: 99
 .v2-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .v2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .v2-kpi { background: var(--v2-card); border: 1px solid var(--v2-line); border-top: 4px solid var(--v2-grey); border-radius: var(--v2-radius); padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Clickable KPI cards are buttons: left-aligned like a card, full width, normal weight,
+   with one visible selected state (pressed card + its filter below can never disagree). */
+button.v2-kpi, a.v2-kpi { font: inherit; font-weight: 400; text-align: left; align-items: flex-start; width: 100%; color: var(--v2-ink); text-decoration: none; }
+button.v2-kpi.is-clickable, a.v2-kpi.is-clickable, a.v2-kpi.is-click { cursor: pointer; }
+button.v2-kpi.is-clickable:hover, a.v2-kpi.is-click:hover { border-color: var(--v2-blue); }
+.v2-kpi.is-clickable[aria-pressed="true"], .v2-kpi.is-on { outline: 3px solid var(--v2-blue); outline-offset: 2px; box-shadow: 0 4px 14px rgba(23, 32, 66, 0.12); }
+button.v2-route-card { font: inherit; text-align: left; border: 0; cursor: pointer; width: 100%; }
+.v2-route-card.is-selected { outline: 3px solid var(--v2-ink); outline-offset: 3px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16); }
+.v2 a.v2-btn-ghost { color: var(--v2-ink); }
+.v2 a.v2-btn-primary { color: #fff; }
 .v2-kpi.is-good { border-top-color: var(--v2-green-ink); }
 .v2-kpi.is-risk { border-top-color: var(--v2-red-ink); }
 .v2-kpi.is-info { border-top-color: var(--v2-blue); }
 .v2-kpi.is-warn { border-top-color: var(--v2-amber); }
-.v2-kpi-label { font-size: 13px; color: var(--v2-ink-2); }
+.v2-kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--v2-muted); }
 .v2-kpi-value { font-family: 'Jost', 'Inter', sans-serif; font-size: 28px; font-weight: 600; color: var(--v2-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .v2-kpi-date { font-size: 18px; }
 .v2-kpi-note { font-size: 12px; color: var(--v2-muted); }
@@ -506,7 +522,7 @@ html .v2 .v2-search input { padding: 0 18px 0 42px !important; border-radius: 99
 .v2-classic { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--v2-line); }
 .v2-classic-h { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v2-muted); margin: 0 0 12px; }
 @media (max-width: 1100px) { .v2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v2-section-grid { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .v2-kpis { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .v2-kpis { grid-template-columns: 1fr; } .v2-tiles { grid-template-columns: 1fr; } }
 
 /* Slice 9: the claim dossier. Paper-first: white page, black text, route banner kept in colour with
    its word and icon, tables that break cleanly across pages. On screen it sits on the canvas as a sheet. */
@@ -607,42 +623,44 @@ html .v2 .v2-owner h2 { color: var(--o-ink) !important; font-size: 18px !importa
    a token, so the screens keep their meaning; the four route colours stay the same, text tones lighten
    for contrast on dark surfaces, and status is still word plus icon, never colour alone. */
 html[data-theme='dark'] .v2 {
-  --v2-canvas: #06101f;
-  --v2-card: #0d1a30;
-  --v2-line: #263754;
-  --v2-ink: #e8eef8;
-  --v2-ink-2: #c1ccdc;
-  --v2-muted: #9aa8bd;
-  --v2-grey: #b0b9c7;
-  --v2-grey-bg: #14233a;
-  --v2-red-bg: #3a1419;
-  --v2-amber-bg: #33260a;
-  --v2-amber-ink: #ffc85c;
-  --v2-green-bg: #0f2c1c;
-  --v2-red-ink: #ff8f96;
-  --v2-green-ink: #6fdc98;
-  --v2-blue: #5c9dff;
-  --v2-blue-dark: #3d86f5;
-  --v2-focus: #7fb4ff;
-  --v2-invert: #e8eef8;
-  --v2-invert-ink: #0b1220;
-  --v2-chip: #16263f;
-  --v2-line-soft: #1d2d47;
-  --v2-row-alt: #101f37;
-  --v2-field-line: #3a4d6b;
-  --v2-sel: #16263f;
-  --v2-doc-wrap: #0a1528;
-  --v2-drop: #0f1d34;
-  --v2-drop-on: #13284a;
-  --v2-info-bg: #12274a;
-  --v2-info-ink: #cfe0ff;
+  --v2-canvas: var(--ct-ground);
+  --v2-card: var(--ct-surface);
+  --v2-line: var(--ct-rule);
+  --v2-ink: var(--ct-ink);
+  --v2-ink-2: var(--ct-muted);
+  --v2-muted: var(--ct-muted);
+  --v2-grey: var(--ct-route-grey);
+  --v2-grey-bg: var(--ct-surface-muted);
+  --v2-red-bg: var(--ct-red-bg);
+  --v2-amber-bg: var(--ct-amber-bg);
+  --v2-amber-ink: var(--ct-route-amber-ink);
+  --v2-green-bg: var(--ct-green-bg);
+  --v2-red-ink: var(--ct-red);
+  --v2-green-ink: var(--ct-green);
+  --v2-blue: var(--ct-link);
+  --v2-blue-dark: var(--ct-primary-hover);
+  --v2-focus: var(--ct-link);
+  --v2-invert: var(--ct-ink);
+  --v2-invert-ink: var(--ct-on-accent);
+  --v2-chip: var(--ct-info-bg);
+  --v2-line-soft: var(--ct-rule);
+  --v2-row-alt: var(--ct-surface-muted);
+  --v2-field-line: var(--ct-rule-strong);
+  --v2-sel: var(--ct-surface-muted);
+  --v2-doc-wrap: var(--ct-ground);
+  --v2-drop: var(--ct-surface);
+  --v2-drop-on: var(--ct-tint);
+  --v2-info-bg: var(--ct-info-bg);
+  --v2-info-ink: var(--ct-info);
   color-scheme: dark;
 }
-html[data-theme='dark'] .v2 .v2-btn-primary { background: #0057e0; }
-html[data-theme='dark'] .v2 .v2-btn-primary:hover:not(:disabled) { background: #0a64f0; }
-html[data-theme='dark'] .v2 .v2-route-card.is-red, html[data-theme='dark'] .v2 .v2-route-badge.is-red { background: #b3121b; }
-html[data-theme='dark'] .v2 .v2-route-card.is-green, html[data-theme='dark'] .v2 .v2-route-badge.is-green { background: #127a3a; }
-html[data-theme='dark'] .v2 .v2-banner.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-card.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-badge.is-not_assessed { border-color: #8b95a5; }
+html[data-theme='dark'] .v2 .v2-btn-primary { background: var(--ct-primary); }
+html[data-theme='dark'] .v2 .v2-btn-primary:hover:not(:disabled) { background: var(--ct-primary-hover); }
+html[data-theme='dark'] .v2 .v2-route-card.is-red { background: var(--ct-route-red); }
+html[data-theme='dark'] .v2 .v2-route-card.is-green { background: var(--ct-route-green); }
+html[data-theme='dark'] .v2 .v2-route-badge.is-red { background: var(--v2-red-bg); }
+html[data-theme='dark'] .v2 .v2-route-badge.is-green { background: var(--v2-green-bg); }
+html[data-theme='dark'] .v2 .v2-banner.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-card.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-badge.is-not_assessed { border-color: var(--ct-route-grey); }
 html[data-theme='dark'] .v2 .v2-banner { color: #0b1220; }
 html[data-theme='dark'] .v2 .v2-btn-onbanner { background: transparent; }
 html[data-theme='dark'] .v2 .v2-doc { box-shadow: none; border: 1px solid var(--v2-line); }
@@ -655,7 +673,7 @@ html[data-theme='dark'] .v2 .v2-tabs button.is-on { box-shadow: none; border: 1p
   html[data-theme='dark'] .v2 {
     --v2-canvas: #ffffff; --v2-card: #ffffff; --v2-line: #d9e0ea; --v2-ink: #0b1220; --v2-ink-2: #3a4558; --v2-muted: #5b6678;
     --v2-grey: #4b5563; --v2-grey-bg: #f1f3f6; --v2-red-bg: #fdecee; --v2-amber-bg: #fff6e0; --v2-amber-ink: #8a5200; --v2-green-bg: #e8f4ec;
-    --v2-red-ink: #b3121b; --v2-green-ink: #127a3a; --v2-blue: #0057e0; --v2-chip: #e9eff8; --v2-line-soft: #e8edf3; --v2-row-alt: #f8fafc;
+    --v2-red-ink: #b3121b; --v2-green-ink: #127a3a; --v2-blue: #1f6b47; --v2-chip: #e9eff8; --v2-line-soft: #e8edf3; --v2-row-alt: #f8fafc;
     --v2-field-line: #c3ccd9; --v2-sel: #eef2f7; --v2-doc-wrap: #e6ebf2; --v2-info-bg: #eaf2ff; --v2-info-ink: #12305f; color-scheme: light;
   }
 }
@@ -764,4 +782,61 @@ html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30;
 .v2-menu-group:first-child .v2-menu-group-label { margin-top: 6px; }
 html[data-theme='dark'] .finding-review-surface .text-amber-900 { color: #fde68a; }
 html[data-theme='dark'] .finding-review-surface .text-red-700 { color: #fecaca; }
+
+/* One product, not a different app per tab: the older pages that still own the
+   casework actions (Reports, Evidence vault, Needs your OK, Recoveries casework,
+   Savings ledger detail, Audit guardrails) were painted in their own dark-slate
+   palette. Inside the v2 frame their surfaces, borders and text take the same
+   tokens as every v2 card, so the page reads as one continuous screen. Scoped to
+   their root hooks only; the legacy (non-v2) frame is untouched. */
+.v2 :is(.ct-report-view, .ct-reports-grid article) { background: var(--v2-card) !important; border-color: var(--v2-line) !important; color: var(--v2-ink); }
+.v2 :is(.ct-report-view, .ct-reports-grid article) :is(h2, h3, .text-slate-100, .text-slate-200) { color: var(--v2-ink) !important; }
+.v2 :is(.ct-report-view, .ct-reports-grid article) :is(p, li, td, th, label, .text-slate-300) { color: var(--v2-ink-2) !important; }
+.v2 :is(.ct-report-view, .ct-reports-grid article) .text-slate-400 { color: var(--v2-muted) !important; }
+.v2 :is(.ct-report-view, .ct-reports-grid article) :is(.bg-slate-950, .bg-slate-800, .bg-slate-800\/60) { background: var(--v2-row-alt) !important; border-color: var(--v2-line) !important; }
+.v2 :is(.ct-report-view, .ct-reports-grid article) :is(.border-slate-700, .border-slate-800, .border-slate-600) { border-color: var(--v2-line) !important; }
+.v2 :is(.ct-report-view, .ct-reports-grid article) .ct-report-back { background: var(--v2-card) !important; color: var(--v2-ink) !important; border-color: var(--v2-line) !important; }
+
+.v2 section[aria-label="Needs Your OK"] :is(.bg-slate-900, .bg-slate-800) { background: var(--v2-card) !important; border-color: var(--v2-line) !important; }
+.v2 section[aria-label="Needs Your OK"] :is(.text-slate-100, .text-slate-200) { color: var(--v2-ink) !important; }
+.v2 section[aria-label="Needs Your OK"] :is(.text-slate-300, .text-slate-400) { color: var(--v2-ink-2) !important; }
+.v2 section[aria-label="Needs Your OK"] :is(.border-slate-700, .border-slate-600, .border-slate-500) { border-color: var(--v2-line) !important; }
+.v2 section[aria-label="Needs Your OK"] button { background: var(--v2-card); color: var(--v2-ink); border-color: var(--v2-line); }
+.v2 section[aria-label="Needs Your OK"] textarea, .v2 section[aria-label="Needs Your OK"] input { background: var(--v2-card); color: var(--v2-ink); }
+
+.v2 .ct-vault :is(.text-white, .text-slate-100, .text-slate-200) { color: var(--v2-ink) !important; }
+.v2 .ct-vault :is(.text-slate-300, .text-slate-400) { color: var(--v2-ink-2) !important; }
+.v2 .ct-vault .bg-\[\#131C31\] { background: var(--v2-card) !important; border-color: var(--v2-line) !important; }
+.v2 .ct-vault :is(.bg-slate-900, .bg-slate-800) { background: var(--v2-card) !important; }
+.v2 .ct-vault :is(.border-slate-800, .border-slate-700, .border-slate-600) { border-color: var(--v2-line) !important; }
+.v2 .ct-vault input, .v2 .ct-vault select, .v2 .ct-vault textarea { background: var(--v2-card) !important; color: var(--v2-ink) !important; border-color: var(--v2-field-line) !important; }
+.v2 .ct-vault thead { background: var(--v2-card) !important; }
+
+.v2 .ct-legacy-merge :is(.text-white, .text-slate-100, .text-slate-200) { color: var(--v2-ink) !important; }
+.v2 .ct-legacy-merge :is(.text-slate-300, .text-slate-400) { color: var(--v2-ink-2) !important; }
+.v2 .ct-legacy-merge .bg-\[\#131C31\], .v2 .ct-legacy-merge :is(.bg-slate-900, .bg-slate-800) { background: var(--v2-card) !important; border-color: var(--v2-line) !important; }
+.v2 .ct-legacy-merge :is(.border-slate-800, .border-slate-700, .border-slate-600) { border-color: var(--v2-line) !important; }
+.v2 .ct-legacy-merge input, .v2 .ct-legacy-merge select, .v2 .ct-legacy-merge textarea { background: var(--v2-card); color: var(--v2-ink); }
+.v2 .ct-legacy-merge thead { background: var(--v2-card) !important; }
+
+
+/* Daily Triage: the claims list that opens under the route cards. */
+.v2-triage-open { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: calc(var(--ct-topbar-h, 56px) + 12px); }
+.v2-table-card { scroll-margin-top: calc(var(--ct-topbar-h, 56px) + 12px); }
+.v2-triage-open-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.v2-triage-open-head h2 { font-size: 18px; }
+
+/* Case workspace: the investigator questions card and the documents list. */
+.v2-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.v2-question { border: 1px solid var(--v2-line-soft); border-radius: 8px; padding: 10px 12px; background: var(--v2-row-alt); }
+.v2-question h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--v2-muted); margin: 0 0 6px; }
+.v2-question p { color: var(--v2-ink); }
+.v2-docs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v2-docs-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--v2-line-soft); }
+.v2-docs-list li:last-child { border-bottom: 0; }
+.v2-source-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.v2-source-list li { padding: 10px 0; border-bottom: 1px solid var(--v2-line-soft); }
+.v2-source-list li:last-child { border-bottom: 0; }
+.v2-source-meta { display: block; margin-top: 4px; color: var(--v2-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.v2-source-state { font-weight: 700; letter-spacing: 0.02em; }
 

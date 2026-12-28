@@ -176,7 +176,15 @@ export function claimsAgentsBridgeRoutes(deps: BridgeDeps): express.Router {
             await audit('failed', 'CASE_NOT_VISIBLE');
             return { status: 404, body: { error: `Claim ${caseRef} is not visible to your organisation, so the playbook read nothing.`, code: 'CASE_NOT_VISIBLE', playbook: named } };
           }
-          caseText = queued ? caseFacts(queued as unknown as Record<string, unknown>, 'claims_queue') : caseFacts(workspace!, 'case_workspace');
+          const record = (queued ?? workspace!) as unknown as Record<string, unknown>;
+          caseText = queued ? caseFacts(record, 'claims_queue') : caseFacts(record, 'case_workspace');
+          // Names on this claim never leave for a model: scrub the exact names held
+          // on the record (structured JSON fields are also scrubbed in redactPii).
+          const route = (record.routing_source ?? {}) as Record<string, unknown>;
+          const names = [record.deceased_alias, record.parlour_name, record.claimant_name, record.insured_name,
+            route.beneficiary_name, route.claimant_name, route.insured_name]
+            .filter((v): v is string => typeof v === 'string' && v.trim().length >= 2);
+          caseText = redactPii(caseText, { names }).redacted;
         }
         const prompt = buildPlaybookPrompt(loaded.pkg, pb, { case_text: caseText, rules_findings: b.rules_findings as unknown[], message: redactPii(String(b.message)).redacted });
         const stop = new AbortController();

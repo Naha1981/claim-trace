@@ -9,7 +9,7 @@ import type { LedgerEntryInput, RecoveryCaseInput } from '../../lib/engine/types
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { HonestStatus, RouteBadge, RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand, timeLeft } from './model';
-import { V2Link } from './bits';
+import { V2Link, scrollElementIntoView } from './bits';
 
 // Screen 05, Daily Triage. Every count, rand total and clock comes from the server's routing
 // overview; the look-back figures come from the savings ledger. Nothing is typed in by hand.
@@ -22,6 +22,9 @@ export function TriageScreen({ entries, recoveryCases, onNavigate, demo }: { ent
   const totalCents = m?.value_cents ? ROUTE_ORDER.reduce((a, l) => a + (m.value_cents?.[l] ?? 0), 0) : null;
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
+  // The four route cards open their claim list underneath themselves: clicking a card
+  // never leaves Daily Triage. Clicking the open card again closes the list.
+  const [openLight, setOpenLight] = React.useState<RouteLight | null>(null);
 
   return (
     <div className="v2-page v2-triage" data-testid="v2-triage">
@@ -38,8 +41,9 @@ export function TriageScreen({ entries, recoveryCases, onNavigate, demo }: { ent
       </header>
 
       <div className="v2-route-cards" data-testid="triage-tiles">
-        {ROUTE_ORDER.map((l) => <RouteCard key={l} light={l} count={m?.counts?.[l] ?? null} cents={m?.value_cents?.[l] ?? null} onNavigate={onNavigate} />)}
+        {ROUTE_ORDER.map((l) => <RouteCard key={l} light={l} count={m?.counts?.[l] ?? null} cents={m?.value_cents?.[l] ?? null} selected={openLight === l} onToggle={() => setOpenLight((cur) => (cur === l ? null : l))} />)}
       </div>
+      {openLight && <TriageOpenList light={openLight} overview={overview} onNavigate={onNavigate} />}
 
       <div className="v2-triage-grid">
         <NeedsTable overview={routing.data} now={now} onNavigate={onNavigate} total={total} signedOut={!routing.data && Boolean(routing.signInNeeded)} />
@@ -76,16 +80,67 @@ function WatchfulEye() {
   );
 }
 
-function RouteCard({ light, count, cents, onNavigate }: { light: RouteLight; count: number | null; cents: number | null; onNavigate: (r: string) => void }) {
+function RouteCard({ light, count, cents, selected, onToggle }: { light: RouteLight; count: number | null; cents: number | null; selected: boolean; onToggle: () => void }) {
   const w = ROUTE_WORDS[light];
-  const href = `/claims?route=${light}`;
   return (
-    <V2Link href={href} onNavigate={onNavigate} className={`v2-route-card is-${light}`} data-testid={`v2-card-${light}`} data-light={light} aria-label={`View ${count ?? ''} ${w.word.toLowerCase()} claims`}>
+    <button type="button" onClick={onToggle} className={`v2-route-card is-${light}${selected ? ' is-selected' : ''}`} data-testid={`v2-card-${light}`} data-light={light} aria-expanded={selected} aria-pressed={selected} aria-label={`${selected ? 'Hide' : 'Show'} ${count ?? ''} ${w.word.toLowerCase()} claims listed below`}>
       <h2><RouteIcon light={light} size={34} /><span>{w.word}</span></h2>
       <p className="v2-route-action">{w.action}</p>
       <p className="v2-route-figs"><strong>{count ?? '…'}</strong><span>{cents === null ? '' : rand(cents)}</span></p>
-      <span className="v2-route-link">View {count ?? ''} claim{count === 1 ? '' : 's'}<span className="sr-only">, {w.word.toLowerCase()}</span></span>
-    </V2Link>
+      <span className="v2-route-link">{selected ? 'Hide these claims' : `Show ${count ?? ''} claim${count === 1 ? '' : 's'} here`}<span className="sr-only">, {w.word.toLowerCase()}</span></span>
+    </button>
+  );
+}
+
+const reasonOf = (line: string) => { const i = line.indexOf(': '); return i > 0 ? line.slice(i + 2) : line; };
+
+/** The claims behind the open route card, listed on Daily Triage itself — the same rows the
+ *  card counted, from the same routing answer. Opening one claim goes to its case workspace;
+ *  a long list keeps a way into the full filtered list in Claims & cases. */
+function TriageOpenList({ light, overview, onNavigate }: { light: RouteLight; overview: RoutingOverview | null; onNavigate: (r: string) => void }) {
+  const ref = React.useRef<HTMLElement | null>(null);
+  // The card was clicked to see these claims: land on the list itself, not back at
+  // the top of the page with the list somewhere below the fold (28 Dec live report).
+  React.useEffect(() => {
+    const t = window.setTimeout(() => {
+      scrollElementIntoView(ref.current);
+      ref.current?.querySelector<HTMLElement>('#v2-triage-open-h')?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [light]);
+  const w = ROUTE_WORDS[light];
+  const rows = React.useMemo(
+    () => (overview?.claims ?? []).filter((r) => r.light === light).sort((a, b) => b.amount_cents - a.amount_cents || a.claim_ref.localeCompare(b.claim_ref)),
+    [overview, light],
+  );
+  const shown = rows.slice(0, 25);
+  return (
+    <section ref={ref} className="v2-card v2-pad v2-triage-open" aria-labelledby="v2-triage-open-h" data-testid="v2-triage-open-list" data-light={light}>
+      <div className="v2-triage-open-head">
+        <h2 id="v2-triage-open-h" tabIndex={-1}>{w.word} claims ({rows.length})</h2>
+        <span className="v2-muted v2-small">{w.action}. Same list the card counted.</span>
+      </div>
+      {rows.length === 0 ? <p className="v2-muted">No {w.word.toLowerCase()} claims in the open queue right now.</p> : (
+        <div className="v2-table-wrap">
+          <table className="v2-table">
+            <thead><tr><th scope="col">Claim</th><th scope="col">Insured</th><th scope="col" className="v2-num">Amount</th><th scope="col">Why</th><th scope="col">Payment</th><th scope="col"><span className="sr-only">Open</span></th></tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.claim_ref} data-row-light={r.light}>
+                  <td><strong>{r.claim_ref}</strong></td>
+                  <td>{r.insured_name ?? 'Not on file'}</td>
+                  <td className="v2-num">{rand(r.amount_cents)}</td>
+                  <td>{reasonOf(r.line)}</td>
+                  <td>{r.payment_status === 'paid' ? 'Paid' : 'Not paid yet'}</td>
+                  <td><V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>Open case</V2Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > shown.length && <p className="v2-muted v2-small">Showing {shown.length} of {rows.length}. <V2Link href={`/claims?route=${light}`} onNavigate={onNavigate}>Open the full {w.word.toLowerCase()} list in Claims &amp; cases</V2Link>.</p>}
+    </section>
   );
 }
 

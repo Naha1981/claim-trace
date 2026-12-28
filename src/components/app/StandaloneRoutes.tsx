@@ -91,7 +91,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/login', title: 'Sign in', render: ({ navigate }) => <LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/');}} onContinueAsVisitor={()=>navigate('/')}/> },
   { match: (r) => r==='/owner', title: 'Platform owner', render: () => <OwnerPage/> },
   { match: (r) => r==='/tools', title: 'Connect your tools', render: ({ navigate }) => <><><FirstRunChecklist onNavigate={navigate}/><ConnectToolsView onSignIn={()=>navigate('/login')}/></></> },
-  { match: (r) => r==='/see-worked-case-example', title: 'Worked example', render: ({ navigate }) => <WorkedCaseLanding onOpenCase={(id)=>navigate(`/see-worked-case-example/${id}` as NavRoute)} onSeed={()=>navigate('/investigator')}/> },
+  { match: (r) => r==='/see-worked-case-example', title: 'Worked example', render: ({ navigate }) => <WorkedCaseLanding onOpenCase={(id)=>navigate(`/see-worked-case-example/${id}` as NavRoute)} onSeed={()=>navigate('/')}/> },
   { match: (r) => r.startsWith('/see-worked-case-example/'), title: 'Worked example', shell: '/see-worked-case-example' as NavRoute, render: ({ route, navigate }) => <WorkedCaseDetailPage caseId={route.split('/').pop() ?? ''} onBack={()=>navigate('/see-worked-case-example')}/> },
 ];
 
