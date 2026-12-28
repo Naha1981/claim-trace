@@ -53,6 +53,7 @@ export function signedOutStatePayload(_actor?: StateActorContext) {
     recovery_cases: [],
     decisions: [],
     evidence_items: [],
+    guardrails: [],
     audit_log: [],
     agent_proposals: [],
     agent_runs: [],

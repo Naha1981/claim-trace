@@ -18,6 +18,14 @@ import { auditUi, downloadText } from './api';
 
 type Go = (r: string) => void;
 
+/** A summary KPI goes to its filtered list further down this same page (the casework under the
+ *  lead) and scrolls there, so the card's effect is visible instead of silently changing a
+ *  filter below the fold. The underlying views already filter in place from ?filter=. */
+const goTools = (go: Go, route: string) => () => {
+  go(route);
+  window.setTimeout(() => document.getElementById('v2-tools-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+};
+
 function Kpi({ label, value, note, tone = 'plain', testid, onClick, pressed }: { label: string; value: React.ReactNode; note?: string; tone?: 'plain' | 'good' | 'risk' | 'info' | 'warn'; testid?: string; onClick?: () => void; pressed?: boolean }) {
   const content = <>
       <span className="v2-kpi-label">{label}</span>
@@ -47,7 +55,7 @@ function SampleNote({ demo }: { demo: boolean }) {
 }
 
 // ---------------------------------------------------------------- Recoveries
-export function RecoveriesLead({ cases, entries, demo, onNavigate }: { cases: RecoveryCaseInput[]; entries: LedgerEntryInput[]; demo: boolean; onNavigate: Go }) {
+export function RecoveriesLead({ cases, entries, demo, onNavigate, knownClaims }: { cases: RecoveryCaseInput[]; entries: LedgerEntryInput[]; demo: boolean; onNavigate: Go; knownClaims?: string[] }) {
   const m = React.useMemo(() => recoveriesModel(cases, entries), [cases, entries]);
   const [message, setMessage] = React.useState('');
   const exportReport = async () => {
@@ -74,10 +82,10 @@ export function RecoveriesLead({ cases, entries, demo, onNavigate }: { cases: Re
       <SampleNote demo={demo} />
       {message && <p className="v2-note" role="status">{message}</p>}
       <div className="v2-kpis">
-        <Kpi testid="v2-rec-cases" label="Recovery cases" value={m.cases} onClick={() => onNavigate('/recovery?filter=all')} />
-        <Kpi testid="v2-rec-paid" label="Paid out on these cases" value={zar(m.paid_out)} tone="risk" onClick={() => onNavigate('/recovery?filter=all')} />
-        <Kpi testid="v2-rec-recoverable" label="Realistically recoverable" value={zar(m.practically_recoverable)} tone="info" note="Estimate after forced-sale discount, bonds and arrears" onClick={() => onNavigate('/recovery?filter=recoverable')} />
-        <Kpi testid="v2-rec-cash" label="Cash received" value={zar(m.cash_reconciled)} tone="good" note="Counts only once matched to a bank line" onClick={() => onNavigate('/recovery?filter=cash')} />
+        <Kpi testid="v2-rec-cases" label="Recovery cases" value={m.cases} onClick={goTools(onNavigate, '/recovery?filter=all')} />
+        <Kpi testid="v2-rec-paid" label="Paid out on these cases" value={zar(m.paid_out)} tone="risk" onClick={goTools(onNavigate, '/recovery?filter=all')} />
+        <Kpi testid="v2-rec-recoverable" label="Realistically recoverable" value={zar(m.practically_recoverable)} tone="info" note="Estimate after forced-sale discount, bonds and arrears" onClick={goTools(onNavigate, '/recovery?filter=recoverable')} />
+        <Kpi testid="v2-rec-cash" label="Cash received" value={zar(m.cash_reconciled)} tone="good" note="Counts only once matched to a bank line" onClick={goTools(onNavigate, '/recovery?filter=cash')} />
       </div>
       <div className="v2-section-grid">
         <section className="v2-card v2-pad" aria-labelledby="v2-rec-top-h">
@@ -90,7 +98,9 @@ export function RecoveriesLead({ cases, entries, demo, onNavigate }: { cases: Re
                   {m.rows.slice(0, 6).map((r) => (
                     <tr key={r.case_id}>
                       <td>{r.case_id}</td>
-                      <td>{r.claim_ref ? <V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>{r.claim_ref}</V2Link> : '—'}</td>
+                      <td>{r.claim_ref ? (knownClaims === undefined || knownClaims.includes(r.claim_ref)
+                        ? <V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>{r.claim_ref}</V2Link>
+                        : <span>{r.claim_ref} <span className="v2-muted v2-small">(prior-period claim)</span></span>) : '—'}</td>
                       <td className="v2-num">{zar(r.paid)}</td>
                       <td className="v2-num">{zar(r.recoverable)}</td>
                       <td>
@@ -127,10 +137,10 @@ export function SavingsLead({ entries, cases, demo, onNavigate }: { entries: Led
       </Head>
       <SampleNote demo={demo} />
       <div className="v2-kpis">
-        <Kpi testid="v2-sav-net" label="Net value" value={zar(m.net)} tone="good" note="Protected + saved − review cost − legal cost" onClick={() => onNavigate('/savings-ledger?filter=net')} />
-        <Kpi testid="v2-sav-protected" label="Protected before payout" value={zar(m.protected_live)} tone="info" onClick={() => onNavigate('/savings-ledger?filter=protected')} />
-        <Kpi testid="v2-sav-saved" label="Legal spend avoided" value={zar(m.saved)} onClick={() => onNavigate('/savings-ledger?filter=saved')} />
-        <Kpi testid="v2-sav-cash" label="Recovered cash (not in net)" value={zar(m.recovered_cash)} note="Bank-matched only" onClick={() => onNavigate('/savings-ledger?filter=recovered')} />
+        <Kpi testid="v2-sav-net" label="Net value" value={zar(m.net)} tone="good" note="Protected + saved − review cost − legal cost" onClick={goTools(onNavigate, '/savings-ledger?filter=net')} />
+        <Kpi testid="v2-sav-protected" label="Protected before payout" value={zar(m.protected_live)} tone="info" onClick={goTools(onNavigate, '/savings-ledger?filter=protected')} />
+        <Kpi testid="v2-sav-saved" label="Legal spend avoided" value={zar(m.saved)} onClick={goTools(onNavigate, '/savings-ledger?filter=saved')} />
+        <Kpi testid="v2-sav-cash" label="Recovered cash (not in net)" value={zar(m.recovered_cash)} note="Bank-matched only" onClick={goTools(onNavigate, '/savings-ledger?filter=recovered')} />
       </div>
       <div className="v2-section-grid">
         <section className="v2-card v2-pad" aria-labelledby="v2-sav-lines-h">
@@ -476,6 +486,7 @@ export function AiWorkforceLead({ runs, proposals, demo = false, connection, set
 }) {
   const m = React.useMemo(() => aiModel(runs, proposals), [runs, proposals]);
   const [reveal, setReveal] = React.useState<AiReveal | null>(null);
+  const [toolsOpen, setToolsOpen] = React.useState(false);
   const toggle = (k: AiReveal) => setReveal((r) => (r === k ? null : k));
   const calmTail = 'ClaimTrace’s deterministic rules, OCR, forensics & network run 100% without AI.';
   const head = (
@@ -540,27 +551,36 @@ export function AiWorkforceLead({ runs, proposals, demo = false, connection, set
         <Kpi testid="v2-ai-runs" label="Assistant runs" value={m.runs} note={`Last run: ${whenZa(m.last_run_at)}`} onClick={() => toggle('runs')} pressed={reveal === 'runs'} />
       </div>
       <div className="v2-kpis" data-testid="v2-ai-tools" aria-label="AI workspace tools">
-        <V2Link href="/ai-agents/chat" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-room">
-          <span>Group Room &amp; Specialists</span>
-          <strong>6 room bots</strong>
-          <small>Ask the room or 1:1 specialist with bot memory and handoffs</small>
-        </V2Link>
-        <V2Link href="/ai-agents/orchestrator" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-check">
-          <span>Claim Check &amp; Queue</span>
-          <strong>12 playbooks</strong>
-          <small>Run a specialist on a claim; every proposal awaits human approval</small>
-        </V2Link>
-        <V2Link href="/ai-agents/assistant-bots" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-bots">
-          <span>Specialist Bots &amp; Builder</span>
-          <strong>Draft &amp; review</strong>
-          <small>Manage built-in bots, build custom bots, review and stop switches</small>
-        </V2Link>
-        <V2Link href="/ai-agents/approvals" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-approvals">
-          <span>Approvals &amp; Audit Log</span>
-          <strong>{m.waiting} waiting</strong>
-          <small>Approve or decline drafts and inspect the assistant audit trail</small>
-        </V2Link>
+        {([
+          ['v2-ai-open-room', 'Group Room & Specialists', '6 room bots', 'Ask the room or 1:1 specialist with bot memory and handoffs', '/ai-agents/chat'],
+          ['v2-ai-open-check', 'Claim Check & Queue', '12 playbooks', 'Run a specialist on a claim; every proposal awaits human approval', '/ai-agents/orchestrator'],
+          ['v2-ai-open-bots', 'Specialist Bots & Builder', 'Draft & review', 'Manage built-in bots, build custom bots, review and stop switches', '/ai-agents/assistant-bots'],
+          ['v2-ai-open-approvals', 'Approvals & Audit Log', `${m.waiting} waiting`, 'Approve or decline drafts and inspect the assistant audit trail', '/ai-agents/approvals'],
+        ] as const).map(([testid, title, big, small, href]) => demo ? (
+          <button key={testid} type="button" className="v2-kpi is-click" data-testid={testid} aria-expanded={toolsOpen} aria-pressed={toolsOpen} onClick={() => setToolsOpen((o) => !o)}>
+            <span className="v2-kpi-label">{title}</span>
+            <strong className="v2-kpi-value">{big}</strong>
+            <span className="v2-kpi-note">{small}</span>
+          </button>
+        ) : (
+          <V2Link key={testid} href={href} onNavigate={onNavigate} className="v2-kpi is-click" data-testid={testid}>
+            <span>{title}</span>
+            <strong>{big}</strong>
+            <small>{small}</small>
+          </V2Link>
+        ))}
       </div>
+      {demo && toolsOpen && (
+        <section className="v2-card v2-pad" data-testid="v2-ai-howto" aria-labelledby="v2-ai-howto-h">
+          <h3 id="v2-ai-howto-h">How to command an assistant</h3>
+          <ol>
+            <li><strong>Open the Group Room &amp; Specialists</strong> (first card above) once you are signed in, and choose the claim to work on.</li>
+            <li><strong>Type the task in plain words</strong> — for example “summarise the documents on this claim” or “draft a request for the missing bank statement”. Or run a Claim Check playbook on the claim.</li>
+            <li><strong>The assistant only drafts.</strong> Its suggestion lands under “Suggestions waiting for a person” above. A person approves or refuses it in <em>Admin → Approvals &amp; audit</em>; nothing is sent, paid or changed automatically.</li>
+          </ol>
+          <p className="v2-muted v2-small">In this Demo Preview the room itself needs a signed-in workspace, so the cards explain the flow instead of opening a sign-in wall. The drafts above are the fictional ones the flow produces.</p>
+        </section>
+      )}
       {reveal && (
         <section className="v2-card v2-pad" data-testid="v2-ai-reveal" aria-label={AI_REVEAL_TITLES[reveal]}>
           <h3>{AI_REVEAL_TITLES[reveal]}</h3>

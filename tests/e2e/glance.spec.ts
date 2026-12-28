@@ -39,12 +39,20 @@ test('Home: key figures and the colour × deadline matrix come first, then what 
   const cardColours = new Set(await strip.locator('.v2-route-card').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor)));
   expect(cardColours.size).toBe(4);
 
-  // Clicking the Red summary card opens /claims?route=red showing only Red claims.
+  // Clicking the Red summary card expands its claims in place on Daily Triage — it never
+  // navigates away; the list under the cards is the same list the card counted.
   await page.getByTestId('v2-card-red').click();
-  await expect(page).toHaveURL(/\/claims\?route=red$/);
-  await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} red claim`);
-  for (const r of await page.locator('tbody tr[data-row-light]').all()) await expect(r).toHaveAttribute('data-row-light', 'red');
+  await expect(page).toHaveURL(/\/$/);
+  const openList = page.getByTestId('v2-triage-open-list');
+  await expect(openList).toBeVisible();
+  await expect(openList).toContainText(new RegExp(`claims \\(${reds}\\)`, 'i'));
+  await expect(openList.locator('tbody tr[data-row-light]')).toHaveCount(Math.min(reds, 25));
+  for (const r of await openList.locator('tbody tr[data-row-light]').all()) await expect(r).toHaveAttribute('data-row-light', 'red');
   await expect(page.getByTestId('v2-env')).toContainText(/Synthetic data, no real people/i);
+  // Clicking the open card again closes the list, still on Daily Triage.
+  await page.getByTestId('v2-card-red').click();
+  await expect(openList).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('Claims queue: pressing a colour shows only those claims; the claim banner says why in plain words', async ({ page }) => {
@@ -61,7 +69,7 @@ test('Claims queue: pressing a colour shows only those claims; the claim banner 
 
   await strip.getByTestId('v2-claims-card-red').click();
   await expect(page).toHaveURL(/\/claims\?route=red$/);
-  await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} red claim`);
+  await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} of ${reds} red claim`);
   // All four traffic-light summary cards remain visible when one light is selected.
   await expect(strip.locator('.v2-route-card')).toHaveCount(4);
   await expect(strip.getByTestId('v2-claims-card-red')).toHaveAttribute('aria-current', 'page');
