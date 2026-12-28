@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { sampleBook, SAMPLE_REFS, SAMPLE_STORIES, isSampleRef, sampleBookRoutes } from './sampleBook';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, forgetClaims } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, forgetClaims, assessmentPassesIdle } from './claimRouting';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
 const NOW = '2026-12-19T18:00:00.000Z';
@@ -28,7 +28,7 @@ async function routing(claims: ClaimPreviewRecord[]) {
     const res = await fetch(base + path, { headers: { 'x-test-role': 'claims_manager' } });
     return { status: res.status, body: await res.json() as any };
   };
-  return { call, close: () => srv.close() };
+  return { call, close: () => srv.close(), drain: () => assessmentPassesIdle() };
 }
 
 test('the sample book is twelve unmistakable fictional claims', () => {
@@ -48,6 +48,9 @@ test('the sample book is twelve unmistakable fictional claims', () => {
 test('the book lands three red, three amber, three green and three not fully assessed', async () => {
   const h = await routing(sampleBook(NOW));
   try {
+    const o0 = await h.call('/overview');
+    assert.equal(o0.status, 200);
+    await h.drain();
     const o = await h.call('/overview');
     assert.equal(o.status, 200);
     assert.deepEqual(o.body.metrics.counts, { red: 3, amber: 3, green: 3, not_assessed: 3 });
@@ -69,6 +72,8 @@ test('the book lands three red, three amber, three green and three not fully ass
 test('the lights come from the rules, not from a stored answer', async () => {
   const h = await routing(sampleBook(NOW));
   try {
+    await h.call('/overview');
+    await h.drain(); // the lights come from the pass's assessments, which run off the request path
     const o = await h.call('/overview');
     const refs = (light: string) => o.body.claims.filter((c: any) => c.light === light).map((c: any) => c.claim_ref).sort();
     assert.deepEqual(refs('red'), ['SAMPLE-01', 'SAMPLE-02', 'SAMPLE-03']);

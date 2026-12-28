@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, type AssessmentRecord } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, assessmentPassesIdle, type AssessmentRecord } from './claimRouting';
 import { buildFindingEvidence, maskAccount, CLOSING_LINE } from './findingEvidence';
 import { assessClaim } from '../src/lib/engine/routing/assess';
 import { defaultCatalogue } from '../src/lib/engine/routing/catalogue';
@@ -147,6 +147,8 @@ const EV = (ref: string, rule = 'H-01') => `/claims/${ref}/findings/${rule}/evid
 test('route: a red H-01 claim opens its panel: seven related claims linked, masked, one read-audit line, assessment unchanged', async () => {
   const h = await harness();
   try {
+    await h.get('/overview', 'claims_manager');
+    await assessmentPassesIdle();
     const before = await h.get('/claims/SYN-SH-01', 'claims_manager');
     assert.equal(before.status, 200);
     assert.equal(before.body.claim.light, 'red');

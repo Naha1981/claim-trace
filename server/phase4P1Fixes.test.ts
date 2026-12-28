@@ -16,7 +16,7 @@ import { vaultSimulatorAllowed } from './vaultSimulatorAuth';
 import { workspaceApiRoutes, resetWorkspaceStore, disableWorkspacePersistence } from './workspaceApi';
 import { attachSignedInScope, signToken, authSecret, type AuthUser } from './auth';
 import { verificationCostRoutes } from './verificationCosts';
-import { ensureAssessed, resetClaimRouting, disableClaimRoutingPersistence } from './claimRouting';
+import { ensureAssessed, resetClaimRouting, disableClaimRoutingPersistence, assessmentPassesIdle, claimRoutingState } from './claimRouting';
 import { assertConnectableHost, isPrivateAddress, privateHostsOverrideActive } from './connectorSsrfGuard';
 import { testConnection } from './insurerConnector';
 import { BUILT_IN_PROFILES, type InsurerProfile } from '../src/lib/engine/insurerProfiles';
@@ -194,29 +194,41 @@ const preview = (over: Partial<ClaimPreviewRecord>, i: number): ClaimPreviewReco
   ...over,
 });
 
-test('CT-PERF-01: ensureAssessed skips the per-claim loop when no input changed, and re-assesses exactly the changed claim', () => {
+test('CT-PERF-01: the stamp skips the background pass when no input changed, and re-assesses exactly the changed claim', async () => {
   resetClaimRouting(); disableClaimRoutingPersistence();
   const claims: ClaimPreviewRecord[] = Array.from({ length: 30 }, (_, i) => preview({}, i));
   const ws = 'ws_p1perf'; const at = '2026-12-26T08:00:00.000Z';
 
+  // Wedge fix (27 Dec): the first call never assesses synchronously. It reports the pass in
+  // progress and the pass does the work off the request path.
   const first = ensureAssessed(ws, claims, at, false);
-  assert.equal(first.added, claims.length, 'first pass assesses every claim');
-  assert.notEqual(first.skipped, true);
+  assert.equal(first.added, 0, 'the handler itself adds nothing');
+  assert.equal(first.in_progress, true, 'the first call reports the pass in progress');
+  assert.equal(claimRoutingState(ws).assessments.length, 0, 'nothing was assessed synchronously');
+  await assessmentPassesIdle();
+  assert.equal(claimRoutingState(ws).assessments.length, claims.length, 'the pass assessed every claim');
 
   const second = ensureAssessed(ws, claims, at, false);
   assert.equal(second.added, 0);
   assert.equal(second.skipped, true, 'unchanged inputs must take the skip path (no per-claim re-assessment)');
 
-  // One claim changes → exactly that claim is re-assessed, the rest keep the skip economics.
+  // One claim changes → the stamp misses, a fresh pass runs, and exactly that claim gains a
+  // new assessment; the rest keep the skip economics (their inputs are unchanged).
   const changed = structuredClone(claims);
   changed[7] = { ...changed[7], claim_amount: changed[7].claim_amount + 1 };
   const third = ensureAssessed(ws, changed, at, false);
-  assert.equal(third.added, 1, 'only the changed claim adds an assessment');
-  assert.notEqual(third.skipped, true);
+  assert.equal(third.added, 0);
+  assert.equal(third.in_progress, true, 'changed inputs mean the pass runs again');
+  await assessmentPassesIdle();
+  const perRef = new Map<string, number>();
+  for (const a of claimRoutingState(ws).assessments) perRef.set(a.claim_ref, (perRef.get(a.claim_ref) ?? 0) + 1);
+  assert.equal(perRef.get(changed[7].claim_id), 2, 'only the changed claim adds an assessment');
+  assert.ok([...perRef.entries()].every(([ref, n]) => ref === changed[7].claim_id || n === 1), 'unchanged claims were not re-assessed');
 
   // Flipping the scenario-book flag must not ride a stale watermark.
   const fourth = ensureAssessed(ws, claims, at, true);
   assert.notEqual(fourth.skipped, true, 'scenario flag is part of the stamp');
+  await assessmentPassesIdle();
   const fifth = ensureAssessed(ws, claims, at, true);
   assert.equal(fifth.skipped, true, 'and it is skipped again once recorded');
 });

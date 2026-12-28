@@ -20,7 +20,7 @@ import {
   identityRoutes, enforceIdentitySession, resetIdentityStore, initIdentityPersistence, disableIdentityPersistence,
   initIdentityDb, disableIdentityDb, identityWritesSettled,
 } from './identity';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, assessmentPassesIdle } from './claimRouting';
 import { accessWithExtras, cleanExtraRoles, CREATOR_EXTRA_ROLES, EXTRA_ROLE_ACCESS, RBAC_MATRIX, type Capability } from './rbacMatrix';
 import { pgliteDb } from './reconciliation';
 import { migrateCoreDb } from './coreDb';
@@ -261,6 +261,8 @@ test('viewing only: the creator sees every route and its why, but cannot decide,
     assert.equal(s.status, 201);
     const token = s.body.access_token as string;
     books.set(s.body.tenant.tenant_id, fictionalBook('V', SYNTHETIC_CLAIMS_PREVIEW.length));
+    await call('GET', '/api/v1/claim-routing/overview', undefined, token);
+    await assessmentPassesIdle();
     const ov = await call('GET', '/api/v1/claim-routing/overview', undefined, token);
     assert.equal(ov.status, 200);
     assert.ok(ov.body.claims.length >= SYNTHETIC_CLAIMS_PREVIEW.length, 'every row, with its route');

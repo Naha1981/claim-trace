@@ -39,7 +39,7 @@ import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, 
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
 import { SCENARIOS, scenarioBook, scenarioInsuredName, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
 import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
-import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
+import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RouteLight, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
 import { buildFindingEvidence, SUPPORTED_EVIDENCE_RULES } from './findingEvidence';
 
@@ -133,10 +133,85 @@ interface WorkspaceRouting {
   manual_records?: ManualRecord[];
   /**
    * CT-PERF-01: fingerprint of the inputs the last full assessment pass saw. When it matches
-   * the current inputs, ensureAssessed skips the per-claim loop entirely instead of
-   * re-assessing (and re-hashing) the whole book on the event loop on every read.
+   * the current inputs, the pass skips the per-claim loop entirely instead of
+   * re-assessing (and re-hashing) the whole book. An OPTIMISATION, not a safety control:
+   * the bounded background pass is the control (wedge ruling, 27 Dec) — the stamp only
+   * decides whether the pass does zero work or some work.
    */
   assess_watermark?: { stamp: string; at: string };
+  /**
+   * Wedge fix (27 Dec): checkpoint of a background assessment pass, persisted so a pass
+   * killed mid-way resumes from the last committed claim instead of restarting (and never
+   * duplicates an audit row: state + cursor are committed as one row). The stamp it works
+   * towards is pinned here, so an input change mid-pass restarts the pass honestly.
+   */
+  assess_pass?: { stamp: string; cursor: number; total: number; started_at: string; with_scenarios: boolean };
+}
+
+/** Event-loop hygiene for the background pass: yield to I/O between slices (wedge ruling). */
+const yieldTick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+const yieldDelay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** Pass tuning: how long one slice may run, the heap ceiling it yields at, and how often the
+ *  checkpoint commits. Env sets the defaults; tests and deployments can tighten them. */
+const assessTuning = {
+  sliceMs: Number(process.env.CLAIMTRACE_ASSESS_SLICE_MS || 120),
+  heapCeilingMb: Number(process.env.CLAIMTRACE_ASSESS_HEAP_MB || 1536),
+  checkpointMs: Number(process.env.CLAIMTRACE_ASSESS_CHECKPOINT_MS || 4000),
+};
+export function tuneAssessmentPass(t: { sliceMs?: number; heapCeilingMb?: number; checkpointMs?: number }) { Object.assign(assessTuning, t); }
+
+/**
+ * Chunked snapshot serialiser. Same data as JSON.stringify({ ...space }) but yields between
+ * slices of the big arrays, so committing a 10k-claim workspace (tens of MB of JSON) never
+ * blocks the event loop for hundreds of milliseconds — on a request path or in the pass.
+ * Output is parse-equal to JSON.stringify (roundtrip-tested), not string-equal.
+ */
+async function snapshotText(sp: WorkspaceRouting): Promise<string> {
+  // Future-field guard: if WorkspaceRouting grows a field this serialiser does not know,
+  // fall back to the exact (blocking) JSON.stringify rather than silently dropping data.
+  const KNOWN = ['catalogue', 'assessments', 'reviews', 'payments', 'audit', 'replays', 'manual_records', 'assess_watermark', 'assess_pass'];
+  const unknownKey = Object.keys(sp).find((k) => !KNOWN.includes(k));
+  if (unknownKey) { console.warn(`[claim-routing] snapshot serialiser met unknown field "${unknownKey}"; using the blocking serialiser for this write.`); return JSON.stringify(sp); }
+  const parts: string[] = [];
+  let bytes = 0;
+  const push = (t: string) => { parts.push(t); bytes += t.length; };
+  const maybeYield = async () => { if (bytes > 1_500_000) { bytes = 0; await yieldTick(); } };
+  push('{"catalogue":');
+  push(JSON.stringify(sp.catalogue));
+  push(',"assessments":[');
+  for (let i = 0; i < sp.assessments.length; i++) {
+    push((i ? ',' : '') + JSON.stringify(sp.assessments[i]));
+    await maybeYield();
+  }
+  push('],"reviews":[');
+  for (let i = 0; i < sp.reviews.length; i++) {
+    push((i ? ',' : '') + JSON.stringify(sp.reviews[i]));
+    await maybeYield();
+  }
+  push('],"payments":[');
+  for (let i = 0; i < sp.payments.length; i++) push((i ? ',' : '') + JSON.stringify(sp.payments[i]));
+  push('],"audit":[');
+  for (let i = 0; i < sp.audit.length; i++) {
+    push((i ? ',' : '') + JSON.stringify(sp.audit[i]));
+    await maybeYield();
+  }
+  push('],"replays":');
+  const replayKeys = Object.keys(sp.replays);
+  if (replayKeys.length > 2000) {
+    push('{');
+    for (let i = 0; i < replayKeys.length; i++) {
+      push((i ? ',' : '') + JSON.stringify(replayKeys[i]) + ':' + JSON.stringify(sp.replays[replayKeys[i]]));
+      if (i % 2000 === 1999) await yieldTick();
+    }
+    push('}');
+  } else {
+    push(JSON.stringify(sp.replays));
+  }
+  if (sp.manual_records) { push(',"manual_records":'); push(JSON.stringify(sp.manual_records)); }
+  if (sp.assess_watermark) { push(',"assess_watermark":'); push(JSON.stringify(sp.assess_watermark)); }
+  if (sp.assess_pass) { push(',"assess_pass":'); push(JSON.stringify(sp.assess_pass)); }
+  push('}');
+  return parts.join('');
 }
 
 /** Cheap rolling fingerprint over every claim's field values (no per-claim SHA-256, O(book) arithmetic only). */
@@ -236,7 +311,14 @@ async function commit(ws: string): Promise<void> {
     if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, spaces: [...spaces.entries()] }));
     return;
   }
-  const text = JSON.stringify({ version: 1, seq, space: space(ws) } satisfies RowSnapshot);
+  // Wedge fix: the snapshot is serialised in yielding slices, so committing a 10k-claim
+  // workspace never blocks the event loop (health and every route keep answering).
+  // The workspace must not be re-created by this write if it was forgotten/reset while we
+  // serialised (a pass committing into a workspace that was just dropped).
+  const sp = spaces.get(ws);
+  if (!sp) return;
+  const text = `{"version":1,"seq":${seq},"space":${await snapshotText(sp)}}`;
+  if (spaces.get(ws) !== sp) return;
   const at = versions.get(ws) ?? 0;
   const next = await scoped(routingDb, { workspace: ws }, async (q) => {
     const r = at === 0
@@ -248,8 +330,9 @@ async function commit(ws: string): Promise<void> {
   versions.set(ws, next);
 }
 
-/** Drop the cached copy so the next request reloads it from the database. */
-function forget(ws: string) { spaces.delete(ws); versions.delete(ws); dirty.delete(ws); }
+/** Drop the cached copy so the next request reloads it from the database. Any running
+ *  pass stops with it: its checkpoint rides in the space it was writing into. */
+function forget(ws: string) { runningPasses.delete(ws); spaces.delete(ws); versions.delete(ws); dirty.delete(ws); }
 
 /** One request at a time per workspace inside this server, so the version check sees ordered writes. */
 const locks = new Map<string, Promise<void>>();
@@ -318,7 +401,7 @@ export async function initClaimRoutingStore(db: ReconDb, legacyFile: string): Pr
   return { imported };
 }
 
-export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.clear(); seq = 0; }
+export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.clear(); locks.clear(); runningPasses.clear(); stampProbeLogged.clear(); seq = 0; }
 export function disableClaimRoutingPersistence() { persistFile = null; routingDb = null; }
 /** Read-only view for tests. */
 export const claimRoutingState = (ws: string) => structuredClone(space(ws));
@@ -361,6 +444,8 @@ export interface RoutingDeps {
    * workspace on a sample-data server, as before.
    */
   scenarios?: (req: express.Request) => boolean;
+  /** Wedge-fix pass tuning: tightens slice length, heap ceiling and checkpoint cadence (tests). */
+  assessTuning?: { sliceMs?: number; heapCeilingMb?: number; checkpointMs?: number };
 }
 
 type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
@@ -515,55 +600,259 @@ function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string
 }
 
 /** Assess every claim in the workspace. Idempotent: unchanged inputs add nothing. */
-export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true): { added: number; skipped?: boolean } {
+
+/**
+ * CT-PERF-01, wedged (27 Dec ruling): this used to run a FULL assessment pass synchronously
+ * inside whichever handler called it. On a 10k-claim book one stamp miss held every request
+ * on the event loop for minutes (RSS 146MB -> 1115MB in the probe). Structural rule now:
+ * NO unbounded work on a request path. The handler calls this, gets an answer from the
+ * space's current state immediately, and any needed pass runs in the background in
+ * time-sliced chunks (kickAssessmentPass below). Claims without an assessment row yet are
+ * the grey "not fully assessed" data-gap state: never green, never red.
+ *
+ * Returns in_progress when the space does not yet cover the current inputs, so the response
+ * can say so honestly instead of presenting a half-assessed book as clean.
+ */
+export function ensureAssessed(
+  ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true, opts: { allowPass?: boolean } = {},
+): { added: number; skipped?: boolean; in_progress?: boolean } {
   const s = space(ws);
   const stamp = claimsStamp(claims, withScenarios, String(s.catalogue.version));
+  if (!stampProbeLogged.has(ws) && s.assess_watermark?.stamp !== stamp && opts.allowPass !== false) {
+    // Stamp probe (27 Dec), one line per workspace per boot: WHY the cheap skip missed.
+    // On a fresh boot it always misses — there is no watermark yet because nothing has been
+    // assessed — so the first read kicks the bounded background pass and answers grey. The
+    // stamp is an optimisation, never a safety control; the bounded pass is the control.
+    stampProbeLogged.add(ws);
+    console.log(`[claim-routing] stamp probe on ${ws}: watermark ${s.assess_watermark ? `stamp ${s.assess_watermark.stamp === stamp ? 'MATCH (unexpected here)' : `MISMATCH (stored ${(s.assess_watermark.stamp || '').slice(0, 12)}, current ${stamp.slice(0, 12)})`}` : 'absent — fresh boot, nothing assessed yet'}; claims ${claims.length}, assessments on file ${s.assessments.length}. A bounded background pass is starting; this read answers from the current state.`);
+  }
   if (s.assess_watermark?.stamp === stamp) {
-    // CT-PERF-01: nothing that feeds an assessment changed since the last full pass — the loop
-    // below would add zero records after recomputing (and re-hashing) every claim. Skip it;
+    // CT-PERF-01: nothing that feeds an assessment changed since the last full pass — the pass
+    // would add zero records after recomputing (and re-hashing) every claim. Skip it;
     // the cheap, idempotent payment-driven amber review settle still runs.
-    for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules');
+    if (s.payments.length) {
+      const l = lookupsOf(s);
+      for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules', l);
+    }
     return { added: 0, skipped: true };
   }
-  const l = lookupsOf(s);
-  let added = 0;
-  for (const u of universe(claims, withScenarios)) {
-    const a = assessClaim(u.facts, u.book, s.catalogue);
-    const prev = l.latest.get(a.claim_ref);
-    if (prev && prev.inputs_sha256 === a.inputs_sha256) continue;
-    const rec: AssessmentRecord = { ...a, assessment_id: nid('asmt'), workspace_id: ws, source: u.source, assessed_at: at };
-    s.assessments.push(rec); l.latest.set(rec.claim_ref, rec); added++;
-    audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.assessed', {
-      assessment_id: rec.assessment_id, light: a.light, completeness: a.completeness, route: a.recommended_route,
-      catalogue_version: a.catalogue_version, inputs_sha256: a.inputs_sha256, previous_light: prev?.light ?? null, engine: a.engine,
-    }, at);
-    const red = openIn(l, a.claim_ref, 'red_pre_payout');
-    if (a.light === 'red') {
-      if (red) { red.assessment_id = rec.assessment_id; red.inputs_sha256 = a.inputs_sha256; red.catalogue_version = a.catalogue_version; red.assessment_changed = null; }
-      else if (!reviewsOf(l, a.claim_ref, 'red_pre_payout')[0] || prev?.light !== 'red') {
-        const item = reviewFrom(ws, rec, 'red_pre_payout', at, addBusinessHours(at, s.catalogue.review.red_review_business_hours), null);
-        s.reviews.push(item); addReview(l.reviews, item);
-        audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.red_review_created', { review_id: item.review_id, rules: item.rules, deadline_at: item.deadline_at, ppr_clock_paused: false }, at);
-      }
-    } else if (red) {
-      red.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
-    }
-    const amber = openIn(l, a.claim_ref, 'amber_post_payment');
-    if (amber && a.light !== 'amber') amber.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
+  // The stamp misses: there is unassessed or re-assessable work, and the grey rows in the
+  // response carry exactly that message. The work itself happens OFF the request path.
+  // A signed-out throwaway visitor must never kick work that could grow the store, and a
+  // visitor must never grow it either: they read the space as it is, grey rows and all
+  // (nothing is progressing for them, so in_progress stays false).
+  if (opts.allowPass === false) return { added: 0 };
+  const running = runningPasses.get(ws);
+  if (running) {
+    if (running.stamp === stamp) return { added: 0, in_progress: true };
+    // Inputs changed under a running pass. Its next slice sees the state stamp move and
+    // aborts without writing; the fresh state below restarts from claim 0 honestly.
   }
-  // The fictional scenario book carries its own payment records (the insurer's system paid them).
-  for (const sc of withScenarios ? SCENARIOS : []) {
-    if (!sc.payment || l.firstPayment.has(sc.facts.claim_ref)) continue;
-    s.payments.push({ workspace_id: ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: at, source: 'scenario_book' });
-    l.firstPayment.set(sc.facts.claim_ref, s.payments[s.payments.length - 1]);
-    audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
-  }
-  for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules', l);
-  // Record the watermark so the next read with unchanged inputs skips the loop. Persisted even
-  // when nothing was added (inputs can change without changing any assessment outcome).
-  s.assess_watermark = { stamp, at };
+  // One checkpoint per pass, committed atomically with the space: cursor + stamp ride in
+  // the same persisted row, so a killed pass resumes and never duplicates an audit row.
+  s.assess_pass = { stamp, cursor: 0, total: claims.length, started_at: at, with_scenarios: withScenarios };
   persist(ws);
-  return { added };
+  const pass: RunningPass = { ws, stamp, claims, at, withScenarios, facts: null, book: null, lastCheckpointAt: 0, warnedCeiling: false, done: Promise.resolve() };
+  runningPasses.set(ws, pass);
+  pass.done = kickAssessmentPass(pass).then(() => undefined);
+  void pass.done;
+  return { added: 0, in_progress: true };
+}
+
+interface RunningPass {
+  ws: string;
+  stamp: string;
+  claims: ClaimPreviewRecord[];
+  at: string;
+  withScenarios: boolean;
+  /** Whole-book facts (with certifier clusters and the policy book), built once at the start. */
+  facts: RoutingFacts[] | null;
+  book: PolicyBook | null;
+  lastCheckpointAt: number;
+  warnedCeiling: boolean;
+  /** Resolves when this pass finishes, stops or aborts (test + ops drain hook). */
+  done: Promise<void>;
+}
+
+/** Passes currently running on THIS server, keyed by workspace. One pass per workspace at a time. */
+const runningPasses = new Map<string, RunningPass>();
+/** The stamp probe logs once per workspace per boot, not on every read. */
+const stampProbeLogged = new Set<string>();
+
+/**
+ * Test and ops hook: resolves when every pass currently running on this server has finished,
+ * stopped or aborted. Resolves immediately when none is running. Never used on a request path.
+ */
+export function assessmentPassesIdle(): Promise<void> {
+  return Promise.all([...runningPasses.values()].map((p) => p.done)).then(() => undefined);
+}
+
+/**
+ * Health hook (wedge criterion 2): answers in O(running passes) from memory only — it never
+ * hydrates a workspace, so /api/health keeps answering <200ms mid-pass and reports degraded
+ * with the reason instead of lying that everything is fine while routes answer from a
+ * half-assessed book.
+ */
+export function assessmentPassStatus(): {
+  active: boolean;
+  passes: Array<{ workspace_id: string; assessed: number; total: number; started_at: string }>;
+} {
+  const passes: Array<{ workspace_id: string; assessed: number; total: number; started_at: string }> = [];
+  for (const p of runningPasses.values()) {
+    const s = spaces.get(p.ws); // cached copy only — never I/O on the health path
+    const st = s?.assess_pass && s.assess_pass.stamp === p.stamp ? s.assess_pass : null;
+    passes.push({ workspace_id: p.ws, assessed: st?.cursor ?? 0, total: st?.total ?? p.claims.length, started_at: st?.started_at ?? p.at });
+  }
+  return { active: passes.length > 0, passes };
+}
+
+/** One claim's assessment, applied to the space exactly as the old synchronous loop did. */
+function assessOne(
+  s: WorkspaceRouting, l: Lookups, ws: string, facts: RoutingFacts, book: PolicyBook,
+  source: 'claim_book' | 'scenario_book', at: string,
+): boolean {
+  const a = assessClaim(facts, book, s.catalogue);
+  const prev = l.latest.get(a.claim_ref);
+  if (prev && prev.inputs_sha256 === a.inputs_sha256) return false;
+  const rec: AssessmentRecord = { ...a, assessment_id: nid('asmt'), workspace_id: ws, source, assessed_at: at };
+  s.assessments.push(rec); l.latest.set(rec.claim_ref, rec);
+  audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.assessed', {
+    assessment_id: rec.assessment_id, light: a.light, completeness: a.completeness, route: a.recommended_route,
+    catalogue_version: a.catalogue_version, inputs_sha256: a.inputs_sha256, previous_light: prev?.light ?? null, engine: a.engine,
+  }, at);
+  const red = openIn(l, a.claim_ref, 'red_pre_payout');
+  if (a.light === 'red') {
+    if (red) { red.assessment_id = rec.assessment_id; red.inputs_sha256 = a.inputs_sha256; red.catalogue_version = a.catalogue_version; red.assessment_changed = null; }
+    else if (!reviewsOf(l, a.claim_ref, 'red_pre_payout')[0] || prev?.light !== 'red') {
+      const item = reviewFrom(ws, rec, 'red_pre_payout', at, addBusinessHours(at, s.catalogue.review.red_review_business_hours), null);
+      s.reviews.push(item); addReview(l.reviews, item);
+      audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.red_review_created', { review_id: item.review_id, rules: item.rules, deadline_at: item.deadline_at, ppr_clock_paused: false }, at);
+    }
+  } else if (red) {
+    red.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
+  }
+  const amber = openIn(l, a.claim_ref, 'amber_post_payment');
+  if (amber && a.light !== 'amber') amber.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
+  return true;
+}
+
+/**
+ * The background assessment pass. Time-sliced (CLAIMTRACE_assessTuning.sliceMs, default 120ms of
+ * work per slice, then the event loop breathes), memory-aware (backs off approaching
+ * CLAIMTRACE_ASSESS_HEAP_MB, default 1536MB heap), and checkpointed: cursor + stamp live in
+ * the space and are committed with the assessments they cover, so a pass killed at 60%
+ * resumes from 60% and never writes an audit row twice. Red reviews are created as the
+ * chunks that found them commit, so the safety property holds incrementally, not at the end.
+ */
+async function kickAssessmentPass(p: RunningPass): Promise<void> {
+  await yieldTick(); // the request that kicked this pass builds its snapshot first
+  const largeBook = p.claims.length > 200;
+  const sliceCap = largeBook ? Math.max(80, Math.min(250, Math.floor(p.claims.length / 20))) : Math.max(1, p.claims.length);
+  const sliceBudget = () => Math.max(5, Math.min(assessTuning.sliceMs, 25));
+  const breath = () => (largeBook ? yieldDelay(30) : yieldTick());
+  const commitCheckpoint = () => locked(p.ws, async () => {
+    if (runningPasses.get(p.ws) !== p) return;
+    persist(p.ws);
+    await commit(p.ws);
+  }).catch(() => undefined);
+  try {
+    if (runningPasses.get(p.ws) !== p) return;
+    let s: WorkspaceRouting | null = null;
+    let l: Lookups | null = null;
+    // Main loop, resumed from the committed checkpoint.
+    for (;;) {
+      if (runningPasses.get(p.ws) !== p) return;
+      const cur = spaces.get(p.ws);
+      if (!cur) return;
+      if (cur !== s || !l) { s = cur; l = lookupsOf(s); }
+      const st = s.assess_pass;
+      if (!st || st.stamp !== p.stamp || s.assess_watermark?.stamp === p.stamp) return; // replaced or completed elsewhere
+      const heap = process.memoryUsage().heapUsed;
+      if (heap > assessTuning.heapCeilingMb * 1024 * 1024) {
+        // At the ceiling: stop claiming memory, give GC room, checkpoint where we are.
+        if (!p.warnedCeiling) { console.warn(`[claim-routing] assessment pass on ${p.ws} at the memory ceiling (${Math.round(heap / 1048576)}MB heap); checkpointing and yielding until it drops.`); p.warnedCeiling = true; }
+        await commitCheckpoint();
+        await yieldDelay(500);
+        continue;
+      }
+      // Whole-book pre-pass: per-claim facts plus the two cross-claim inputs (certifier
+      // clusters need every claim's doctor; the policy book needs every claim's account).
+      // Time-sliced at sliceBudget() so small books run in one turn while 10k+ books never block.
+      if (!p.facts || !p.book) {
+        const raw: RoutingFacts[] = [];
+        let sliceEnd = performance.now() + sliceBudget();
+        for (const c of p.claims) {
+          raw.push(factsFromPreview(c));
+          if (performance.now() >= sliceEnd) {
+            await yieldTick();
+            if (runningPasses.get(p.ws) !== p) return;
+            sliceEnd = performance.now() + sliceBudget();
+          }
+        }
+        const clustered = markDoctorClusters(raw);
+        if (performance.now() >= sliceEnd) {
+          await yieldTick();
+          if (runningPasses.get(p.ws) !== p) return;
+          sliceEnd = performance.now() + sliceBudget();
+        }
+        const enriched: RoutingFacts[] = [];
+        for (const f of clustered) {
+          enriched.push(withDocumentFacts(f));
+          if (performance.now() >= sliceEnd) {
+            await yieldTick();
+            if (runningPasses.get(p.ws) !== p) return;
+            sliceEnd = performance.now() + sliceBudget();
+          }
+        }
+        p.facts = enriched;
+        p.book = bookFromFacts(enriched);
+        if (performance.now() >= sliceEnd) {
+          await yieldTick();
+          continue;
+        }
+      }
+      const sliceEnd = performance.now() + sliceBudget();
+      const sliceStop = Math.min(p.facts.length, st.total, st.cursor + sliceCap);
+      let i = st.cursor;
+      for (; i < sliceStop && performance.now() < sliceEnd; i++) assessOne(s, l, p.ws, p.facts[i], p.book, 'claim_book', p.at);
+      const done = i >= p.facts.length || i >= st.total;
+      st.cursor = i;
+      if (done) break;
+      if (Date.now() - p.lastCheckpointAt >= assessTuning.checkpointMs) {
+        await commitCheckpoint(); // conflict: another server owns the row; our state is stale
+        p.lastCheckpointAt = Date.now();
+        if (runningPasses.get(p.ws) !== p) return;
+      }
+      await breath(); // the event loop breathes between every slice, committed or not
+    }
+    // Idempotent tail, shared with the old synchronous path: the fictional scenario book is
+    // a fixed handful of claims; its payments and the amber settle run once, after the book.
+    if (runningPasses.get(p.ws) !== p || !spaces.has(p.ws)) return;
+    s = space(p.ws); l = lookupsOf(s);
+    for (const u of universe([], p.withScenarios)) {
+      if (u.source !== 'scenario_book') continue;
+      assessOne(s, l, p.ws, u.facts, u.book, 'scenario_book', p.at);
+    }
+    for (const sc of p.withScenarios ? SCENARIOS : []) {
+      if (!sc.payment || l.firstPayment.has(sc.facts.claim_ref)) continue;
+      s.payments.push({ workspace_id: p.ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: p.at, source: 'scenario_book' });
+      l.firstPayment.set(sc.facts.claim_ref, s.payments[s.payments.length - 1]);
+      audit(s, p.ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, p.at);
+    }
+    for (const pay of s.payments) maybeAmberItem(s, p.ws, pay.claim_ref, p.at, 'system', 'claimtrace_rules', l);
+    // Final honesty check: if the inputs moved while we worked, do NOT stamp — the next
+    // read sees the miss and a fresh pass starts from claim 0 with the new inputs.
+    const finalStamp = claimsStamp(p.claims, p.withScenarios, String(s.catalogue.version));
+    if (finalStamp !== p.stamp || s.assess_pass?.stamp !== p.stamp) { console.warn(`[claim-routing] assessment pass on ${p.ws} finished against changed inputs; not stamping (a fresh pass will start).`); return; }
+    s.assess_watermark = { stamp: p.stamp, at: p.at };
+    delete s.assess_pass;
+    await commitCheckpoint();
+    console.log(`[claim-routing] assessment pass on ${p.ws} complete: ${s.assessments.length} assessed claims on file, inputs stamped ${p.stamp.slice(0, 12)}.`);
+  } catch (e) {
+    console.error(`[claim-routing] assessment pass on ${p.ws} stopped: ${(e as Error).message}. The checkpoint stays; the next read resumes it.`);
+  } finally {
+    if (runningPasses.get(p.ws) === p) runningPasses.delete(p.ws);
+  }
 }
 
 export interface Metrics {
@@ -600,7 +889,7 @@ export function scenarioRefsIn(ws: string): Set<string> {
   return new Set([...latest.values()].filter((a) => a.source === 'scenario_book').map((a) => a.claim_ref));
 }
 
-export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set()): Metrics {
+export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set(), book?: ReadonlyArray<ClaimPreviewRecord>): Metrics {
   const all = space(ws);
   const s = hidden.size
     ? { ...all, assessments: all.assessments.filter((a) => !hidden.has(a.claim_ref)), reviews: all.reviews.filter((r) => !hidden.has(r.claim_ref)), payments: all.payments.filter((p) => !hidden.has(p.claim_ref)) }
@@ -610,7 +899,12 @@ export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set()):
   const counts = { green: 0, amber: 0, red: 0, not_assessed: 0 };
   const valueCents = { green: 0, amber: 0, red: 0, not_assessed: 0 };
   for (const a of latest.values()) { counts[a.light]++; valueCents[a.light] += a.amount_cents; }
-  const total = latest.size;
+  // Wedge fix: claims in the book that no assessment has covered yet are the grey
+  // not_assessed bucket — counted from the book, never folded into green. (Engine
+  // not-fully-assessed rows are already in latest; only book-only rows are added here.)
+  let bookOnlyGrey = 0;
+  if (book) for (const c of book) if (!hidden.has(c.claim_id) && !latest.has(c.claim_id)) { bookOnlyGrey++; counts.not_assessed++; valueCents.not_assessed += Math.round(Number(c.claim_amount || 0) * 100); }
+  const total = latest.size + bookOnlyGrey;
   const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : null);
   const reds = s.reviews.filter((r) => r.kind === 'red_pre_payout');
   const ambers = s.reviews.filter((r) => r.kind === 'amber_post_payment');
@@ -680,12 +974,13 @@ function collectEvidenceRefs(value: unknown, out: Set<string>): void {
 const CLEARING_DISPOSITIONS = new Set<string>(['clear_for_normal_processing', 'innocent_explanation', 'close_with_reason']);
 
 /** `extra_roles`: grants held on top of `role` (only an organisation's creator has one: view-only routing_viewer). */
-interface Who { user_id: string; role: SpecRole; tenant_id: string; extra_roles?: ExtraRole[] }
+interface Who { user_id: string; role: SpecRole; tenant_id: string; extra_roles?: ExtraRole[]; /** Signed-out sample visitor (reader() marks it; a visitor never kicks an assessment pass). */ visitor?: true }
 
 export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const r = express.Router();
   const now = () => (deps.now ? deps.now() : new Date().toISOString());
   const env = deps.env ?? process.env;
+  if (deps.assessTuning) tuneAssessmentPass(deps.assessTuning);
   /** Sample-data server? On the insurer's own data, no scenario book and no visitor view. */
   const syn = () => syntheticData(env);
   /** The scenario book for this request: sample-data server, and not a real organisation's workspace. */
@@ -806,6 +1101,26 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   const VIEW: Capability[] = ['view_claim_indicators', 'record_payment_status'];
 
+  /**
+   * The claim exists in THIS request's visible universe: the insurer's book, or (on a sample
+   * server, for a workspace that shows scenarios) the fictional scenario book. Used to give a
+   * claim that exists but has no assessment yet its own honest refusal, distinct from
+   * NOT_FOUND, which means the claim is not in this workspace at all.
+   */
+  const claimInUniverse = (req: express.Request, ref: string, book: ReadonlyArray<ClaimPreviewRecord> = deps.claims()) =>
+    book.some((c) => c.claim_id === ref) || (withScenarios(req) && SCENARIOS.some((s) => s.facts.claim_ref === ref));
+
+  /** One claim's facts without building or hashing the whole 10k book (timing + evidence citations). */
+  const singleClaimFacts = (claimRef: string, book: ReadonlyArray<ClaimPreviewRecord>, allowScenarios: boolean): RoutingFacts | null => {
+    const row = book.find((c) => c.claim_id === claimRef);
+    if (row) return withDocumentFacts(factsFromPreview(row));
+    if (allowScenarios) {
+      const sc = SCENARIOS.find((x) => x.facts.claim_ref === claimRef);
+      if (sc) return withDocumentFacts(sc.facts);
+    }
+    return null;
+  };
+
   /** Every evidence reference an assessment cites, with a fingerprint of the stored reference. */
   const evidenceIndexOf = (ws: string, a: AssessmentRecord) => {
     const seen = new Map<string, { ref: string; label: string; rule_ids: string[]; sha256: string }>();
@@ -824,24 +1139,45 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       const ws = deps.workspace();
       const s = space(ws);
       const out = new Set(claimDocuments(claimRef).map((d) => d.evidence_ref));
-      const a = [...s.assessments].reverse().find((x) => x.claim_ref === claimRef);
+      const a = latestFor(s, claimRef);
       if (a) for (const e of evidenceIndexOf(ws, a)) out.add(e.ref);
-      const u = universe(deps.claims(), syn()).find((x) => x.facts.claim_ref === claimRef);
-      if (u) collectEvidenceRefs(u.facts, out);
+      const f = singleClaimFacts(claimRef, deps.claims(), syn());
+      if (f) collectEvidenceRefs(f, out);
       return [...out];
     } catch {
       return null;
     }
   };
 
-  const rowOf = (a: AssessmentRecord, s: WorkspaceRouting) => {
-    const review = s.reviews.filter((x) => x.claim_ref === a.claim_ref).at(-1) ?? null;
-    const pay = s.payments.find((p) => p.claim_ref === a.claim_ref) ?? null;
+  /**
+   * Per-request row lookups: built ONCE from a single `deps.claims()` snapshot. Calling
+   * `deps.claims()` inside `rowOf` ran `store.getSnapshot()` (`structuredClone` of the entire
+   * 10k-claim store) once per row — 10,000 full-store clones per `/overview`, wedging the loop
+   * even when the assessment watermark already matched (live-rig probe, 27 Dec).
+   */
+  type RowIndex = {
+    lastReview: Map<string, ReviewItem>;
+    firstPay: Map<string, WorkspaceRouting['payments'][number]>;
+    aliasByRef: Map<string, string | undefined>;
+  };
+  const rowIndexOf = (s: WorkspaceRouting, book: ReadonlyArray<ClaimPreviewRecord>): RowIndex => {
+    const lastReview = new Map<string, ReviewItem>();
+    for (const r of s.reviews) lastReview.set(r.claim_ref, r);
+    const firstPay = new Map<string, WorkspaceRouting['payments'][number]>();
+    for (const p of s.payments) if (!firstPay.has(p.claim_ref)) firstPay.set(p.claim_ref, p);
+    const aliasByRef = new Map<string, string | undefined>();
+    for (const c of book) aliasByRef.set(c.claim_id, c.deceased_alias);
+    return { lastReview, firstPay, aliasByRef };
+  };
+
+  const rowOf = (a: AssessmentRecord, idx: RowIndex) => {
+    const review = idx.lastReview.get(a.claim_ref) ?? null;
+    const pay = idx.firstPay.get(a.claim_ref) ?? null;
     // Step 5: the insured's display name (book alias, or the scenario's fictional name) and how
     // many checks could not verify — the table states the reason once, plus "+N not verified".
     const insured_name = a.source === 'scenario_book'
       ? scenarioInsuredName(a.claim_ref)
-      : deps.claims().find((c) => c.claim_id === a.claim_ref)?.deceased_alias;
+      : idx.aliasByRef.get(a.claim_ref);
     const unverified_count = a.checks.filter((c) => c.simulated || c.status === 'source_unavailable' || c.status === 'info_missing' || c.status === 'incomplete').length;
     return {
       claim_ref: a.claim_ref, policy_ref: a.policy_ref, amount_cents: a.amount_cents, source: a.source, insured_name, unverified_count,
@@ -854,11 +1190,37 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     };
   };
 
+  /**
+   * Wedge fix: the row shape for a claim that is in the book but that no assessment has
+   * covered yet — the grey data-gap state. Never a clean pass (it has no checks), never a
+   * fraud signal (it raises no flags): it says exactly what is true, the pass has not
+   * reached this claim.
+   */
+  const rowNotAssessedOf = (c: ClaimPreviewRecord, idx: RowIndex) => {
+    const review = idx.lastReview.get(c.claim_id) ?? null;
+    const pay = idx.firstPay.get(c.claim_id) ?? null;
+    return {
+      claim_ref: c.claim_id, policy_ref: c.policy_ref,
+      amount_cents: Math.round(Number(c.claim_amount || 0) * 100),
+      source: 'claim_book' as const, insured_name: c.deceased_alias ?? null, unverified_count: 0,
+      light: 'not_assessed' as RouteLight, display: ROUTE_DISPLAY.not_assessed,
+      line: 'Not fully assessed yet. The background assessment works through the book; this row shows its colour once assessed. Not a clean pass, not a fraud signal.',
+      completeness: null, recommended_route: null, also_check_data: false,
+      counted_hard: [] as string[], counted_soft: [] as string[], catalogue_version: null, assessed_at: null,
+      human_review_status: review ? review.status : 'none' as HumanReviewStatus,
+      review_id: review?.review_id ?? null, review_kind: review?.kind ?? null,
+      payment_status: pay ? 'paid' : 'not_recorded', paid_at: pay?.paid_at ?? null,
+    };
+  };
+
   r.get('/overview', serve((req, res) => {
     const w = reader(req, res); if (!w) return;
     if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing. Claims managers, assessors and investigators can. An administrator can add one in Settings, including a second login for themselves.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const book = deps.claims();
+    // Wedge fix: the overview answers from the space's current state, immediately. A pass
+    // that is needed runs off the request path; rows it has not reached yet are grey.
+    const assessment = ensureAssessed(ws, book, now(), withScenarios(req), { allowPass: w.visitor !== true });
     const s = space(ws);
     const hidden = hiddenFor(req, ws);
     const latest = new Map<string, AssessmentRecord>();
@@ -872,14 +1234,25 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     // exactly the claims behind that tile. The counts stay the whole book's.
     const wanted = String(req.query.route ?? '');
     const route = (wanted === 'red' || wanted === 'amber' || wanted === 'green' || wanted === 'not_assessed') ? wanted : null;
-    const sorted = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref));
-    const rows = (route ? sorted.filter((a) => a.light === route) : sorted).map((a) => rowOf(a, s));
+    const allRows = summaryOnly ? [] : (() => {
+      const idx = rowIndexOf(s, book);
+      const sorted = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref));
+      const rows = (route ? sorted.filter((a) => a.light === route) : sorted).map((a) => rowOf(a, idx));
+      // Wedge fix: the overview is the union of the book and what is assessed so far. A claim
+      // the pass has not reached yet appears as the grey not_assessed row, never silently
+      // missing — a half-assessed book must not look like a clean, empty one.
+      const grey = !route || route === 'not_assessed'
+        ? book.filter((c) => !hidden.has(c.claim_id) && !latest.has(c.claim_id)).map((c) => rowNotAssessedOf(c, idx))
+        : [];
+      return [...rows, ...grey].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref));
+    })();
     res.json({
       synthetic: syn(), label: syn() ? 'SYNTHETIC DATA, no real people' : 'Your organisation\'s claims',
       catalogue: { catalogue_id: s.catalogue.catalogue_id, version: s.catalogue.version, effective_date: s.catalogue.effective_date },
-      metrics: metricsFor(ws, hidden),
+      metrics: metricsFor(ws, hidden, book),
       route,
-      claims: summaryOnly ? [] : rows,
+      assessment_in_progress: assessment.in_progress === true,
+      claims: allRows,
       reviews: summaryOnly ? [] : s.reviews.filter((x) => !hidden.has(x.claim_ref)).map((x) => ({ ...x, display: ROUTE_DISPLAY[x.kind === 'red_pre_payout' ? 'red' : 'amber'] })),
       // A signed-out sample visitor can read but never act.
       permissions: w.visitor
@@ -899,29 +1272,42 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = reader(req, res); if (!w) return;
     if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const book = deps.claims();
+    const scenariosOn = withScenarios(req);
+    ensureAssessed(ws, book, now(), scenariosOn, { allowPass: w.visitor !== true });
     const s = space(ws);
     const ref = String(req.params.ref);
     const a = hiddenFor(req, ws).has(ref) ? undefined : latestFor(s, ref);
-    if (!a) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    if (!a) {
+      if (!hiddenFor(req, ws).has(ref) && claimInUniverse(req, ref, book)) return err(res, 404, 'NOT_YET_ASSESSED', 'That claim is in this workspace, but the background assessment has not reached it yet. Retry shortly; the overview row shows the grey not-fully-assessed state meanwhile.');
+      return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    }
     const reviews = s.reviews.filter((x) => x.claim_ref === ref);
     const open = reviews.find((x) => x.status !== 'disposed' && x.status !== 'closed');
     const allowed: OpenUiActionId[] = ['open_investigation'];
     if (!w.visitor && open?.kind === 'red_pre_payout' && full(w, ['red_review_act', 'red_review_clear'])) allowed.push('red_disposition');
     if (!w.visitor && open?.kind === 'amber_post_payment' && full(w, ['amber_review_act'])) allowed.push('amber_action');
+    const claimRow = book.find((c) => c.claim_id === ref);
+    const singleIdx: RowIndex = {
+      lastReview: new Map(reviews.length ? [[ref, reviews[reviews.length - 1]]] : []),
+      firstPay: new Map(),
+      aliasByRef: new Map(claimRow ? [[ref, claimRow.deceased_alias]] : []),
+    };
+    const pay = s.payments.find((p) => p.claim_ref === ref) ?? null;
+    if (pay) singleIdx.firstPay.set(ref, pay);
     res.json({
-      synthetic: syn(), claim: rowOf(a, s), assessment: a,
+      synthetic: syn(), claim: rowOf(a, singleIdx), assessment: a,
       // Whether ClaimTrace created this row as sample data, read from the row itself.
-      sample: deps.claims().find((c) => c.claim_id === ref)?.sample_book === true,
+      sample: claimRow?.sample_book === true,
       // The claim's attached documents (Step 2, F3): what the document check reads.
       documents: claimDocuments(ref),
       evidence_index: evidenceIndexOf(ws, a),
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
-      reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
+      reviews, payment: pay,
       audit: s.audit.filter((x) => x.claim_ref === ref),
       manual_records: (s.manual_records ?? []).filter((x) => x.claim_ref === ref),
       // The dates behind a timing finding, each with where it came from (UX v2 amber timing boxes).
-      timing: timingOf(universe(deps.claims(), withScenarios(req)).find((x) => x.facts.claim_ref === ref)?.facts ?? null),
+      timing: timingOf(singleClaimFacts(ref, book, scenariosOn)),
       openui: toOpenUiSpec(a, allowed, open?.review_id),
       decides: false,
     });
@@ -941,7 +1327,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       return deny(res, w, ws, ref, `finding-evidence:${ruleId}`, 'open supporting evidence as an agent or AI');
     }
     if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
-    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const claims = deps.claims();
+    ensureAssessed(ws, claims, now(), withScenarios(req), { allowPass: w.visitor !== true });
     const s = space(ws);
     const hidden = hiddenFor(req, ws);
     const a = hidden.has(ref) ? undefined : latestFor(s, ref);
@@ -949,7 +1336,6 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!SUPPORTED_EVIDENCE_RULES.includes(ruleId) || !a.checks.some((c) => c.rule_id === ruleId)) {
       return err(res, 404, 'EVIDENCE_VIEW_NOT_AVAILABLE', `Supporting evidence is not built for ${ruleId} yet. It is available for ${SUPPORTED_EVIDENCE_RULES.join(', ')}.`);
     }
-    const claims = deps.claims();
     const u = universe(claims, withScenarios(req)).find((x) => x.facts.claim_ref === ref);
     const latest = new Map<string, AssessmentRecord>();
     for (const x of s.assessments) if (!hidden.has(x.claim_ref)) latest.set(x.claim_ref, x);
@@ -974,8 +1360,9 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = who(req, res); if (!w) return;
     const ws = deps.workspace();
     if (!full(w, ['view_claim_indicators'])) return deny(res, w, ws, null, 'reassess', 'run an assessment');
-    const out = ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
-    res.json({ synthetic: syn(), added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws, hiddenFor(req, ws)) });
+    const book = deps.claims();
+    const out = ensureAssessed(ws, book, now(), withScenarios(req), { allowPass: w.visitor !== true });
+    res.json({ synthetic: syn(), added: out.added, idempotent: out.added === 0, assessment_in_progress: out.in_progress === true, metrics: metricsFor(ws, hiddenFor(req, ws), book) });
   }));
 
   // The insurer's own payment record (synthetic). ClaimTrace never pays; this only records what the insurer's system did.
@@ -985,9 +1372,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const ref = String(req.params.ref);
     if (!full(w, ['record_payment_status'])) return deny(res, w, ws, ref, 'payment-recorded', 'record a payment status');
     const rp = replay(req, res, w, ws); if (rp.done) return;
-    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const book = deps.claims();
+    ensureAssessed(ws, book, now(), withScenarios(req), { allowPass: w.visitor !== true });
     const s = space(ws);
-    if (!latestFor(s, ref) || hiddenFor(req, ws).has(ref)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    if (hiddenFor(req, ws).has(ref) || (!latestFor(s, ref) && !claimInUniverse(req, ref, book))) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
     const b = req.body ?? {};
     if (!boundedText(b.payment_ref, 1, 64) || !Number.isSafeInteger(b.amount_paid_cents) || b.amount_paid_cents <= 0 || typeof b.paid_at !== 'string' || !Number.isFinite(Date.parse(b.paid_at))) {
       return err(res, 400, 'VALIDATION_ERROR', 'payment_ref, a positive whole amount_paid_cents and an ISO paid_at are required.');
@@ -1074,9 +1462,13 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     return m ? `sha256:${m[1]}` : null;
   };
   function manualClaim(req: express.Request, res: express.Response, w: Who, ws: string): string | null {
-    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const book = deps.claims();
+    ensureAssessed(ws, book, now(), withScenarios(req), { allowPass: w.visitor !== true });
     const ref = String(req.params.ref);
-    if (!latestFor(space(ws), ref) || hiddenFor(req, ws).has(ref)) { err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); return null; }
+    if (!latestFor(space(ws), ref) || hiddenFor(req, ws).has(ref)) {
+      if (!hiddenFor(req, ws).has(ref) && claimInUniverse(req, ref, book)) { err(res, 404, 'NOT_YET_ASSESSED', 'That claim has not been assessed yet, so there is no assessment to record next to. Retry once the background pass reaches it.'); return null; }
+      err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); return null;
+    }
     return ref;
   }
   r.post('/claims/:ref/manual-verifications', serve((req, res) => {
@@ -1157,7 +1549,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!UI_AUDIT_ACTIONS.includes(action)) return err(res, 400, 'VALIDATION_ERROR', `action must be one of: ${UI_AUDIT_ACTIONS.join(', ')}.`);
     const claim = b.claim_ref === undefined || b.claim_ref === null ? null : boundedText(b.claim_ref, 1, 80) ? b.claim_ref : undefined;
     if (claim === undefined) return err(res, 400, 'VALIDATION_ERROR', 'claim_ref is not valid.');
-    if (claim) { ensureAssessed(ws, deps.claims(), now(), withScenarios(req)); if (!latestFor(space(ws), claim) || hiddenFor(req, ws).has(claim)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); }
+    if (claim) { ensureAssessed(ws, deps.claims(), now(), withScenarios(req), { allowPass: w.visitor !== true }); if (!latestFor(space(ws), claim) || hiddenFor(req, ws).has(claim)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); }
     const route = typeof b.route === 'string' && ['red', 'amber', 'green', 'not_assessed', 'all'].includes(b.route) ? b.route : null;
     const rows = Number.isSafeInteger(b.rows) && b.rows >= 0 && b.rows <= 100_000 ? b.rows : null;
     const s = space(ws);

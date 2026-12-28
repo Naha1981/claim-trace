@@ -13,7 +13,7 @@ import { FindingEvidenceBody, type FindingEvidenceView } from '../../components/
 import { ClaimReportBody } from '../../components/claim-report/ClaimReportView';
 import { reportFrom } from './triage';
 import type { RoutingDetail } from './useClaimRouting';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence } from '../../../server/claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, assessmentPassesIdle } from '../../../server/claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../../../db/seeds/syntheticData';
 import type { ClaimPreviewRecord } from '../engine/types';
 
@@ -33,7 +33,11 @@ async function fromServer(): Promise<{ detail: RoutingDetail; ev: FindingEvidenc
   const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/r`;
   try {
-    const get = async (p: string) => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.json(); };
+    // Wedge fix (27 Dec): the first read kicks the assessment pass off the request path; wait
+  // for it so the claims this render test opens are assessment-backed, as a person sees them.
+  await fetch(base + '/overview');
+  await assessmentPassesIdle();
+  const get = async (p: string) => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.json(); };
     return {
       detail: await get('/claims/SYN-SH-01') as RoutingDetail,
       ev: await get('/claims/SYN-SH-01/findings/H-01/evidence') as FindingEvidenceView,

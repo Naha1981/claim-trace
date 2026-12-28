@@ -34,7 +34,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
+import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded, assessmentPassStatus } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -554,8 +554,31 @@ async function startServer() {
   app.get('/api/health', async (_req, res) => {
     const snap = store.getSnapshot();
     res.setHeader('Cache-Control', 'no-store');
+    // Wedge fix (27 Dec): this must answer <200ms DURING a background assessment pass, and it
+    // must say degraded while routes answer from a half-assessed book. The pass status is
+    // memory-only (O(running passes), no I/O), so the health check never waits on the pass.
+    const passes = assessmentPassStatus();
     const problem = await healthProblem({ ping: workspaceDb ? () => workspaceDb.ping() : undefined, saved: stateDbStatus() });
     if (problem) return res.status(503).json({ status: 'unavailable', service: 'nahashield', build_id: buildId, error: problem });
+    if (passes.active) return res.status(200).json({
+      status: 'degraded',
+      service: 'nahashield',
+      build_id: buildId,
+      db_mode: snap.db_mode,
+      durable_storage: durableStatus(),
+      data_storage: dataStorage,
+      vault_valid: snap.vault_verification.valid,
+      psi_phase3_unlocked: snap.psi_phase3_unlocked,
+      residency_region: snap.residency_region,
+      login_on: LOGIN_ON,
+      local_models: localModelStatus(),
+      // The reason, in plain words: the overview answers from the last assessed state until
+      // the pass finishes; claims it has not reached yet show the grey data-gap state.
+      assessment_pass: {
+        ...passes.passes[0],
+        reason: 'A background assessment pass is working through the claim book. Claim routing answers from the last assessed state meanwhile; unassessed claims show the grey not-fully-assessed state. Nothing is blocked.',
+      },
+    });
     res.json({
       status: 'ok',
       service: 'nahashield',

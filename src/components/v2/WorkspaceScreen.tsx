@@ -36,6 +36,7 @@ export type Dossier = RoutingDetail & {
 export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimRef: string; claims: ClaimPreviewRecord[]; onNavigate: (r: string) => void; demo: boolean }) {
   const [d, setD] = React.useState<Dossier | null>(null);
   const [error, setError] = React.useState('');
+  const [errorCode, setErrorCode] = React.useState('');
   const [view, setView] = React.useState<'report' | 'sections' | 'dossier'>('report');
   const [pdfNote, setPdfNote] = React.useState('');
   const routing = useClaimRouting();
@@ -45,16 +46,45 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
   const load = React.useCallback(() => {
     if (!claimRef) return;
     setError('');
-    fetchRoutingDetail(claimRef).then((x) => setD(x as Dossier), (e: Error) => setError(e.message));
+    setErrorCode('');
+    fetchRoutingDetail(claimRef).then(
+      (x) => setD(x as Dossier),
+      (e: Error & { code?: string }) => { setError(e.message); setErrorCode(e.code ?? ''); },
+    );
   }, [claimRef]);
   React.useEffect(() => { setD(null); setView('report'); setPdfNote(''); load(); }, [load]);
 
   if (!claimRef) return <ClaimPicker onNavigate={onNavigate} />;
-  if (error) return <div className="v2-page"><BackLink onNavigate={onNavigate} /><p role="alert" className="v2-note is-warn">{claimRef}: {error}</p></div>;
+
+  const claim = claims.find((c) => c.claim_id === claimRef);
+  // Rule-hit summary, carried over from the case workspace (same five signals, same honest wording):
+  // a count of rules that fired, never a probability. A person decides.
+  const flags = claim ? claimFlags(claim) : [];
+  const ruleHits = claim ? (
+    <section className="v2-card v2-pad" data-testid="rule-hits" aria-label="Rule hits">
+      <p className="v2-rulehits-title">Rule hits: {flags.length} of 5 sample rules</p>
+      <table className="v2-rulehits-table"><thead><tr><th scope="col">Rule</th><th scope="col">Hit</th></tr></thead><tbody>
+        {['Living-person signal', 'Death reported by word of mouth', 'DHA office outlier', 'Shared certifier', 'Agent movement pattern'].map((r) => (
+          <tr key={r}><td>{r}</td><td><span className={`v2-status ${flags.includes(r) ? 'is-red' : 'is-green'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>
+        ))}
+      </tbody></table>
+      <p className="v2-muted">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
+      <p className="v2-muted">Flags are leads, not findings. The innocent explanation and supporting material sit on the relevant tabs.</p>
+    </section>
+  ) : null;
+
+  if (error) {
+    return (
+      <div className="v2-page">
+        <BackLink onNavigate={onNavigate} />
+        <p role="alert" className="v2-note is-warn">{claimRef}: {error}</p>
+        {errorCode === 'NOT_YET_ASSESSED' ? ruleHits : null}
+      </div>
+    );
+  }
   if (!d) return <div className="v2-page"><p role="status" className="v2-muted">Loading {claimRef}…</p></div>;
 
   const light = d.claim.light;
-  const claim = claims.find((c) => c.claim_id === claimRef);
   const perms = routing.data?.permissions ?? { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false };
   const sample = Boolean(d.sample) || demo;
   const days = claim ? rankByDeadline([claim], new Date().toISOString())[0]?.daysLeft : undefined;
@@ -79,21 +109,6 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     catch { setPdfNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); }
   };
   const extras = preview ? <PreviewWorkspaceExtras d={d} onPdf={() => void pdf()} onPrint={() => void printA4()} onNavigate={onNavigate} /> : null;
-  // Rule-hit summary, carried over from the case workspace (same five signals, same honest wording):
-  // a count of rules that fired, never a probability. A person decides.
-  const flags = claim ? claimFlags(claim) : [];
-  const ruleHits = claim ? (
-    <section className="v2-card v2-pad" data-testid="rule-hits" aria-label="Rule hits">
-      <p className="v2-rulehits-title">Rule hits: {flags.length} of 5 sample rules</p>
-      <table className="v2-rulehits-table"><thead><tr><th scope="col">Rule</th><th scope="col">Hit</th></tr></thead><tbody>
-        {['Living-person signal', 'Death reported by word of mouth', 'DHA office outlier', 'Shared certifier', 'Agent movement pattern'].map((r) => (
-          <tr key={r}><td>{r}</td><td><span className={`v2-status ${flags.includes(r) ? 'is-red' : 'is-green'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>
-        ))}
-      </tbody></table>
-      <p className="v2-muted">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
-      <p className="v2-muted">Flags are leads, not findings. The innocent explanation and supporting material sit on the relevant tabs.</p>
-    </section>
-  ) : null;
   if (view === 'dossier') {
     const who = storedAuth();
     return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || (preview ? DEMO_PREVIEW_ROLE_LABEL : 'Sample visitor (not signed in)'), preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}

@@ -112,11 +112,19 @@ let inflight: Promise<void> | null = null;
 
 function set(s: State) { cache = s; for (const f of subs) f(s); }
 
-async function errorText(r: Response): Promise<string> {
-  const body = await r.json().catch(() => ({})) as { error?: { message?: string } | string };
+async function errorInfo(r: Response): Promise<{ message: string; code?: string }> {
+  const body = await r.json().catch(() => ({})) as { error?: { message?: string; code?: string } | string; code?: string };
   const msg = typeof body.error === 'string' ? body.error : body.error?.message;
-  if (msg) return msg;
-  return r.status === 401 ? 'Sign in to see claim routing.' : `Claim routing did not load: the server answered with status ${r.status}.`;
+  const code = typeof body.error === 'object' && body.error ? body.error.code : body.code;
+  if (msg) return { message: msg, ...(code ? { code } : {}) };
+  return {
+    message: r.status === 401 ? 'Sign in to see claim routing.' : `Claim routing did not load: the server answered with status ${r.status}.`,
+    ...(code ? { code } : {}),
+  };
+}
+
+async function errorText(r: Response): Promise<string> {
+  return (await errorInfo(r)).message;
 }
 
 export function reloadClaimRouting(): Promise<void> {
@@ -177,7 +185,12 @@ export async function fetchRoutingDetail(ref: string): Promise<RoutingDetail> {
   catch (e) { throw new Error((e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError' ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so the route did not load.'); }
   if (r.status === 403) throw new Error(ROUTING_NOT_FOR_ROLE);
   if (r.status === 401 && !storedAuth()) throw new Error(ROUTING_SIGN_IN);
-  if (!r.ok) throw new Error(await errorText(r));
+  if (!r.ok) {
+    const info = await errorInfo(r);
+    const err = new Error(info.message) as Error & { code?: string };
+    if (info.code) err.code = info.code;
+    throw err;
+  }
   return await r.json() as RoutingDetail;
 }
 

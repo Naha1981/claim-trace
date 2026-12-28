@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, assessmentPassesIdle } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 
 async function harness() {
@@ -32,7 +32,7 @@ async function harness() {
     const res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: res.status, body: await res.json() as any };
   };
-  return { call, close: () => srv.close() };
+  return { call, close: () => srv.close(), drain: () => assessmentPassesIdle() };
 }
 
 const SHA = 'a'.repeat(64);
@@ -41,6 +41,7 @@ const good = { check: 'dha', outcome: 'confirmed', reference: 'MAN-DHA-0001', ve
 test('a manual verification needs reference, verifier, date and proof; it is stored, audited and never changes the light', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator'); await h.drain(); // the pass is off the request path now
     const before = (await h.call('GET', '/claims/SYN-TL-04', 'investigator')).body;
     for (const [field, code] of [['reference', 'REFERENCE_REQUIRED'], ['verifier_name', 'VERIFIER_REQUIRED'], ['verified_on', 'DATE_REQUIRED'], ['proof_name', 'PROOF_REQUIRED'], ['proof_sha256', 'PROOF_REQUIRED']] as const) {
       const r = await h.call('POST', '/claims/SYN-TL-04/manual-verifications', 'investigator', { ...good, [field]: '' });
@@ -69,6 +70,7 @@ test('a manual verification needs reference, verifier, date and proof; it is sto
 test('only people who act on reviews may log verifications or corrections; refusals are audited; other insurers see nothing', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator'); await h.drain(); // the pass is off the request path now
     // The organisation creator's view-only grant reads routes but cannot log anything.
     const viewer = await h.call('POST', '/claims/SYN-TL-04/manual-verifications', 'insurer_admin', good, { extra: 'routing_viewer' });
     assert.equal(viewer.status, 403);
@@ -87,6 +89,7 @@ test('only people who act on reviews may log verifications or corrections; refus
 test('a correction is logged with a reason and never changes the original or the light', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator'); await h.drain(); // the pass is off the request path now
     assert.equal((await h.call('POST', '/claims/SYN-TL-04/corrections', 'investigator', { field: 'Serial number', corrected_value: 'SZ-1', reason: 'short' })).status, 400);
     const r = await h.call('POST', '/claims/SYN-TL-04/corrections', 'investigator', { field: 'Serial number', read_value: 'SZ-448192', corrected_value: 'SZ-448120', reason: 'Read again from page 1 of the original' });
     assert.equal(r.status, 201);
@@ -98,6 +101,7 @@ test('a correction is logged with a reason and never changes the original or the
 test('exports, prints, PDF downloads and copied drafts are audited, and say nothing was sent', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator'); await h.drain(); // the pass is off the request path now
     assert.equal((await h.call('POST', '/ui-audit', 'investigator', { action: 'send_email' })).status, 400);
     assert.equal((await h.call('POST', '/ui-audit', null, { action: 'export_csv' })).status, 401);
     const csv = await h.call('POST', '/ui-audit', 'investigator', { action: 'export_csv', route: 'red', rows: 3 });
@@ -113,6 +117,7 @@ test('exports, prints, PDF downloads and copied drafts are audited, and say noth
 test('the claim detail carries the policy timing facts with their source', async () => {
   const h = await harness();
   try {
+    await h.call('GET', '/overview', 'investigator'); await h.drain(); // the pass is off the request path now
     const d = (await h.call('GET', '/claims/SYN-TL-04', 'investigator')).body;
     assert.ok('timing' in d, 'timing is part of the claim detail');
     if (d.timing) {
