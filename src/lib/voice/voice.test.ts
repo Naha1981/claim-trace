@@ -16,6 +16,18 @@ test('redaction: SA ID, phone, bank account, email hidden before preview', () =>
   assert.equal(clean.pii_found.length, 0);
 });
 
+test('redaction: supplied names and structured name fields hidden, ordinary text untouched', () => {
+  const named = redactPii('Deceased alias Sipho Dlamini; parlour Eternal Rest. Call SIPHO DLAMINI back.', { names: ['Sipho Dlamini', 'Eternal Rest'] });
+  assert.ok(!named.redacted.includes('Sipho Dlamini') && !named.redacted.includes('SIPHO DLAMINI') && !named.redacted.includes('Eternal Rest'), named.redacted);
+  assert.ok(named.pii_found.some((p) => p.type === 'name'));
+  const structured = redactPii('{"claim_id":"CLM-1","deceased_alias":"Jane Citizen","beneficiary_name":"John Citizen","amount":5000}');
+  assert.ok(!structured.redacted.includes('Jane Citizen') && !structured.redacted.includes('John Citizen'), structured.redacted);
+  assert.ok(structured.redacted.includes('CLM-1') && structured.redacted.includes('5000'), 'non-name fields stay readable');
+  // A one-letter "name" is ignored (would mangle ordinary words); empty field values stay as-is.
+  const tiny = redactPii('a cat', { names: ['a'] });
+  assert.equal(tiny.redacted, 'a cat');
+});
+
 test('registry: exactly 12 commands; navigation resolves; claim commands need a ref', () => {
   assert.equal(VOICE_COMMANDS.length, 12);
   for (const name of ['documents', 'vault', 'claims', 'consent', 'recovery', 'agents']) {

@@ -45,10 +45,11 @@ test('config: https chat-completions URL, a real key and a model name are requir
 test('reply: sends the key as Bearer, redacts ID numbers first, audits without prompt or key, returns a labelled draft', async () => {
   const audits: unknown[] = []; let seen: { url?: string; auth?: string; body?: string } = {};
   const fetcher = (async (url: string, init: RequestInit) => { seen = { url, auth: (init.headers as Record<string, string>).authorization, body: String(init.body) }; return reply('Confirmed: two claims share one account.'); }) as unknown as typeof fetch;
-  const out = await withIntelligenceScope(scope(audits), () => cloudReply('Check ID 8001015009084 on claim SYN-1', fetcher, ENV));
+  const out = await withIntelligenceScope(scope(audits), () => cloudReply('Check ID 8001015009084 on claim SYN-1 {"deceased_alias":"Jane Citizen","parlour_name":"Eternal Rest"}', fetcher, ENV));
   assert.equal(seen.url, ENV.CLAIMTRACE_AI_API_URL);
   assert.equal(seen.auth, `Bearer ${KEY}`);
   assert.equal(seen.body!.includes('8001015009084'), false, 'the ID number is redacted before it leaves');
+  assert.equal(seen.body!.includes('Jane Citizen') || seen.body!.includes('Eternal Rest'), false, 'structured name fields are redacted before it leaves');
   assert.match(out.text, /^Confirmed:/);
   assert.match(out.provider, /ai\.example\.invalid/);
   assert.equal(audits.length, 2);
