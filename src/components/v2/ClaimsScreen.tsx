@@ -4,8 +4,10 @@ import { FolderPlus, ChevronDown, ChevronRight } from 'lucide-react';
 import { useClaimRouting, type RoutingRow } from '../../lib/routing/useClaimRouting';
 import { ownerShortLabel } from '../../lib/routing/triage';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
-import type { ClaimPreviewRecord } from '../../lib/engine/types';
+import { plainStatus } from '../../lib/plainLabels';
+import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
 import type { RouteLight } from '../../lib/engine/routing/types';
+import { ClaimSourceInvestigation } from '../ClaimSourceInvestigation';
 import { RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand } from './model';
 import { BackLink, V2Link } from './bits';
@@ -17,7 +19,7 @@ import { CREATE_WORKSPACE_CTA, SYNTHETIC_WATERMARK, useDemoPreview, watermarkedC
 
 const isLight = (v: string | null): v is RouteLight => v === 'red' || v === 'amber' || v === 'green' || v === 'not_assessed';
 
-export function ClaimsScreen({ claims, search, onNavigate }: { claims: ClaimPreviewRecord[]; search: string; onNavigate: (r: string) => void }) {
+export function ClaimsScreen({ claims, search, onNavigate, activeRole = 'head_of_forensics' }: { claims: ClaimPreviewRecord[]; search: string; onNavigate: (r: string) => void; activeRole?: RoleId }) {
   const routing = useClaimRouting();
   const params = new URLSearchParams(search);
   const route = isLight(params.get('route')) ? params.get('route') as RouteLight : null;
@@ -28,7 +30,7 @@ export function ClaimsScreen({ claims, search, onNavigate }: { claims: ClaimPrev
 
   if (!data && !routing.loading && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} note={routing.notForRole || routing.signInNeeded || routing.error} />;
   if (data && total === 0 && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} />;
-  return <RouteList data={data} claims={claims} route={route} filter={filter} setFilter={setFilter} onNavigate={onNavigate} status={routing.loading ? 'Loading the claims from the server…' : routing.notForRole || routing.signInNeeded || routing.error} />;
+  return <RouteList data={data} claims={claims} route={route} filter={filter} setFilter={setFilter} onNavigate={onNavigate} activeRole={activeRole} status={routing.loading ? 'Loading the claims from the server…' : routing.notForRole || routing.signInNeeded || routing.error} />;
 }
 
 export function EmptyQueue({ onNavigate, note }: { onNavigate: (r: string) => void; note?: string }) {
@@ -38,7 +40,7 @@ export function EmptyQueue({ onNavigate, note }: { onNavigate: (r: string) => vo
         <h1>Claims &amp; cases</h1>
         <button type="button" className="v2-btn v2-btn-primary" onClick={() => onNavigate('/intake')}>Import claims file</button>
       </header>
-      <section className="v2-card v2-empty">
+      <section className="v2-card v2-empty" data-testid="claims-empty">
         <FolderPlus size={56} strokeWidth={1.6} aria-hidden="true" className="v2-empty-icon" />
         <h2>No claims in your queue yet</h2>
         <p>Your workspace is isolated and empty. No records from another organisation or a demo appear here. Import a file to start the checks.</p>
@@ -66,11 +68,44 @@ const paymentOf = (row: RoutingRow) => {
   return paid ? 'Paid' : 'Not paid yet';
 };
 
-function RouteList({ data, claims, route, filter, setFilter, onNavigate, status }: { data: ReturnType<typeof useClaimRouting>['data']; claims: ClaimPreviewRecord[]; route: RouteLight | null; filter: string; setFilter: (v: string) => void; onNavigate: (r: string) => void; status: string }) {
+function ClaimsRouteCard({ light, count, cents, active, onNavigate }: { light: RouteLight; count: number | null; cents: number | null; active: boolean; onNavigate: (r: string) => void }) {
+  const w = ROUTE_WORDS[light];
+  const href = active ? '/claims' : `/claims?route=${light}`;
+  return (
+    <V2Link
+      href={href}
+      onNavigate={onNavigate}
+      className={`v2-route-card is-${light}${active ? ' is-selected' : ''}`}
+      data-testid={`v2-claims-card-${light}`}
+      data-light={light}
+      aria-current={active ? 'page' : undefined}
+      aria-label={active ? `${w.word} selected (${count ?? 0} claims) — click to show all claims` : `View ${count ?? ''} ${w.word.toLowerCase()} claims`}
+    >
+      <h2><RouteIcon light={light} size={34} /><span>{w.word}</span></h2>
+      <p className="v2-route-action">{w.action}</p>
+      <p className="v2-route-figs"><strong data-testid={`light-count-${light}`}>{count ?? '…'}</strong><span>{cents === null ? '' : rand(cents)}</span></p>
+      <span className="v2-route-link">{active ? 'Selected · Show all claims' : <>View {count ?? ''} claim{count === 1 ? '' : 's'}<span className="sr-only">, {w.word.toLowerCase()}</span></>}</span>
+    </V2Link>
+  );
+}
+
+function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeRole, status }: { data: ReturnType<typeof useClaimRouting>['data']; claims: ClaimPreviewRecord[]; route: RouteLight | null; filter: string; setFilter: (v: string) => void; onNavigate: (r: string) => void; activeRole: RoleId; status: string }) {
   const [open, setOpen] = React.useState<string | null>(null);
+  const [tab, setTab] = React.useState<'claims' | 'sources'>('claims');
+  const [sourceClaimId, setSourceClaimId] = React.useState<string>(claims[0]?.claim_id ?? '');
+  React.useEffect(() => {
+    if ((!sourceClaimId || !claims.some((c) => c.claim_id === sourceClaimId)) && claims[0]?.claim_id) {
+      setSourceClaimId(claims[0].claim_id);
+    }
+  }, [claims, sourceClaimId]);
   const [msg, setMsg] = React.useState('');
   const nowIso = React.useMemo(() => new Date().toISOString(), []);
   const byClaim = React.useMemo(() => new Map(claims.map((c) => [c.claim_id, c])), [claims]);
+  const stageCounts = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of claims) map.set(c.status, (map.get(c.status) ?? 0) + 1);
+    return [...map.entries()];
+  }, [claims]);
   const clocks = React.useMemo(() => new Map(rankByDeadline(claims, nowIso).map((q) => [q.claim.claim_id, q.daysLeft])), [claims, nowIso]);
   const owners = React.useMemo(() => new Map((data?.reviews ?? []).map((r) => [r.claim_ref, ownerShortLabel(r.kind)])), [data]);
   const reviewDeadlines = React.useMemo(() => new Map((data?.reviews ?? []).filter((r) => r.deadline_at).map((r) => [r.claim_ref, r.deadline_at])), [data]);
@@ -84,9 +119,6 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
   const m = data?.metrics;
   const allTotal = m?.value_cents ? ROUTE_ORDER.reduce((a, l) => a + (m.value_cents?.[l] ?? 0), 0) : null;
   const bannerLight: RouteLight | null = route;
-  const pill = (l: RouteLight | null, label: string) => (
-    <V2Link key={l ?? 'all'} href={l ? `/claims?route=${l}` : '/claims'} onNavigate={onNavigate} className={`v2-pill is-${l ?? 'all'}${route === l ? ' is-on' : ''}`} aria-current={route === l ? 'page' : undefined}>{label}</V2Link>
-  );
   const preview = useDemoPreview();
   const exportCsv = async () => {
     setMsg('');
@@ -115,8 +147,11 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
           <RouteIcon light={bannerLight} size={44} />
           <div>
             <h1>{({ red: 'Red claims: hold for human review', amber: 'Amber claims: pay, review after', green: 'Green claims: normal processing', not_assessed: 'Not fully assessed: get missing info' } as const)[bannerLight]}</h1>
-            <p>{m ? `${m.counts[bannerLight]} claims${m.value_cents ? `, ${rand(m.value_cents[bannerLight])}` : ''}` : status}</p></div>
-          <button type="button" className="v2-btn v2-btn-onbanner" onClick={() => void exportCsv()} disabled={!data}>Export CSV</button>
+            <p data-testid="light-filter-note">{m ? `Showing ${m.counts[bannerLight]} ${bannerLight === 'not_assessed' ? 'not assessed' : bannerLight} claim${m.counts[bannerLight] === 1 ? '' : 's'}${m.value_cents ? `, ${rand(m.value_cents[bannerLight])}` : ''}` : status}</p></div>
+          <div className="v2-btn-row">
+            <V2Link href="/claims" onNavigate={onNavigate} className="v2-btn v2-btn-onbanner">Show all{m ? ` (${m.total})` : ''}</V2Link>
+            <button type="button" className="v2-btn v2-btn-onbanner" onClick={() => void exportCsv()} disabled={!data}>Export CSV</button>
+          </div>
         </section>
       ) : (
         <header className="v2-page-head">
@@ -128,17 +163,49 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
         </header>
       )}
       {msg && <p role="status" className="v2-note">{msg}</p>}
-      <div className="v2-list-tools">
-        {!route && <nav className="v2-pills" aria-label="Filter by route">
-          {pill(null, `All ${m?.total ?? ''}`)}
-          {pill('red', `Red ${m?.counts.red ?? ''}`)}
-          {pill('amber', `Amber ${m?.counts.amber ?? ''}`)}
-          {pill('green', `Green ${m?.counts.green ?? ''}`)}
-          {pill('not_assessed', `Not assessed ${m?.counts.not_assessed ?? ''}`)}
-        </nav>}
-        <input className="v2-input v2-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by ref, name or reason" aria-label="Filter by ref, name or reason" />
+
+      <div className="v2-route-cards" data-testid="light-strip" aria-label="Filter claims by traffic light">
+        {ROUTE_ORDER.map((l) => (
+          <ClaimsRouteCard
+            key={l}
+            light={l}
+            count={m?.counts?.[l] ?? null}
+            cents={m?.value_cents?.[l] ?? null}
+            active={route === l}
+            onNavigate={onNavigate}
+          />
+        ))}
       </div>
-      <div className="v2-card v2-table-card">
+
+      {stageCounts.length > 0 && (
+        <div className="v2-pills" aria-label="Claims by lifecycle stage" data-testid="claim-stages">
+          {stageCounts.map(([st, n]) => <span key={st} className="v2-pill"><strong>{n}</strong> {plainStatus(st)}</span>)}
+        </div>
+      )}
+
+      <div className="v2-list-tools">
+        <div className="v2-pills" role="tablist" aria-label="Claims view">
+          <button type="button" role="tab" aria-selected={tab === 'claims'} className={`v2-pill${tab === 'claims' ? ' is-on' : ''}`} onClick={() => setTab('claims')}>Claims</button>
+          {claims.length > 0 && (
+            <button type="button" role="tab" aria-selected={tab === 'sources'} className={`v2-pill${tab === 'sources' ? ' is-on' : ''}`} onClick={() => setTab('sources')}>Sources</button>
+          )}
+        </div>
+        {tab === 'claims' && (
+          <input className="v2-input v2-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by ref, name or reason" aria-label="Filter by ref, name or reason" />
+        )}
+      </div>
+      {tab === 'sources' && claims.length > 0 ? (
+        <div className="v2-card v2-pad" style={{ display: 'grid', gap: 14 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontWeight: 600 }}>
+            <span>Choose sample claim</span>
+            <select aria-label="Choose sample claim" className="v2-input" value={sourceClaimId} onChange={(e) => setSourceClaimId(e.target.value)}>
+              {claims.map((c) => <option key={c.claim_id} value={c.claim_id}>{c.claim_id}{c.deceased_alias ? ` · ${c.deceased_alias}` : ''}</option>)}
+            </select>
+          </label>
+          <ClaimSourceInvestigation claimId={sourceClaimId || claims[0].claim_id} role={activeRole} />
+        </div>
+      ) : (<>
+      <div className="v2-card v2-table-card" data-testid="claims-table-container">
         {!data ? <p className="v2-muted v2-pad" role="status">{status || 'No routing answer yet.'}</p>
           : rows.length === 0 ? <p className="v2-muted v2-pad">No claims match.</p> : (
             <table className="v2-table v2-route-table">
@@ -150,7 +217,7 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
                   const expanded = open === r.claim_ref;
                   return (
                     <React.Fragment key={r.claim_ref}>
-                      <tr className={`v2-row is-${r.light}`} data-light={r.light}>
+                      <tr className={`v2-row is-${r.light}`} data-light={r.light} data-route-row={r.light} data-row-light={r.light}>
                         <td><button type="button" className="v2-expand" aria-expanded={expanded} aria-label={`More about ${r.claim_ref}`} onClick={() => setOpen(expanded ? null : r.claim_ref)}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}{i + 1}</button></td>
                         <td><strong>{r.claim_ref}</strong></td>
                         <td>{r.policy_ref}</td>
@@ -182,6 +249,7 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
           )}
       </div>
       <p className="v2-foot-note">{route ? `Showing only ${ROUTE_WORDS[route].word} claims, numbered from 1. ` : 'Sorted by highest amount. '}Each reason is a lead for a person to check, not a finding.</p>
+      </>)}
     </div>
   );
 }

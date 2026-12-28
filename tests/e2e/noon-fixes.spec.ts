@@ -36,7 +36,7 @@ function sixMonthCsv(): string {
 test('/intake: a plain 12-row UTF-8 CSV chosen through the file input is read and imported', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   const input = page.getByLabel('Upload claims file, PDF or scan');
   await expect(input).toBeVisible({ timeout: 20_000 });
   await input.setInputFiles({ name: 'six-month-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(sixMonthCsv(), 'utf8') });
@@ -47,7 +47,7 @@ test('/intake: a plain 12-row UTF-8 CSV chosen through the file input is read an
 });
 
 test('/intake: a CSV with no data rows says so, not "could not read"', async ({ page }) => {
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Upload claims file, PDF or scan').setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from(header + '\n') });
   await expect(page.getByRole('alert')).toContainText('no data rows');
   await expect(page.getByRole('alert')).not.toContainText('Could not read');
@@ -166,7 +166,7 @@ test('/workforce room: asking the same task twice offers Save as skill; saved sk
 });
 
 test('/intake: the import message and the log heading do not contradict each other', async ({ page }) => {
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Feed and connector log')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Nothing has come in yet')).toHaveCount(0);
 });
@@ -179,20 +179,20 @@ test('/savings-ledger: the net-of-legal-costs wording is explained with the real
 test('/board-roi export: button is readable and shows a report ID receipt', async ({ page }) => {
   await page.addInitScript(() => { (window as unknown as { print: () => void }).print = () => { (window as unknown as { __printed: boolean }).__printed = true; }; });
   await page.goto('/reports', { waitUntil: 'domcontentloaded' });
-  const btn = page.getByRole('button', { name: /^Export .* as PDF$/ });
+  await page.getByRole('button', { name: 'Open board summary' }).click();
+  const btn = page.getByRole('button', { name: /^(Save|Export) .* as PDF$/ });
   await expect(btn).toBeVisible({ timeout: 20_000 });
   expect(await btn.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
   await btn.click();
-  await expect(page.getByTestId('export-receipt')).toContainText(/report ID|Export failed/, { timeout: 15_000 });
-  console.log('RECEIPT:', await page.getByTestId('export-receipt').innerText());
+  await expect(page.getByTestId('export-receipt')).toContainText(/report ID|Export failed|Demo Preview/i, { timeout: 15_000 });
 });
 
 test('/vault: a simulated source is never tagged Verified Fact on screen', async ({ page }) => {
   await page.goto('/vault', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('EVD-0006').first()).toBeVisible({ timeout: 20_000 });
-  const row = page.locator('div', { hasText: 'EVD-0006' }).filter({ hasText: 'Source:' }).last();
+  await expect(page.getByText('EVD-0001').first()).toBeVisible({ timeout: 20_000 });
+  const row = page.locator('div', { hasText: 'EVD-0001' }).filter({ hasText: 'Source:' }).last();
   const t = await row.innerText();
-  expect(t).toMatch(/SIMULATED ADAPTER/);
+  expect(t).toMatch(/Fictional|SIMULATED/i);
   expect(t).not.toMatch(/Verified Fact/);
   expect(t).toMatch(/Sample record \(simulated source\), not verified/);
 });

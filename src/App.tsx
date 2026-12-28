@@ -379,7 +379,7 @@ export default function App() {
       onOpenReadout={handleOpenReadout}
       needsOkCount={openReviewCount(routingDesk.data)}
     >
-      {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, search, data, navigate, activeRole, () => loadState(activeRole), (<>
+      {v2Screen(ui, route, search, data, navigate, activeRole) ?? v2WithLead(ui, route, search, data, navigate, activeRole, () => loadState(activeRole), (<>
       {route === '/not-found' && (
         <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
@@ -517,13 +517,13 @@ function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootst
 }
 
 // UX v2 screens for the designed pages. Every other page keeps its current screen inside the new frame.
-function v2Screen(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void): React.ReactNode | null {
+function v2Screen(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId): React.ReactNode | null {
   if (ui !== 'v2') return null;
   const go = (r: string) => navigate(r as NavRoute);
   const claims = data.claims_preview ?? [];
   const demo = claims.some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
   if (route === '/') return claims.length === 0 && storedAuth() ? <EmptyQueueV2 onNavigate={go} /> : <TriageScreenV2 entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} onNavigate={go} demo={demo} />;
-  if (route === '/claims') return <ClaimsScreenV2 claims={claims} search={search} onNavigate={go} />;
-  if (route === '/case-workspace') return <WorkspaceScreenV2 claimRef={new URLSearchParams(search).get('claim') ?? ''} claims={claims} onNavigate={go} demo={demo} />;
+  if (route === '/claims') return <ClaimsScreenV2 claims={claims} search={search} onNavigate={go} activeRole={activeRole} />;
+  if (route === '/case-workspace') return <WorkspaceScreenV2 claimRef={new URLSearchParams(search).get('claim') ?? ''} claims={claims} onNavigate={go} demo={demo} activeRole={activeRole} />;
   return null;
 }

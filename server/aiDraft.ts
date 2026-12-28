@@ -7,7 +7,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { modelMode } from './modelPolicy';
-import { cloudConnectionTest, cloudModelConfig, cloudModelStatus, lastCloudOutcome, plainModelError, sameModel } from './cloudIntelligence';
+import { cloudConnectionTest, cloudModelConfig, cloudModelStatus, lastCloudOutcome, OPEN_SOURCE_RECOMMENDED_MODELS, plainModelError, sameModel } from './cloudIntelligence';
 import { localModelConfig } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
 import { insurerData, syntheticData } from './dataMode';
@@ -50,11 +50,16 @@ const SERVER_STARTED_AT = new Date().toISOString();
  * and the model the provider said answered last. Never the key or a prompt. */
 export function aiStatus(env: NodeJS.ProcessEnv = process.env) {
   let mode: string; try { mode = modelMode(env); } catch { mode = 'invalid'; }
-  const base = mode === 'cloud_api' ? cloudModelStatus(env) : { mode, configured: mode === 'local_sdk', provider_host: null, model: null };
+  let localCfg: { url: string; model: string } | null = null;
+  if (mode === 'local_sdk') { try { localCfg = localModelConfig(env); } catch { localCfg = null; } }
+  const base = mode === 'cloud_api'
+    ? cloudModelStatus(env)
+    : { mode, configured: Boolean(localCfg), provider_host: localCfg ? new URL(localCfg.url).host : null, model: localCfg?.model ?? null };
   const last = lastCloudOutcome();
   const current = !!last && !!base.model && last.requested_model === base.model;
   return {
     ...base,
+    recommended_open_source_models: OPEN_SOURCE_RECOMMENDED_MODELS,
     setting_read_at: SERVER_STARTED_AT,
     drafts_ready: aiDraftReady(env).ready,
     synthetic_only: syntheticData(env),

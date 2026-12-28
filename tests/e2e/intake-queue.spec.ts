@@ -29,7 +29,7 @@ test('insurer admin uploads a CSV: the queue count goes up and the bad row shows
   expect(session.role).toBe('insurer_admin');
   const before = await queueCount(request, token);
   await page.addInitScript((s) => { localStorage.setItem('nahashield-auth-session', JSON.stringify(s)); }, session);
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Upload claims file, PDF or scan').setInputFiles({ name: 'qa-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   const add = page.getByTestId('add-to-queue-btn');
   await expect(add).toBeVisible({ timeout: 20_000 });
@@ -52,7 +52,7 @@ test('a file with no claim reference column is a visible error, and nothing is a
   const { token, session } = await signUp(request);
   const before = await queueCount(request, token);
   await page.addInitScript((s) => { localStorage.setItem('nahashield-auth-session', JSON.stringify(s)); }, session);
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Upload claims file, PDF or scan').setInputFiles({ name: 'odd-headers.csv', mimeType: 'text/csv', buffer: Buffer.from('Colour,Shape\nred,round\n') });
   const add = page.getByTestId('add-to-queue-btn');
   const error = page.getByRole('alert').first();
@@ -68,7 +68,7 @@ test('insurer admin pulls a connector and adds its claims to the queue: the queu
   const { token, session } = await signUp(request);
   const before = await queueCount(request, token);
   await page.addInitScript((s) => { localStorage.setItem('nahashield-auth-session', JSON.stringify(s)); }, session);
-  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await page.goto('/intake?view=connectors', { waitUntil: 'domcontentloaded' });
   const harbour = page.locator('article').filter({ hasText: 'Harbour Mutual' }).first();
   await harbour.getByRole('button', { name: 'Pull claims' }).click();
   const section = page.getByTestId('add-pull-to-queue');

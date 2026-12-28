@@ -4,8 +4,9 @@ import { fetchRoutingDetail, useClaimRouting, type RoutingDetail, type RoutingRe
 import { explanationFor } from '../../lib/engine/routing/explanations';
 import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
-import type { ClaimPreviewRecord } from '../../lib/engine/types';
+import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
 import type { CheckResult, RouteLight } from '../../lib/engine/routing/types';
+import { WorkspaceFindingReviewDesk } from '../WorkspaceFindingReviewDesk';
 import { HonestStatus, RouteIcon, StateIcon } from './Status';
 import { BackLink, V2Link } from './bits';
 import { EvidenceDrawer } from './EvidenceDrawer';
@@ -33,11 +34,12 @@ export type Dossier = RoutingDetail & {
   timing?: { commencement_date: Fact; cover_effective_date: Fact; death_date: Fact; death_type: Fact } | null;
 };
 
-export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimRef: string; claims: ClaimPreviewRecord[]; onNavigate: (r: string) => void; demo: boolean }) {
+export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole = 'head_of_forensics' }: { claimRef: string; claims: ClaimPreviewRecord[]; onNavigate: (r: string) => void; demo: boolean; activeRole?: RoleId }) {
   const [d, setD] = React.useState<Dossier | null>(null);
   const [error, setError] = React.useState('');
   const [errorCode, setErrorCode] = React.useState('');
   const [view, setView] = React.useState<'report' | 'sections' | 'dossier'>('report');
+  const [wsTab, setWsTab] = React.useState<'case' | 'docs'>('case');
   const [pdfNote, setPdfNote] = React.useState('');
   const routing = useClaimRouting();
   const orgName = useV2OrgName();
@@ -54,7 +56,23 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
   }, [claimRef]);
   React.useEffect(() => { setD(null); setView('report'); setPdfNote(''); load(); }, [load]);
 
-  if (!claimRef) return <ClaimPicker onNavigate={onNavigate} />;
+  const tabBar = (
+    <div className="v2-pills" role="tablist" aria-label="Workspace view">
+      <button type="button" role="tab" aria-selected={wsTab === 'case'} className={`v2-pill${wsTab === 'case' ? ' is-on' : ''}`} onClick={() => setWsTab('case')}>Case overview</button>
+      <button type="button" role="tab" aria-selected={wsTab === 'docs'} className={`v2-pill${wsTab === 'docs' ? ' is-on' : ''}`} onClick={() => setWsTab('docs')}>Documents &amp; evidence</button>
+    </div>
+  );
+
+  if (!claimRef) return <ClaimPicker onNavigate={onNavigate} tabBar={tabBar} wsTab={wsTab} activeRole={activeRole} />;
+  if (wsTab === 'docs') {
+    return (
+      <div className="v2-page v2-workspace">
+        <BackLink onNavigate={onNavigate} />
+        {tabBar}
+        <WorkspaceFindingReviewDesk key={`${activeRole}:${claimRef}`} role={activeRole} />
+      </div>
+    );
+  }
 
   const claim = claims.find((c) => c.claim_id === claimRef);
   // Rule-hit summary, carried over from the case workspace (same five signals, same honest wording):
@@ -125,11 +143,12 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     </section>
   );
 
-  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{banner}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
-  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{banner}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
+  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{tabBar}{banner}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
+  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{tabBar}{banner}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
   return (
     <div className="v2-page v2-workspace">
       <BackLink onNavigate={onNavigate} label={light === 'green' || light === 'not_assessed' ? 'Back to the summary' : 'Back to Daily Triage'} {...(light === 'green' || light === 'not_assessed' ? { href: `/case-workspace?claim=${encodeURIComponent(claimRef)}` } : {})} />
+      {tabBar}
       {banner}
       {extras}
       {ruleHits}
@@ -138,11 +157,16 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
   );
 }
 
-function ClaimPicker({ onNavigate }: { onNavigate: (r: string) => void }) {
+function ClaimPicker({ onNavigate, tabBar, wsTab, activeRole }: { onNavigate: (r: string) => void; tabBar: React.ReactNode; wsTab: 'case' | 'docs'; activeRole: RoleId }) {
   return (
     <div className="v2-page">
       <header className="v2-page-head"><h1>Claim workspace</h1></header>
-      <section className="v2-card v2-pad"><p>Open a claim from <V2Link href="/claims" onNavigate={onNavigate}>Claims &amp; cases</V2Link> or from <V2Link href="/" onNavigate={onNavigate}>Daily Triage</V2Link>.</p></section>
+      {tabBar}
+      {wsTab === 'docs' ? (
+        <WorkspaceFindingReviewDesk key={activeRole} role={activeRole} />
+      ) : (
+        <section className="v2-card v2-pad"><p>Open a claim from <V2Link href="/claims" onNavigate={onNavigate}>Claims &amp; cases</V2Link> or from <V2Link href="/" onNavigate={onNavigate}>Daily Triage</V2Link>.</p></section>
+      )}
     </div>
   );
 }

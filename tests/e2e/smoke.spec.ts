@@ -28,10 +28,10 @@ test('ops screen shows the scheduled checks, drafts only', async ({ page }) => {
 
 test('sample labelling is present on the home screen', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  // The sample workspace is labelled with the exact required wording, in the top bar and the footer.
-  await expect(page.getByTestId('synthetic-pill')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId('synthetic-pill')).toContainText('SYNTHETIC DATA');
-  await expect(page.locator('footer').filter({ hasText: 'SYNTHETIC DATA, no real people' }).first()).toBeAttached();
+  // The sample workspace is labelled in the top bar and the organisation badge.
+  await expect(page.getByTestId('v2-env')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('v2-env')).toContainText(/Synthetic data, no real people/i);
+  await expect(page.getByTestId('v2-org')).toContainText('(Demo)');
 });
 
 test('report a bug modal submits and confirms', async ({ page }) => {
@@ -52,7 +52,7 @@ test('one product name everywhere: ClaimTrace, never NahaShield', async ({ page 
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1200);
     await expect(page).toHaveTitle(/ClaimTrace/);
-    await expect(page.locator('header a', { hasText: 'ClaimTrace' }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('nav a[href="/"]', { hasText: /ClaimTrace/i }).first()).toBeVisible({ timeout: 15_000 });
     const text = await page.locator('body').innerText();
     expect(text, `visible text on ${path}`).not.toMatch(/NahaShield/i);
   }

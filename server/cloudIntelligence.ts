@@ -18,6 +18,16 @@ import { LOCAL_DRAFT_SYSTEM_PROMPT, currentIntelligenceScope } from './localInte
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const MODEL_NAME = /^[A-Za-z0-9_./:@-]{1,120}$/;
+const CLOSED_GROK_HOST = /(?:^|\.)x\.ai$/i;
+const CLOSED_GROK_MODEL = /(?:^|[/:-])grok(?:[0-9_.-]|$)/i;
+export const OPEN_SOURCE_RECOMMENDED_MODELS = [
+  'meta-llama/Llama-3.3-70B-Instruct',
+  'Qwen/Qwen2.5-72B-Instruct',
+  'mistralai/Mistral-Small-24B-Instruct-2501',
+  'llama3.3',
+  'qwen2.5',
+  'mistral',
+] as const;
 
 export type CloudConfig = { url: string; model: string; key: string; host: string };
 
@@ -29,6 +39,7 @@ export function cloudModelConfig(env: NodeJS.ProcessEnv = process.env): CloudCon
   const model = String(env.CLAIMTRACE_AI_MODEL ?? '').trim();
   if (url.protocol !== 'https:' || url.username || url.password || url.hash || !/\/chat\/completions$/.test(url.pathname)
     || key.length < 16 || /\s/.test(key) || !MODEL_NAME.test(model)) throw Error('CLOUD_MODEL_CONFIG_REQUIRED');
+  if (CLOSED_GROK_HOST.test(url.hostname) || CLOSED_GROK_MODEL.test(model)) throw Error('CLOUD_MODEL_NON_OPEN_SOURCE_BLOCKED');
   return { url: url.href, model, key, host: url.host };
 }
 
@@ -148,6 +159,7 @@ export async function cloudReply(prompt: string, fetcher: typeof fetch = fetch, 
 /** Plain words for a draft that could not be made. Built from the error code only: never the key, prompt or provider text. */
 export function plainModelError(code: string): string {
   if (code === 'CLOUD_MODEL_SIGN_IN_REQUIRED') return 'Sign in to get an AI draft.';
+  if (code === 'CLOUD_MODEL_NON_OPEN_SOURCE_BLOCKED') return 'Closed xAI/Grok models are not permitted. Configure an open-source model such as Llama 3.3, Qwen 2.5 or Mistral.';
   if (code === 'CLOUD_MODEL_CONFIG_REQUIRED' || code === 'MODEL_DISABLED_RULES_ONLY') return 'No AI connection is set up. An administrator adds it in Admin, AI connection.';
   if (/^INSURER_MODE_NOT_SAFE/.test(code)) return 'AI drafts are paused: this insurer-data server is missing a required security setting (database, sign-in or sign-in secret). Your administrator sees the full list at start-up.';
   if (/^LIVE_DATA_RELEASE_BLOCKED/.test(code)) return 'AI drafts are off: this server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.';

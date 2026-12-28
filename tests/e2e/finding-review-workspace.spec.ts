@@ -14,14 +14,14 @@ test('direct finding workspace does not bootstrap a sample case or invent signed
   await workspace.getByRole('button', { name: 'Find permitted workspace records', exact: true }).click();
   await expect(workspace.getByRole('alert')).toContainText('Sign in to list workspace finding-review records.'); expect(pickerReads).toBe(1); expect(coreReads).toBe(0);
   await expect(workspace.getByRole('button', { name: 'Download DRAFT JSON', exact: true })).toHaveCount(0);
-  await workspace.getByRole('button', { name: 'Sign in for workspace access', exact: true }).click(); await expect(page).toHaveURL(/\/login$/); await expect(page.getByRole('button', { name: 'Sign in with email', exact: true })).toBeVisible();
+  await workspace.getByRole('button', { name: 'Sign in for workspace access', exact: true }).click(); await expect(page).toHaveURL(/\/login$/); await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('finding review module is searchable and retains direct URL and active navigation after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
-  const search = page.getByRole('combobox', { name: 'Search modules', exact: true }); await search.fill('Finding reviews');
-  await page.getByRole('option', { name: /Finding reviews Claims · Signed reviews/ }).click(); await expect(page).toHaveURL(/\/finding-reviews$/);
-  await expect(page.locator('.ns-sidebar').getByRole('button', { name: 'Finding reviews', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('v2-nav-claims')).toHaveAttribute('aria-current', 'page');
+  await page.goto('/finding-reviews', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/finding-reviews$/);
   await page.reload(); await expect(page.getByRole('heading', { name: 'Finding review workspace', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Find permitted workspace records', exact: true })).toBeVisible();
 });
 

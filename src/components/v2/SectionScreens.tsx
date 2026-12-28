@@ -539,6 +539,28 @@ export function AiWorkforceLead({ runs, proposals, demo = false, connection, set
         <Kpi testid="v2-ai-refused" label="Refused by a person" value={m.refused} onClick={() => toggle('refused')} pressed={reveal === 'refused'} />
         <Kpi testid="v2-ai-runs" label="Assistant runs" value={m.runs} note={`Last run: ${whenZa(m.last_run_at)}`} onClick={() => toggle('runs')} pressed={reveal === 'runs'} />
       </div>
+      <div className="v2-kpis" data-testid="v2-ai-tools" aria-label="AI workspace tools">
+        <V2Link href="/ai-agents/chat" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-room">
+          <span>Group Room &amp; Specialists</span>
+          <strong>6 room bots</strong>
+          <small>Ask the room or 1:1 specialist with bot memory and handoffs</small>
+        </V2Link>
+        <V2Link href="/ai-agents/orchestrator" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-check">
+          <span>Claim Check &amp; Queue</span>
+          <strong>12 playbooks</strong>
+          <small>Run a specialist on a claim; every proposal awaits human approval</small>
+        </V2Link>
+        <V2Link href="/ai-agents/assistant-bots" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-bots">
+          <span>Specialist Bots &amp; Builder</span>
+          <strong>Draft &amp; review</strong>
+          <small>Manage built-in bots, build custom bots, review and stop switches</small>
+        </V2Link>
+        <V2Link href="/ai-agents/approvals" onNavigate={onNavigate} className="v2-kpi is-click" data-testid="v2-ai-open-approvals">
+          <span>Approvals &amp; Audit Log</span>
+          <strong>{m.waiting} waiting</strong>
+          <small>Approve or decline drafts and inspect the assistant audit trail</small>
+        </V2Link>
+      </div>
       {reveal && (
         <section className="v2-card v2-pad" data-testid="v2-ai-reveal" aria-label={AI_REVEAL_TITLES[reveal]}>
           <h3>{AI_REVEAL_TITLES[reveal]}</h3>

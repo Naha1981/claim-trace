@@ -160,7 +160,7 @@ return <div className="network-page"><div className="network-safety ct-inline-no
  <section className="network-box" id="tracing-sources"><h3>Tracing sources</h3><p className="network-safety"><mark>Free first</mark> · fee sources marked</p><ol className="network-links">{data.tracing_sources.map(s=><li key={s.name}><details><summary>{s.name}<span className={costClass(s.cost)}>{s.cost}</span></summary><p>{safeExternalHref(s.url)?<a href={safeExternalHref(s.url)} target="_blank" rel="noreferrer">{s.url.replace('https://','')}</a>:<span>{s.url}</span>}</p><p>{s.what}</p><p className="network-muted">{s.use}</p></details></li>)}</ol></section>
  <details className="network-box"><summary>Limits</summary><ul>{data.limits.map(x=><li key={x}>{x}</li>)}</ul></details>
  </>}
- {data&&<details className="lb-run-another"><summary>Run another look-back or upload a different file</summary><div className="lb-run-another-body">{uploadPanel}</div></details>}
+ {data&&<details className="lb-run-another" open><summary>Run another look-back or upload a different file</summary><div className="lb-run-another-body">{uploadPanel}</div></details>}
 
  {!data&&!busy&&!error&&<p className="network-muted">Load the sample or upload a claims file to see findings.</p>}
  {busy&&<p role="status">Analysing claims file...</p>}

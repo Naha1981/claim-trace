@@ -51,6 +51,7 @@ export interface RoutingOverview {
   signed_in: boolean;
   /** Signed out with sign-in on, sample host only: the opted-in fictional preview, read-only. */
   signed_out_summary?: boolean;
+  assessment_in_progress?: boolean;
   note: string;
 }
 
@@ -109,6 +110,14 @@ let cacheToken = '';
 const tokenNow = () => authHeader().authorization ?? '';
 const subs = new Set<(s: State) => void>();
 let inflight: Promise<void> | null = null;
+let passPollTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearPassPoll() {
+  if (passPollTimer !== null) {
+    clearTimeout(passPollTimer);
+    passPollTimer = null;
+  }
+}
 
 function set(s: State) { cache = s; for (const f of subs) f(s); }
 
@@ -129,6 +138,7 @@ async function errorText(r: Response): Promise<string> {
 
 export function reloadClaimRouting(): Promise<void> {
   if (inflight) return inflight;
+  clearPassPoll();
   cacheToken = tokenNow();
   // Asked only when this sign-in may see it: an administrator gets a calm note, not a refused request.
   if (roleCannotSeeRouting()) { set({ ...EMPTY, notForRole: ROUTING_NOT_FOR_ROLE }); return Promise.resolve(); }
@@ -141,9 +151,13 @@ export function reloadClaimRouting(): Promise<void> {
       if (r.status === 401 && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN }); return; }
       if (!r.ok) { set({ ...EMPTY, error: await errorText(r) }); return; }
       const body = await r.json() as RoutingOverview;
+      const scheduleFollowUp = body.assessment_in_progress === true;
       // The explicitly opted-in synthetic preview can read sample rows, but never act on them.
-      if (body.signed_out_summary && !storedAuth()) { set({ ...EMPTY, data: body, sampleTotals: body }); return; }
-      set({ ...EMPTY, data: body });
+      if (body.signed_out_summary && !storedAuth()) { set({ ...EMPTY, data: body, sampleTotals: body }); }
+      else { set({ ...EMPTY, data: body }); }
+      if (scheduleFollowUp && typeof window !== 'undefined' && subs.size > 0) {
+        passPollTimer = setTimeout(() => { passPollTimer = null; if (subs.size > 0) void reloadClaimRouting(); }, 400);
+      }
     } catch (e) {
       const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
       set({ ...EMPTY, error: timedOut ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so claim routing did not load.' });
@@ -167,7 +181,8 @@ export function useClaimRouting() {
     subs.add(setS);
     // A different sign-in never sees the previous user's routing.
     if (cacheToken !== tokenNow()) set(EMPTY);
-    if (!cache.data && !cache.loading && !cache.notForRole && !cache.signInNeeded) void reloadClaimRouting();
+    const standalone = typeof window !== 'undefined' && window.location.pathname === '/finding-reviews';
+    if (!standalone && !cache.data && !cache.loading && !cache.notForRole && !cache.signInNeeded) void reloadClaimRouting();
     // Catch up with anything settled between this screen's first draw and now. Without this, every row
     // after the first stayed on "Loading route" for an administrator: the "not for your role" answer is
     // known at once, so it was announced before the other rows had started listening (18 Dec 2026).
