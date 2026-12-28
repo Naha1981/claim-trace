@@ -214,12 +214,19 @@ function InvestigatorQuestions({ d, review }: { d: Dossier; review: RoutingRevie
 }
 
 function ClaimPicker({ onNavigate, tabBar, wsTab, activeRole }: { onNavigate: (r: string) => void; tabBar: React.ReactNode; wsTab: 'case' | 'docs'; activeRole: RoleId }) {
+  const preview = useDemoPreview();
   return (
     <div className="v2-page">
       <header className="v2-page-head"><h1>Claim workspace</h1></header>
       {tabBar}
       {wsTab === 'docs' ? (
-        <WorkspaceFindingReviewDesk key={activeRole} role={activeRole} />
+        // Signed-out sample visitors see a claim's own documents from its workspace page;
+        // the interactive finding desk is for signed-in teams (same gate as the claim page).
+        preview ? (
+          <section className="v2-card v2-pad"><p>Open a claim to see its documents and evidence. <V2Link href="/claims" onNavigate={onNavigate}>Claims &amp; cases</V2Link></p></section>
+        ) : (
+          <WorkspaceFindingReviewDesk key={activeRole} role={activeRole} />
+        )
       ) : (
         <section className="v2-card v2-pad"><p>Open a claim from <V2Link href="/claims" onNavigate={onNavigate}>Claims &amp; cases</V2Link> or from <V2Link href="/" onNavigate={onNavigate}>Daily Triage</V2Link>.</p></section>
       )}
