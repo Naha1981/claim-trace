@@ -5,6 +5,7 @@ import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
 import type {
+  EvidenceIntegritySweepResult,
   EvidenceItemRecord,
   EvidenceTag,
   RoleId,
@@ -115,6 +116,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     }
   };
   const [busy, setBusy] = React.useState(false);
+  const [integritySweep, setIntegritySweep] = React.useState<EvidenceIntegritySweepResult | null>(null);
 
   const uniqueCases = React.useMemo(() => {
     const s = new Set(ledgerItems.map((i) => i.case_ref));
@@ -134,7 +136,14 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     setBusy(true);
     setActionError(null);
     try {
-      await apiFetch('/api/vault/verify', activeRole, { method: 'POST' });
+      const res = await apiFetch<{
+        ok?: boolean;
+        verification?: VaultVerificationResult;
+        integrity_sweep?: EvidenceIntegritySweepResult;
+      }>('/api/vault/verify', activeRole, { method: 'POST' });
+      if (res?.integrity_sweep) {
+        setIntegritySweep(res.integrity_sweep);
+      }
       await onRefresh();
     } catch (err) {
       setActionError(safeErrorText(err, 'That did not run. Try again.'));
@@ -316,6 +325,51 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
         </div>
       </div>
 
+      {integritySweep && (
+        <div
+          data-testid="vault-integrity-sweep"
+          role="region"
+          aria-label="Hash recalculation check"
+          className={`p-4 rounded-md border space-y-2 text-xs ${
+            integritySweep.valid
+              ? 'bg-slate-900/80 border-emerald-600/40 text-slate-200'
+              : 'bg-red-950/50 border-red-500/60 text-red-200'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-sm text-white">
+              {integritySweep.valid
+                ? 'Hash recalculation check passed across chain, retained originals, and examination outputs'
+                : `${integritySweep.mismatches.length} evidence integrity mismatch(es) detected`}
+            </span>
+            <span className="font-mono text-slate-400">
+              Checked {formatDateTime(integritySweep.checked_at)}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-slate-300">
+            <span>Chain entries checked: {integritySweep.totals.items_checked}</span>
+            <span>
+              Original files on disk: {integritySweep.totals.originals_verified} of {integritySweep.totals.originals_expected} matched
+            </span>
+            <span>
+              Examination output hashes: {integritySweep.totals.examination_hashes_checked - integritySweep.totals.examination_hashes_mismatched} of {integritySweep.totals.examination_hashes_checked} matched
+            </span>
+          </div>
+          {integritySweep.mismatches.length > 0 && (
+            <ul className="list-disc pl-5 space-y-1 text-red-200">
+              {integritySweep.mismatches.map((m) => (
+                <li key={m.evidence_id}>
+                  <span className="font-mono font-semibold">{m.evidence_id}</span> ({m.case_ref}): {m.mismatch_reasons.join(' · ')}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-slate-400 leading-relaxed">
+            Append-only and tamper-evident check — recalculates stored file and examination SHA-256 hashes to detect changes; ordinary server storage is not hardware-immutable.
+          </p>
+        </div>
+      )}
+
       {/* Secure Document & Camera Capture Ingestion */}
       {claimRef && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-700/40 bg-emerald-950/20 p-3">
@@ -487,9 +541,13 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           {demoHiddenCount > 0 && <p className="px-4 pt-2 text-xs text-slate-400" role="note" data-testid="vault-demo-filter-note">Showing funeral-claim and manually added records only — {demoHiddenCount} other sample adapter record{demoHiddenCount === 1 ? '' : 's'} hidden in the Demo Preview.</p>}
           <QueueControls label="Evidence" queue={evidenceQueue}/><div className="divide-y divide-slate-800/80">
             {evidenceQueue.rows.map((item) => {
+              const sweepMismatch = integritySweep?.mismatches.find(
+                (m) => m.evidence_id === item.evidence_id,
+              );
               const isFailedRow =
-                !verification.valid &&
-                verification.failed_evidence_id === item.evidence_id;
+                (!verification.valid &&
+                  verification.failed_evidence_id === item.evidence_id) ||
+                Boolean(sweepMismatch);
 
               const tagStyle =
                 item.evidence_tag === 'Verified Fact' && isSimulatedSource(item.source_adapter)
@@ -575,14 +633,91 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
                   {isFailedRow && (
                     <div className="text-xs font-semibold text-red-300">
-                      TAMPER ALERT: {verification.reason}
+                      TAMPER ALERT: {sweepMismatch ? sweepMismatch.mismatch_reasons.join(' · ') : verification.reason}
                     </div>
                   )}
 
                   <details className="rounded bg-slate-900 p-3 text-sm">
                     <summary className="cursor-pointer">Document source and history</summary>
-                    <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>{item.uploader_id} at <time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd></div></dl>
-                    <details className="mt-3"><summary className="cursor-pointer">Technical integrity proof</summary><dl className="mt-2 space-y-2"><div><dt className="font-semibold">Original file SHA-256</dt><dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd></div><div><dt className="font-semibold">Content-summary SHA-256</dt><dd className="break-all">{item.sha256_content}</dd></div><div><dt className="font-semibold">Previous chain hash</dt><dd className="break-all">{item.prev_chain_hash}</dd></div><div><dt className="font-semibold">Chain SHA-256</dt><dd className="break-all">{item.chain_hash}</dd></div></dl></details>
+                    <dl className="mt-3 space-y-2">
+                      <div>
+                        <dt className="font-semibold">Uploaded by</dt>
+                        <dd>{item.uploader_id} at <time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></dd>
+                      </div>
+                      {item.attachment_meta && (
+                        <>
+                          {(item.attachment_meta.ingested_at || item.attachment_meta.processed_at) && (
+                            <div>
+                              <dt className="font-semibold">Ingestion and processing timestamps</dt>
+                              <dd className="font-mono text-xs text-slate-300">
+                                Ingested: {item.attachment_meta.ingested_at ? formatDateTime(item.attachment_meta.ingested_at) : formatDateTime(item.created_at)}
+                                {' · '}
+                                Processed: {item.attachment_meta.processed_at ? formatDateTime(item.attachment_meta.processed_at) : 'recorded at ingestion'}
+                              </dd>
+                            </div>
+                          )}
+                          <div>
+                            <dt className="font-semibold">Detected file type and size</dt>
+                            <dd className="font-mono text-xs text-slate-300">
+                              {item.attachment_meta.detected_mime_type ?? item.attachment_meta.mime_type}
+                              {item.attachment_meta.declared_mime_type &&
+                              item.attachment_meta.declared_mime_type !== (item.attachment_meta.detected_mime_type ?? item.attachment_meta.mime_type)
+                                ? ` (declared: ${item.attachment_meta.declared_mime_type})`
+                                : ''}
+                              {' · '}
+                              {item.attachment_meta.byte_size.toLocaleString('en-US')} bytes
+                            </dd>
+                          </div>
+                          {(item.attachment_meta.processor_software || item.attachment_meta.processor_version) && (
+                            <div>
+                              <dt className="font-semibold">Processing software and version</dt>
+                              <dd className="font-mono text-xs text-slate-300">
+                                {item.attachment_meta.processor_software || 'ClaimTrace Evidence Ingestion Engine'}
+                                {item.attachment_meta.processor_version ? ` · ${item.attachment_meta.processor_version}` : ''}
+                              </dd>
+                            </div>
+                          )}
+                          {(item.attachment_meta.examination_status || item.attachment_meta.examination_summary) && (
+                            <div>
+                              <dt className="font-semibold">Examination status and results</dt>
+                              <dd className="text-xs text-slate-300">
+                                <span className="font-mono uppercase">{item.attachment_meta.examination_status || 'completed'}</span>
+                                {item.attachment_meta.examination_summary ? ` — ${item.attachment_meta.examination_summary}` : ''}
+                              </dd>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <div>
+                        <dt className="font-semibold">Access authority recorded</dt>
+                        <dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd>
+                      </div>
+                    </dl>
+                    <details className="mt-3">
+                      <summary className="cursor-pointer">Technical integrity proof</summary>
+                      <dl className="mt-2 space-y-2">
+                        <div>
+                          <dt className="font-semibold">Original file SHA-256</dt>
+                          <dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold">Examination output SHA-256</dt>
+                          <dd className="break-all">{item.attachment_meta?.examination_output_sha256 || 'No examination derivative hash recorded on this entry.'}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold">Content-summary SHA-256</dt>
+                          <dd className="break-all">{item.sha256_content}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold">Previous chain hash</dt>
+                          <dd className="break-all">{item.prev_chain_hash}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold">Chain SHA-256</dt>
+                          <dd className="break-all">{item.chain_hash}</dd>
+                        </div>
+                      </dl>
+                    </details>
                     <h3 className="font-semibold mt-4">Recorded custody events</h3><ol className="list-decimal pl-5 mt-2 space-y-2">{item.custody_log.map((event,index)=><li key={index}>{event.action} by {event.actor} at {event.ts}</li>)}</ol><p className="mt-3">Current chain check: {verification.valid?'stored chain valid':'chain check failed'}. This is not external source verification. Individual read-access history is not complete in this sample. Review source originals before relying on the evidence tag.</p>
                   </details>
                   <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-mono text-slate-400">

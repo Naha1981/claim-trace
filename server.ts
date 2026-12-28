@@ -56,7 +56,7 @@ import {incidentControlRoutes,initIncidentPersistence} from './server/incidentCo
 import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
 import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
-import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
+import {evidenceOriginalsRoutes, verifyStoreEvidenceIntegrity} from './server/evidenceOriginals';
 import {videoSummaryRoutes} from './server/videoSummary';
 import {mediaCheckEvidence} from './server/mediaCheck';
 import { localModelStatus } from './server/modelRuntime';
@@ -107,10 +107,30 @@ import { summarizeConsentAudit } from './src/lib/engine/consent';
 import { lintOutboundMessage } from './src/lib/engine/lint';
 import { verifyEvidenceChain } from './src/lib/engine/vault';
 import {
+  DEFAULT_INGESTION_SOFTWARE,
+  finalizeEvidenceExamination,
   MAX_INGESTION_BYTES,
   processEvidencePayload,
   type IngestionCaptureMode,
 } from './src/lib/engine/evidenceIngestion';
+
+const INGESTION_RUNTIME_VERSIONS = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')) as {
+      version?: string;
+      dependencies?: Record<string, string>;
+    };
+    const clean = (v?: string) => String(v ?? 'unknown').replace(/^[\^~]/, '');
+    return {
+      app: clean(pkg.version || '1.0.0'),
+      pdfjs: clean(pkg.dependencies?.['pdfjs-dist']),
+      tesseract: clean(pkg.dependencies?.['tesseract.js']),
+      onnx: clean(pkg.dependencies?.['onnxruntime-node']),
+    };
+  } catch {
+    return { app: '1.0.0', pdfjs: '6.5.438', tesseract: '7.0.0', onnx: '1.31.1' };
+  }
+})();
 import { ADAPTER_INVENTORY } from './src/lib/adapters/index';
 import type { EvidenceTag, RecoveryCaseInput, RoleId } from './src/lib/engine/types';
 import {
@@ -1230,6 +1250,7 @@ async function startServer() {
         return;
       }
 
+      const ingestedAt = new Date().toISOString();
       const binarySha256 = createHash('sha256').update(bytes).digest('hex');
       const captureMode: IngestionCaptureMode =
         req.body?.capture_mode === 'camera' ? 'camera' : 'drag_drop';
@@ -1250,16 +1271,45 @@ async function startServer() {
         captureMode,
         investigatorNote: String(req.body?.investigator_note || ''),
         imageDimensions,
+        ingestedAt,
       });
+
+      const isMedia =
+        processed.meta.mime_type.startsWith('image/') ||
+        processed.meta.mime_type.startsWith('video/');
 
       // Synthetic-media lead (C1): score photos/videos for the investigator.
       // A lead only, never a verdict; a check failure never blocks ingestion.
-      if (processed.meta.mime_type.startsWith('image/') || processed.meta.mime_type.startsWith('video/')) {
+      if (isMedia) {
         processed.meta.media_check = await mediaCheckEvidence({
           bytes,
           mimeType: processed.meta.mime_type,
         });
       }
+
+      const v = INGESTION_RUNTIME_VERSIONS;
+      const processorSoftware = isMedia
+        ? `${DEFAULT_INGESTION_SOFTWARE} + onnxruntime-node`
+        : DEFAULT_INGESTION_SOFTWARE;
+      const processorVersion = isMedia
+        ? `nahashield@${v.app} · onnxruntime-node@${v.onnx}${
+            processed.meta.media_check?.model
+              ? ` · ${processed.meta.media_check.model}${
+                  processed.meta.media_check.model_revision
+                    ? `@${processed.meta.media_check.model_revision.slice(0, 12)}`
+                    : ''
+                }`
+              : ''
+          }`
+        : processed.meta.mime_type === 'application/pdf'
+          ? `nahashield@${v.app} · pdf-header+popia-s19 · pdfjs-dist@${v.pdfjs}`
+          : `nahashield@${v.app} · structured-utf8+popia-s19`;
+
+      processed.meta = finalizeEvidenceExamination(processed.meta, {
+        processedAt: new Date().toISOString(),
+        processorSoftware,
+        processorVersion,
+      });
 
       const suggestedCaseRef = processed.suggested_case_ref?.trim();
       if (suggestedCaseRef && suggestedCaseRef.toLowerCase() !== caseRef.toLowerCase()) {
@@ -1301,9 +1351,17 @@ async function startServer() {
         details: {
           capture_mode: processed.meta.capture_mode,
           document_class: processed.meta.document_class,
+          declared_mime_type: processed.meta.declared_mime_type ?? null,
+          detected_mime_type: processed.meta.detected_mime_type ?? processed.meta.mime_type,
           mime_type: processed.meta.mime_type,
           byte_size: processed.meta.byte_size,
           binary_sha256: processed.meta.binary_sha256,
+          ingested_at: processed.meta.ingested_at ?? null,
+          processed_at: processed.meta.processed_at ?? null,
+          processor_software: processed.meta.processor_software ?? null,
+          processor_version: processed.meta.processor_version ?? null,
+          examination_status: processed.meta.examination_status ?? null,
+          examination_output_sha256: processed.meta.examination_output_sha256 ?? null,
           pii_redactions_count: processed.meta.pii_redactions_count,
           chain_hash: item.chain_hash,
         },
@@ -1328,7 +1386,8 @@ async function startServer() {
 
   app.post('/api/vault/verify', async (req, res) => {
     const actor = getActorContext(req);
-    const verification = verifyEvidenceChain(store.getSnapshot().evidence_items);
+    const integrity_sweep = verifyStoreEvidenceIntegrity(store);
+    const verification = integrity_sweep.chain;
     await store.logAudit({
       actor_role: actor.role,
       actor_id: actor.userId,
@@ -1336,11 +1395,18 @@ async function startServer() {
       object_type: 'evidence_vault',
       object_id: store.getSnapshot().org_id,
       details: {
-        valid: verification.valid,
+        valid: integrity_sweep.valid,
+        chain_valid: verification.valid,
         checked_count: verification.checked_count,
+        originals_expected: integrity_sweep.totals.originals_expected,
+        originals_verified: integrity_sweep.totals.originals_verified,
+        originals_mismatched: integrity_sweep.totals.originals_mismatched,
+        originals_missing: integrity_sweep.totals.originals_missing,
+        examination_hashes_checked: integrity_sweep.totals.examination_hashes_checked,
+        examination_hashes_mismatched: integrity_sweep.totals.examination_hashes_mismatched,
       },
     });
-    res.json({ ok: true, verification });
+    res.json({ ok: true, verification, integrity_sweep });
   });
 
   app.post('/api/vault/simulate-tamper', async (req, res) => {

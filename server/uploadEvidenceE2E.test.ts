@@ -89,6 +89,21 @@ test('an insurer admin uploads a claim; a claims manager attaches its original a
     assert.equal(ing.status, 201, JSON.stringify(ing.body));
     const evidenceId = String(ing.body.item.evidence_id);
     assert.equal(ing.body.item.case_ref, 'QA-CLM-001');
+    assert.equal(ing.body.ingestion.detected_mime_type, 'application/pdf');
+    assert.equal(ing.body.ingestion.byte_size, doc.byteLength);
+    assert.ok(ing.body.ingestion.ingested_at, 'ingested_at recorded');
+    assert.ok(ing.body.ingestion.processed_at, 'processed_at recorded');
+    assert.match(String(ing.body.ingestion.processor_software), /ClaimTrace Evidence Ingestion Engine/);
+    assert.match(String(ing.body.ingestion.processor_version), /nahashield@.*pdfjs-dist@/);
+    assert.equal(ing.body.ingestion.examination_status, 'completed');
+    assert.match(String(ing.body.ingestion.examination_output_sha256), /^[a-f0-9]{64}$/);
+
+    const sweep = await call('POST', '/api/vault/verify', {}, A);
+    assert.equal(sweep.status, 200, JSON.stringify(sweep.body));
+    assert.equal(sweep.body.integrity_sweep.valid, true);
+    assert.equal(sweep.body.integrity_sweep.totals.originals_verified, 1);
+    assert.equal(sweep.body.integrity_sweep.totals.examination_hashes_checked, 1);
+    assert.equal(sweep.body.integrity_sweep.totals.examination_hashes_mismatched, 0);
 
     const dl = await call('GET', `/api/vault/evidence/${encodeURIComponent(evidenceId)}/original`, undefined, A);
     assert.equal(dl.status, 200, dl.bytes.toString('utf8').slice(0, 300));

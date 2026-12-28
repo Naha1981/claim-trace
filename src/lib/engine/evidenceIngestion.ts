@@ -1,4 +1,6 @@
 import { sanitizePopiaText } from './popia';
+import { sha256Hex } from './vault';
+import type { MediaCheckResult } from './mediaCheckTypes';
 
 export type IngestionCaptureMode = 'drag_drop' | 'camera';
 
@@ -22,11 +24,22 @@ export type InsuranceDocumentClass =
   | 'Bank / AVS-R Proof'
   | 'Insurance Document / Statement';
 
-import type { MediaCheckResult } from './mediaCheckTypes';
+export type EvidenceExaminationStatus =
+  | 'completed'
+  | 'partial'
+  | 'unavailable'
+  | 'failed';
+
+export const DEFAULT_INGESTION_SOFTWARE = 'ClaimTrace Evidence Ingestion Engine';
+export const DEFAULT_INGESTION_VERSION = 'nahashield@1.0.0 (magic-header+popia-s19-v1)';
 
 export interface IngestedAttachmentMeta {
   filename: string;
   mime_type: AllowedEvidenceMime;
+  /** Raw MIME header supplied by the uploader before byte-signature verification, if any. */
+  declared_mime_type?: string | null;
+  /** MIME type verified directly from the file's magic bytes / UTF-8 structure. */
+  detected_mime_type?: AllowedEvidenceMime;
   byte_size: number;
   binary_sha256: string;
   capture_mode: IngestionCaptureMode;
@@ -34,6 +47,20 @@ export interface IngestedAttachmentMeta {
   pii_redactions_count: number;
   extracted_refs: string[];
   record_count: number | null;
+  /** ISO-8601 UTC timestamp when raw document bytes entered ingestion. */
+  ingested_at?: string;
+  /** ISO-8601 UTC timestamp when automated header, text/PII, and media checks completed. */
+  processed_at?: string;
+  /** Processing engine / pipeline that inspected the document and produced derivatives. */
+  processor_software?: string;
+  /** Exact software, parser, and model version stamp used during processing. */
+  processor_version?: string;
+  /** Uniform automated examination status across document, structured, and media uploads. */
+  examination_status?: EvidenceExaminationStatus;
+  /** Plain-language summary of automated checks performed (leads and structure only, never verdicts). */
+  examination_summary?: string;
+  /** Deterministic SHA-256 digest of the structured examination output derivative. */
+  examination_output_sha256?: string;
   /** Synthetic-media lead from the automated media check (images/videos). */
   media_check?: MediaCheckResult;
 }
@@ -316,6 +343,170 @@ function parseJsonSummary(rawText: string): {
   };
 }
 
+export function detectMagicMime(
+  bytes: Uint8Array,
+  fallbackTextMime: AllowedEvidenceMime,
+): AllowedEvidenceMime {
+  if (
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  ) {
+    return 'application/pdf';
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    return 'video/mp4';
+  }
+  return fallbackTextMime;
+}
+
+export function computeExaminationOutputHash(
+  meta: Pick<
+    IngestedAttachmentMeta,
+    | 'filename'
+    | 'mime_type'
+    | 'detected_mime_type'
+    | 'byte_size'
+    | 'binary_sha256'
+    | 'document_class'
+    | 'pii_redactions_count'
+    | 'extracted_refs'
+    | 'record_count'
+    | 'examination_status'
+    | 'examination_summary'
+    | 'media_check'
+  >,
+): string {
+  const mediaDigest = meta.media_check
+    ? {
+        status: meta.media_check.status,
+        kind: meta.media_check.kind,
+        score: meta.media_check.score,
+        threshold: meta.media_check.threshold,
+        verdict_lead: meta.media_check.verdict_lead,
+        model: meta.media_check.model,
+        model_revision: meta.media_check.model_revision ?? null,
+        frames_checked: meta.media_check.frames_checked ?? null,
+        flagged_frames: meta.media_check.flagged_frames ?? null,
+        reason: meta.media_check.reason ?? null,
+      }
+    : null;
+  return sha256Hex(
+    JSON.stringify({
+      filename: meta.filename,
+      detected_mime_type: meta.detected_mime_type ?? meta.mime_type,
+      byte_size: meta.byte_size,
+      binary_sha256: meta.binary_sha256,
+      document_class: meta.document_class,
+      pii_redactions_count: meta.pii_redactions_count,
+      extracted_refs: meta.extracted_refs,
+      record_count: meta.record_count,
+      examination_status: meta.examination_status ?? null,
+      examination_summary: meta.examination_summary ?? null,
+      media_check: mediaDigest,
+    }),
+  );
+}
+
+export function finalizeEvidenceExamination(
+  meta: IngestedAttachmentMeta,
+  opts?: {
+    processedAt?: string;
+    processorSoftware?: string;
+    processorVersion?: string;
+  },
+): IngestedAttachmentMeta {
+  const detectedMime = meta.detected_mime_type ?? meta.mime_type;
+  const processedAt = opts?.processedAt ?? meta.processed_at ?? meta.ingested_at ?? new Date().toISOString();
+  const processorSoftware = opts?.processorSoftware ?? meta.processor_software ?? DEFAULT_INGESTION_SOFTWARE;
+  const processorVersion = opts?.processorVersion ?? meta.processor_version ?? DEFAULT_INGESTION_VERSION;
+
+  let examinationStatus: EvidenceExaminationStatus = 'completed';
+  const summaryParts: string[] = [
+    `Magic-byte header matched ${detectedMime} (${meta.byte_size.toLocaleString('en-US')} B)`,
+  ];
+  if (meta.record_count !== null) {
+    const unit =
+      detectedMime === 'application/pdf'
+        ? 'page marker(s)'
+        : detectedMime === 'text/plain'
+          ? 'non-empty line(s)'
+          : 'record(s)';
+    summaryParts.push(`${meta.record_count} ${unit} parsed`);
+  }
+  summaryParts.push(`${meta.pii_redactions_count} POPIA s19 PII token(s) masked`);
+  if (meta.extracted_refs.length > 0) {
+    summaryParts.push(`extracted claim/policy ref(s): ${meta.extracted_refs.join(', ')}`);
+  }
+
+  if (meta.media_check) {
+    if (meta.media_check.status === 'checked') {
+      examinationStatus = 'completed';
+      summaryParts.push(
+        `synthetic-media lead check: ${meta.media_check.verdict_lead ?? 'checked'} (score ${
+          meta.media_check.score !== null ? meta.media_check.score.toFixed(3) : 'n/a'
+        })`,
+      );
+    } else {
+      examinationStatus = 'partial';
+      summaryParts.push(
+        `synthetic-media model check unavailable (${meta.media_check.reason ?? 'not_run'})`,
+      );
+    }
+  }
+
+  const examinationSummary = `${summaryParts.join('; ')}.`;
+  const next: IngestedAttachmentMeta = {
+    ...meta,
+    detected_mime_type: detectedMime,
+    processed_at: processedAt,
+    processor_software: processorSoftware,
+    processor_version: processorVersion,
+    examination_status: examinationStatus,
+    examination_summary: examinationSummary,
+  };
+  next.examination_output_sha256 = computeExaminationOutputHash(next);
+  return next;
+}
+
 export function processEvidencePayload(params: {
   bytes: Uint8Array;
   filename: string;
@@ -324,7 +515,14 @@ export function processEvidencePayload(params: {
   captureMode: IngestionCaptureMode;
   investigatorNote?: string;
   imageDimensions?: { width: number; height: number } | null;
+  ingestedAt?: string;
+  processedAt?: string;
+  processorSoftware?: string;
+  processorVersion?: string;
 }): ProcessedEvidenceDocument {
+  const ingestedAt = params.ingestedAt ?? new Date().toISOString();
+  const declaredMimeRaw = params.mimeType.trim().toLowerCase().split(';')[0] || '';
+  const declaredMime = declaredMimeRaw ? declaredMimeRaw.slice(0, 120) : null;
   const safeFilename = sanitizeIngestionFilename(params.filename);
   const mime = normalizeAllowedMime(params.mimeType, safeFilename);
   if (!mime) {
@@ -337,6 +535,7 @@ export function processEvidencePayload(params: {
   if (!magicCheck.ok) {
     throw new Error(magicCheck.reason || 'File header validation failed.');
   }
+  const detectedMime = detectMagicMime(params.bytes, mime);
 
   // Strict extension normalisation (Prompt 1 NEW-02): the stored name keeps only the
   // stem plus the single extension of the verified type, so "evil.png.exe" holding
@@ -355,7 +554,7 @@ export function processEvidencePayload(params: {
     const csvInfo = parseCsvSummary(text);
     recordCount = csvInfo.recordCount;
     rawExtract = csvInfo.previewText;
-  } else if (mime === 'application/json') {
+  } else if (mime === 'text/json' as string || mime === 'application/json') {
     const text = new TextDecoder('utf-8', { fatal: false }).decode(params.bytes);
     try {
       const jsonInfo = parseJsonSummary(text);
@@ -434,10 +633,12 @@ export function processEvidencePayload(params: {
       ? `${docClass} — ${storedFilename}`
       : `${docClass}: ${storedFilename}`;
 
-  return {
-    meta: {
+  const finalizedMeta = finalizeEvidenceExamination(
+    {
       filename: storedFilename,
       mime_type: mime,
+      declared_mime_type: declaredMime,
+      detected_mime_type: detectedMime,
       byte_size: params.bytes.byteLength,
       binary_sha256: params.binarySha256,
       capture_mode: params.captureMode,
@@ -445,7 +646,17 @@ export function processEvidencePayload(params: {
       pii_redactions_count: totalRedactions,
       extracted_refs: extractedRefs,
       record_count: recordCount,
+      ingested_at: ingestedAt,
     },
+    {
+      processedAt: params.processedAt ?? new Date().toISOString(),
+      processorSoftware: params.processorSoftware,
+      processorVersion: params.processorVersion,
+    },
+  );
+
+  return {
+    meta: finalizedMeta,
     suggested_title: suggestedTitle.slice(0, 120),
     suggested_case_ref: extractedRefs[0] ?? null,
     extracted_summary: extractedSummary,

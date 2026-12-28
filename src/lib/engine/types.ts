@@ -230,6 +230,42 @@ export interface VaultVerificationResult {
   reason: string | null;
 }
 
+export interface EvidenceItemIntegrityResult {
+  evidence_id: string;
+  case_ref: string;
+  title: string;
+  chain_link_valid: boolean;
+  original_status:
+    | 'verified'
+    | 'hash_mismatch'
+    | 'missing_original'
+    | 'not_retained';
+  expected_binary_sha256: string | null;
+  actual_binary_sha256: string | null;
+  byte_size_on_disk: number | null;
+  examination_hash_status: 'verified' | 'hash_mismatch' | 'not_recorded';
+  expected_examination_sha256: string | null;
+  actual_examination_sha256: string | null;
+  mismatch_reasons: string[];
+}
+
+export interface EvidenceIntegritySweepResult {
+  checked_at: string;
+  valid: boolean;
+  chain: VaultVerificationResult;
+  totals: {
+    items_checked: number;
+    originals_expected: number;
+    originals_verified: number;
+    originals_mismatched: number;
+    originals_missing: number;
+    examination_hashes_checked: number;
+    examination_hashes_mismatched: number;
+  };
+  mismatches: EvidenceItemIntegrityResult[];
+  items: EvidenceItemIntegrityResult[];
+}
+
 export interface TippingOffLintResult {
   ok: boolean;
   violations: string[];

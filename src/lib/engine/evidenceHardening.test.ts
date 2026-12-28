@@ -3,7 +3,11 @@
 // (b) PDFs carrying active JavaScript (/JavaScript or /JS dictionaries) are refused.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { processEvidencePayload } from './evidenceIngestion';
+import {
+  computeExaminationOutputHash,
+  finalizeEvidenceExamination,
+  processEvidencePayload,
+} from './evidenceIngestion';
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 const pdf = (extra: string) => new TextEncoder().encode(`%PDF-1.7\n${extra}\n1 0 obj /Type /Page endobj\n`);
@@ -36,4 +40,57 @@ test('PDF with a bare /JS action is rejected, but lookalike names (/JSON) are no
   );
   const ok = processEvidencePayload({ bytes: pdf('/JSON metadata block'), filename: 'claim.pdf', mimeType: 'application/pdf', binarySha256: sha, captureMode: 'drag_drop' });
   assert.equal(ok.meta.mime_type, 'application/pdf');
+});
+
+test('custody & examination fields: declared vs detected MIME, timestamps, software/version, status, and examination SHA-256', () => {
+  const r = processEvidencePayload({
+    bytes: pdf('CLM-SYN-0099'),
+    filename: 'bi1663-death-notice.pdf',
+    mimeType: 'application/octet-stream',
+    binarySha256: sha,
+    captureMode: 'drag_drop',
+    ingestedAt: '2026-11-29T08:00:00.000Z',
+    processedAt: '2026-11-29T08:00:01.250Z',
+    processorSoftware: 'ClaimTrace Evidence Ingestion Engine',
+    processorVersion: 'nahashield@1.0.0 · pdfjs-dist@6.5.438',
+  });
+  assert.equal(r.meta.declared_mime_type, 'application/octet-stream');
+  assert.equal(r.meta.detected_mime_type, 'application/pdf');
+  assert.equal(r.meta.ingested_at, '2026-11-29T08:00:00.000Z');
+  assert.equal(r.meta.processed_at, '2026-11-29T08:00:01.250Z');
+  assert.equal(r.meta.processor_software, 'ClaimTrace Evidence Ingestion Engine');
+  assert.equal(r.meta.processor_version, 'nahashield@1.0.0 · pdfjs-dist@6.5.438');
+  assert.equal(r.meta.examination_status, 'completed');
+  assert.match(r.meta.examination_summary ?? '', /Magic-byte header matched application\/pdf/);
+  assert.match(r.meta.examination_output_sha256 ?? '', /^[a-f0-9]{64}$/);
+  assert.equal(r.meta.examination_output_sha256, computeExaminationOutputHash(r.meta));
+
+  // Media check unavailable marks examination_status 'partial' and updates examination_output_sha256.
+  const img = processEvidencePayload({
+    bytes: png,
+    filename: 'scene-photo.png',
+    mimeType: 'image/png',
+    binarySha256: sha,
+    captureMode: 'camera',
+  });
+  const partial = finalizeEvidenceExamination(
+    {
+      ...img.meta,
+      media_check: {
+        status: 'unavailable',
+        kind: 'image',
+        score: null,
+        threshold: 0.5,
+        verdict_lead: null,
+        model: 'CommunityForensics-DeepfakeDet-ViT (MIT licence)',
+        note: 'Model weights not installed',
+        reason: 'not_installed',
+      },
+    },
+    { processedAt: '2026-11-29T08:00:02.000Z' },
+  );
+  assert.equal(partial.examination_status, 'partial');
+  assert.match(partial.examination_summary ?? '', /synthetic-media model check unavailable \(not_installed\)/);
+  assert.notEqual(partial.examination_output_sha256, img.meta.examination_output_sha256);
+  assert.equal(partial.examination_output_sha256, computeExaminationOutputHash(partial));
 });
