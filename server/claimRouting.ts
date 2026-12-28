@@ -659,6 +659,46 @@ export function ensureAssessed(
   return { added: 0, in_progress: true };
 }
 
+/**
+ * Creation-time seeding for sample books (synthetic hosts only, called by server.ts when a
+ * visitor workspace is created, at boot for the original workspace, and when the sample book
+ * is loaded): work the book's lights out onto its records once, synchronously, so every later
+ * read - signed-out visitor or signed-in user - finds the same assessed statuses. No read path
+ * is special-cased: the routes above stay pure reads (a visitor still never kicks the pass).
+ * Same loop as the background pass tail, no slices or checkpoints; the workspace is not marked
+ * dirty, so seeding alone writes nothing to the routing store.
+ */
+function assessSampleBookNow(ws: string, claims: ClaimPreviewRecord[], withScenarios: boolean, at: string): void {
+  if (claims.length > 1000) return; // safety bound: synchronous work only for the small demo book
+  const s = space(ws);
+  const stamp = claimsStamp(claims, withScenarios, String(s.catalogue.version));
+  if (s.assess_watermark?.stamp === stamp) return;
+  const l = lookupsOf(s);
+  const enriched = markDoctorClusters(claims.map((c) => factsFromPreview(c))).map((f) => withDocumentFacts(f));
+  const book = bookFromFacts(enriched);
+  for (const f of enriched) assessOne(s, l, ws, f, book, 'claim_book', at);
+  for (const u of universe([], withScenarios)) {
+    if (u.source !== 'scenario_book') continue;
+    assessOne(s, l, ws, u.facts, u.book, 'scenario_book', at);
+  }
+  for (const sc of withScenarios ? SCENARIOS : []) {
+    if (!sc.payment || l.firstPayment.has(sc.facts.claim_ref)) continue;
+    s.payments.push({ workspace_id: ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: at, source: 'scenario_book' });
+    l.firstPayment.set(sc.facts.claim_ref, s.payments[s.payments.length - 1]);
+    audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
+  }
+  for (const pay of s.payments) maybeAmberItem(s, ws, pay.claim_ref, at, 'system', 'claimtrace_rules', l);
+  s.assess_watermark = { stamp, at };
+  delete s.assess_pass;
+}
+
+/** Seed one workspace's routing space from its sample records (see assessSampleBookNow). */
+export function seedSampleRoutingBook(ws: string, claims: ClaimPreviewRecord[], withScenarios: boolean): void {
+  // Version 0 = "known absent": hydrate must not drop the seeded in-memory space for lack of a row.
+  if (!versions.has(ws)) versions.set(ws, 0);
+  assessSampleBookNow(ws, claims, withScenarios, new Date().toISOString());
+}
+
 interface RunningPass {
   ws: string;
   stamp: string;

@@ -233,10 +233,12 @@
 /* Triage */
 .v2-eye { display: block; background: var(--v2-card); border: 1px solid var(--v2-line); border-radius: 10px; padding: 0; font-size: 14px; }
 .v2-triage-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.v2-triage-grid > * { min-width: 0; }
+.v2-needs { overflow-x: auto; }
 .v2-needs h2, .v2-lookback h2 { margin-bottom: 10px; }
 .v2-net { font-family: var(--v2-head); font-size: 30px; font-weight: 600; margin: 4px 0; }
-.v2-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
-.v2-tile { border: 1px solid var(--v2-line); border-left: 4px solid var(--v2-grey); border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; }
+.v2-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
+.v2-tile { border: 1px solid var(--v2-line); border-left: 4px solid var(--v2-grey); border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; min-width: 0; }
 .v2-tile span { font-size: 13px; color: var(--v2-ink-2); }
 .v2-tile strong { font-size: 19px; }
 .v2-tile.is-protected { border-left-color: var(--v2-red-ink); }
@@ -506,7 +508,7 @@ html .v2 .v2-search input { padding: 0 18px 0 42px !important; border-radius: 99
 .v2-classic { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--v2-line); }
 .v2-classic-h { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v2-muted); margin: 0 0 12px; }
 @media (max-width: 1100px) { .v2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v2-section-grid { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .v2-kpis { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .v2-kpis { grid-template-columns: 1fr; } .v2-tiles { grid-template-columns: 1fr; } }
 
 /* Slice 9: the claim dossier. Paper-first: white page, black text, route banner kept in colour with
    its word and icon, tables that break cleanly across pages. On screen it sits on the canvas as a sheet. */
