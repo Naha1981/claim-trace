@@ -463,10 +463,11 @@ async function startServer() {
     // The sample book is gone: drop its assessments and reviews too, so no tile stays open for a claim that no longer exists.
     try { forgetClaims(isolation.current(), refs); } catch { /* routing state is rebuilt on the next read */ }
   },(tenantId,claims)=>{
-    // The book was just loaded into this organisation: assess it onto its records now, so
-    // its lights are identical for every later viewer (scenarios mirror the read-time rule).
+    // The book was just loaded into this organisation: assess the rows it added onto their
+    // records now, so their lights are identical for every later viewer (scenarios mirror
+    // the read-time rule). Only the just-added rows are seeded, never the whole preview.
     try { seedSampleRoutingBook(isolation.workspaceIdFor(tenantId),claims,!identityTenantName(tenantId)); } catch { /* routing state is rebuilt on the next read */ }
-  }));
+  },()=>syntheticDataMode()));
   app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,async(who,u)=>{
     const frozen=await freezeUploadIntake(reconStore,who,u,recon.unavailable);
     // Party cards are extra: a failure never fails the upload or its snapshot.

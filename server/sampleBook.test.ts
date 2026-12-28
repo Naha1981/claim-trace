@@ -227,3 +227,66 @@ test('a real claim whose reference matches the SAMPLE- pattern survives removing
 test('the sample rows themselves carry the provenance flag', () => {
   for (const c of sampleBook(NOW)) assert.equal(c.sample_book, true, `${c.claim_id} is marked as sample data`);
 });
+
+test('insurer-mode installations refuse the sample book load; synthetic ones still load', async () => {
+  async function mount(synthetic: boolean) {
+    const store = fakeStore([]);
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+      (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role: 'insurer_admin', tenant_id: 'ten_a', user_id: 'usr_a', email: 'a@b.test' } };
+      next();
+    });
+    app.use('/api/intake', sampleBookRoutes(() => store as never, () => true, undefined, undefined, () => synthetic));
+    const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+    const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/api/intake`;
+    return { store, close: () => srv.close(), post: async () => { const res = await fetch(`${base}/sample-book`, { method: 'POST' }); return { status: res.status, body: await res.json() as any }; } };
+  }
+  const insurer = await mount(false);
+  try {
+    const refused = await insurer.post();
+    assert.equal(refused.status, 403, JSON.stringify(refused.body));
+    assert.equal(refused.body.code, 'SYNTHETIC_ONLY');
+    assert.match(refused.body.error, /synthetic demo installation/i, 'the refusal says why, plainly');
+    assert.equal(insurer.store.state.claims_preview.length, 0, 'nothing was processed or written');
+  } finally { insurer.close(); }
+  const demo = await mount(true);
+  try {
+    const loaded = await demo.post();
+    assert.equal(loaded.status, 200, JSON.stringify(loaded.body));
+    assert.equal(loaded.body.added, 12);
+    assert.equal(demo.store.state.claims_preview.length, 12, 'a synthetic installation still loads the book');
+  } finally { demo.close(); }
+});
+
+test('seeding on load receives only the rows that load just added', async () => {
+  const imported: ClaimPreviewRecord = {
+    claim_id: 'IMP-001', policy_ref: 'POL-1', deceased_alias: 'A Person', submitted_at: NOW,
+    death_to_reg_days: 0, inception_to_death_days: 0, bi1663_box24_word_of_mouth: false, living_person_signal: false,
+    dha_office_outlier: false, certifier_cluster_id: null, parlour_name: 'P', voluntary_parlour_elected: false,
+    avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: 10_000, has_dispute_notice: false,
+    dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
+  };
+  const store = fakeStore([imported]);
+  const seeded: string[][] = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role: 'insurer_admin', tenant_id: 'ten_a', user_id: 'usr_a', email: 'a@b.test' } };
+    next();
+  });
+  app.use('/api/intake', sampleBookRoutes(() => store as never, () => true, undefined, (_tenant, claims) => seeded.push(claims.map((c) => c.claim_id)), () => true));
+  const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/api/intake`;
+  try {
+    const res = await fetch(`${base}/sample-book`, { method: 'POST' });
+    assert.equal(res.status, 200);
+    assert.equal(seeded.length, 1, 'the seeder ran once');
+    assert.deepEqual(seeded[0].slice().sort(), SAMPLE_REFS.slice().sort(), 'only the twelve just-added sample rows');
+    assert.ok(!seeded[0].includes('IMP-001'), 'the pre-existing preview claim is never passed to the seeder');
+    // A second load adds nothing, so the seeder does not run again.
+    const again = await fetch(`${base}/sample-book`, { method: 'POST' });
+    assert.equal(again.status, 200);
+    assert.equal(seeded.length, 1, 'no rows added, no seeding');
+  } finally { srv.close(); }
+});
