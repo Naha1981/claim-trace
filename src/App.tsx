@@ -71,11 +71,13 @@ export default function App() {
   const dataMode = useDataMode();
   // UX v2 switch (UI_V2, off by default). Off: every screen exactly as before.
   const ui = useUiVersion();
-  // Step 2 (F5): the sidebar badge counts the same queue the Needs your OK page lists.
-  const routingDesk = useClaimRouting();
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
+  // Step 2 (F5): the sidebar badge counts the same queue the Needs your OK page lists.
+  // Not fetched on standalone public pages (worked example, map check, ...): a signed-out
+  // visitor there has not opted into the sample yet, and the stale refusal hid the queue.
+  const routingDesk = useClaimRouting({ enabled: !findStandaloneRoute(route) });
   // The URL's query string, held in state so a link such as /claims?route=red
   // survives a refresh, can be shared, and re-renders the page it belongs to.
   const [search, setSearch] = React.useState(() => window.location.search);
@@ -450,7 +452,7 @@ export default function App() {
           verification={data.vault_verification}
           tamperSimulated={data.tamper_simulated}
           activeRole={activeRole}
-          allowedClaimRefs={(data.claims_preview ?? []).map((claim) => claim.claim_id)}
+          allowedClaimRefs={[...new Set([...(data.claims_preview ?? []).map((claim) => claim.claim_id), ...(routingDesk.data?.claims ?? []).map((c) => c.claim_ref)])]}
           claimRef={new URLSearchParams(search).get('claim') ?? undefined}
           onRefresh={() => loadState(activeRole)}
         />
@@ -504,7 +506,7 @@ function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootst
   const go = (r: string) => navigate(r as NavRoute);
   const demo = (data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
   let lead: React.ReactNode = null;
-  if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} />;
+  if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} knownClaims={(data.claims_preview ?? []).map((c) => c.claim_id)} />;
   else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
   else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
   if (!lead) return page;

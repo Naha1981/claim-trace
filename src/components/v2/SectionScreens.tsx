@@ -55,7 +55,7 @@ function SampleNote({ demo }: { demo: boolean }) {
 }
 
 // ---------------------------------------------------------------- Recoveries
-export function RecoveriesLead({ cases, entries, demo, onNavigate }: { cases: RecoveryCaseInput[]; entries: LedgerEntryInput[]; demo: boolean; onNavigate: Go }) {
+export function RecoveriesLead({ cases, entries, demo, onNavigate, knownClaims }: { cases: RecoveryCaseInput[]; entries: LedgerEntryInput[]; demo: boolean; onNavigate: Go; knownClaims?: string[] }) {
   const m = React.useMemo(() => recoveriesModel(cases, entries), [cases, entries]);
   const [message, setMessage] = React.useState('');
   const exportReport = async () => {
@@ -98,7 +98,9 @@ export function RecoveriesLead({ cases, entries, demo, onNavigate }: { cases: Re
                   {m.rows.slice(0, 6).map((r) => (
                     <tr key={r.case_id}>
                       <td>{r.case_id}</td>
-                      <td>{r.claim_ref ? <V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>{r.claim_ref}</V2Link> : '—'}</td>
+                      <td>{r.claim_ref ? (knownClaims === undefined || knownClaims.includes(r.claim_ref)
+                        ? <V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>{r.claim_ref}</V2Link>
+                        : <span>{r.claim_ref} <span className="v2-muted v2-small">(prior-period claim)</span></span>) : '—'}</td>
                       <td className="v2-num">{zar(r.paid)}</td>
                       <td className="v2-num">{zar(r.recoverable)}</td>
                       <td>

@@ -417,6 +417,15 @@ async function startServer() {
       // 22 Dec walkthrough: one fictional claim and its supporting evidence, read-only. The routing
       // router lets this through only for a browser that opted into the sample (ct_sample=1).
       (req.method==='GET'&&/^\/v1\/claim-routing\/claims\/[A-Za-z0-9_-]{1,80}(\/findings\/[A-Za-z0-9_-]{1,40}\/evidence)?$/.test(req.path))||
+      // Worked-example walkthrough: open either fictional worked case, and load the sample cases.
+      // The seed route itself only ever runs on synthetic-data hosts, into the demo tenant.
+      (req.method==='GET'&&/^\/v1\/worked-cases\/[A-Za-z0-9_-]{1,80}$/.test(req.path))||
+      (req.method==='POST'&&req.path==='/v1/worked-example/seed')||
+      // Privacy-safe usage analytics and client error reports: handlers allowlist the
+      // payload, mask PII and record against the demo tenant on synthetic hosts only.
+      // Without this, every signed-out screen view logged a 401 in the console.
+      (req.method==='POST'&&req.path==='/v1/analytics/events')||
+      (req.method==='POST'&&req.path==='/v1/errors')||
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
       (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
       (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||

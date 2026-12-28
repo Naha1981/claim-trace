@@ -175,20 +175,25 @@ export function absentNote(data: RoutingOverview | null): { label: string; title
   return ROUTING_NO_ROW;
 }
 
-export function useClaimRouting() {
+export function useClaimRouting(opts?: { enabled?: boolean }) {
+  // Standalone public pages (e.g. the worked example) pass enabled:false so no tenant
+  // routing request fires before the visitor has opted into the sample workspace.
+  // Firing it there only earns a handled 401 that then stuck as "sign in needed" even
+  // after the visitor chose the sample, hiding the route cards and the full claim book.
+  const enabled = opts?.enabled !== false;
   const [s, setS] = React.useState<State>(cache);
   React.useEffect(() => {
     subs.add(setS);
     // A different sign-in never sees the previous user's routing.
     if (cacheToken !== tokenNow()) set(EMPTY);
     const standalone = typeof window !== 'undefined' && window.location.pathname === '/finding-reviews';
-    if (!standalone && !cache.data && !cache.loading && !cache.notForRole && !cache.signInNeeded) void reloadClaimRouting();
+    if (enabled && !standalone && !cache.data && !cache.loading && !cache.notForRole && !cache.signInNeeded) void reloadClaimRouting();
     // Catch up with anything settled between this screen's first draw and now. Without this, every row
     // after the first stayed on "Loading route" for an administrator: the "not for your role" answer is
     // known at once, so it was announced before the other rows had started listening (18 Dec 2026).
     setS(cache);
     return () => { subs.delete(setS); };
-  }, []);
+  }, [enabled]);
   const byClaim = React.useMemo(() => new Map((s.data?.claims ?? []).map((c) => [c.claim_ref, c])), [s.data]);
   return { ...s, byClaim, absent: absentNote(s.data), reload: reloadClaimRouting };
 }

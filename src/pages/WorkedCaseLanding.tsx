@@ -6,6 +6,8 @@ import { ExecutiveValueBoard } from '../components/worked-cases/ExecutiveValueBo
 import type { WorkedCaseSummary } from '../lib/demo/workedCases';
 import { BOARD, FUTURE_PROTECTION, FEE_ROWS, ROI, ASISA, fmtR } from '../lib/demo/workedExample';
 import { card, big, lab, badge } from '../components/worked-cases/shared';
+import { setLookingAround } from '../lib/sampleAccess';
+import { reloadClaimRouting } from '../lib/routing/useClaimRouting';
 
 // Landing for /see-worked-case-example. Opens without sign-in. Insurer name
 // is a variable typed by the viewer. All sample data; nothing is sent.
@@ -29,6 +31,14 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
       const res = await fetch('/api/v1/worked-example/seed', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tenant-id': 'ten_demo', 'idempotency-key': `worked-example-seed-${Date.now()}` } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? 'seed failed');
+      // Entering the sample workspace: set the same sample flag the sign-in screen's
+      // "look around" sets, so the next data load returns the populated fictional book
+      // (ledger, recoveries, consent) instead of the empty signed-out shell.
+      setLookingAround(true);
+      // The visitor has now opted into the sample: refresh the routing desk so the
+      // queue shows the full sample book (also covers arriving here after a direct
+      // signed-out visit cached the "sign in needed" answer).
+      void reloadClaimRouting();
       setSeedNote(`Loaded ${res.status === 200 ? 'previously; existing edits retained' : 'sample cases into the workspace'}. Original sample check for ${data.duplicate_check.claim_id}: duplicate risk ${data.duplicate_check.duplicate_risk_score} (${data.duplicate_check.risk_level}) with ${data.duplicate_check.matches.length} match(es). This is a stored sample result, not a fresh assessment of later edits.`);
     } catch (e) {
       setSeedNote('Could not load the sample case. ' + (e as Error).message);
@@ -82,10 +92,13 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
         <button onClick={seed} style={{ background: '#0f766e', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 16px', fontSize: 15, fontWeight: 700, width: '100%', cursor: 'pointer' }}>
           Load these SAMPLE cases into the workspace
         </button>
+        <p style={{ fontSize: 13, color: '#475569', margin: '8px 0 0' }}>
+          Plainly: the two worked cases above are story examples you can open and read. Loading them also opens the practice workspace — a small fictional book of 22 claims made for clicking around. Its rand totals are small because the book is small. They will not match the six-month board above, and that is expected: the board is a designed example at real insurer scale (12,000 claims), while the practice book is a tiny demo set. Both are sample data; no real money, claims or people are involved anywhere.
+        </p>
         {seedNote ? <p style={{ fontSize: 13, color: '#0f766e', margin: '8px 0 0', overflowWrap: 'anywhere' }}>{seedNote}</p> : null}
         {seedNote.startsWith('Loaded') && onSeed ? (
           <button onClick={onSeed} style={{ marginTop: 8, width: '100%', background: '#f1f5f9', color: '#0f172a', border: 'none', borderRadius: 10, padding: '12px 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-            Open the investigator queue
+            Open the investigator queue (Daily Triage)
           </button>
         ) : null}
       </div>
