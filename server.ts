@@ -35,6 +35,7 @@ import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
 import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded, assessmentPassStatus, seedSampleRoutingBook } from './server/claimRouting';
+import { claimInvestigationRoutes } from './server/claimInvestigation';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -549,6 +550,7 @@ async function startServer() {
   // A real organisation account never gets the made-up routing scenarios: it starts empty and only ever
   // sees its own claims. The signed-out sample and the fictional sample-role accounts keep them.
   app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview, scenarios: (req) => { const u = authUserOf(req)?.user; return !(u && identityTenantName(u.tenant_id)); } }));
+  app.use('/api/v1/claim-investigation', claimInvestigationRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview, evidence: () => store.getSnapshot().evidence_items, scenarios: (req) => { const u = authUserOf(req)?.user; return !(u && identityTenantName(u.tenant_id)); } }));
   app.use('/api/v1', workspaceApiRoutes());
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());

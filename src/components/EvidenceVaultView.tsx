@@ -686,6 +686,33 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                               </dd>
                             </div>
                           )}
+                          {item.attachment_meta.image_forensics && (
+                            <div>
+                              <dt className="font-semibold">Image EXIF &amp; container forensics</dt>
+                              <dd className="text-xs text-slate-300">
+                                {[
+                                  `Format: ${item.attachment_meta.image_forensics.container.toUpperCase()}`,
+                                  item.attachment_meta.image_forensics.camera_make || item.attachment_meta.image_forensics.camera_model
+                                    ? `Camera: ${[item.attachment_meta.image_forensics.camera_make, item.attachment_meta.image_forensics.camera_model].filter(Boolean).join(' ')}`
+                                    : null,
+                                  item.attachment_meta.image_forensics.captured_at
+                                    ? `Captured: ${item.attachment_meta.image_forensics.captured_at}`
+                                    : null,
+                                  item.attachment_meta.image_forensics.editing_software_detected.length > 0
+                                    ? `Editing software trace: ${item.attachment_meta.image_forensics.editing_software_detected.join(', ')}`
+                                    : item.attachment_meta.image_forensics.software
+                                      ? `Software: ${item.attachment_meta.image_forensics.software}`
+                                      : null,
+                                  item.attachment_meta.image_forensics.screenshot_markers.length > 0
+                                    ? `Screen-capture marker: ${item.attachment_meta.image_forensics.screenshot_markers.join(', ')}`
+                                    : null,
+                                  item.attachment_meta.image_forensics.metadata_stripped
+                                    ? 'EXIF stripped (common after messaging-app re-compression)'
+                                    : null,
+                                ].filter(Boolean).join(' · ')}
+                              </dd>
+                            </div>
+                          )}
                         </>
                       )}
                       <div>

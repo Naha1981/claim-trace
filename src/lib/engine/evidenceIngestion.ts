@@ -1,6 +1,11 @@
 import { sanitizePopiaText } from './popia';
 import { sha256Hex } from './vault';
 import type { MediaCheckResult } from './mediaCheckTypes';
+import {
+  inspectImageForensics,
+  summarizeImageForensics,
+  type ImageForensicsSummary,
+} from './imageForensics';
 
 export type IngestionCaptureMode = 'drag_drop' | 'camera';
 
@@ -61,6 +66,8 @@ export interface IngestedAttachmentMeta {
   examination_summary?: string;
   /** Deterministic SHA-256 digest of the structured examination output derivative. */
   examination_output_sha256?: string;
+  /** Pure-TS EXIF / PNG / WebP container & editing-software forensics summary for images. */
+  image_forensics?: ImageForensicsSummary;
   /** Synthetic-media lead from the automated media check (images/videos). */
   media_check?: MediaCheckResult;
 }
@@ -412,6 +419,7 @@ export function computeExaminationOutputHash(
     | 'record_count'
     | 'examination_status'
     | 'examination_summary'
+    | 'image_forensics'
     | 'media_check'
   >,
 ): string {
@@ -441,6 +449,7 @@ export function computeExaminationOutputHash(
       record_count: meta.record_count,
       examination_status: meta.examination_status ?? null,
       examination_summary: meta.examination_summary ?? null,
+      ...(meta.image_forensics ? { image_forensics: meta.image_forensics } : {}),
       media_check: mediaDigest,
     }),
   );
@@ -475,6 +484,29 @@ export function finalizeEvidenceExamination(
   summaryParts.push(`${meta.pii_redactions_count} POPIA s19 PII token(s) masked`);
   if (meta.extracted_refs.length > 0) {
     summaryParts.push(`extracted claim/policy ref(s): ${meta.extracted_refs.join(', ')}`);
+  }
+
+  if (meta.image_forensics) {
+    const imgf = meta.image_forensics;
+    const exifBits: string[] = [];
+    if (imgf.camera_make || imgf.camera_model) {
+      exifBits.push(`device ${[imgf.camera_make, imgf.camera_model].filter(Boolean).join(' ')}`);
+    }
+    if (imgf.captured_at) exifBits.push(`captured ${imgf.captured_at}`);
+    if (imgf.editing_software_detected.length > 0) {
+      exifBits.push(`editing software trace (${imgf.editing_software_detected.join(', ')})`);
+    } else if (imgf.software) {
+      exifBits.push(`software ${imgf.software}`);
+    }
+    if (imgf.screenshot_markers.length > 0) {
+      exifBits.push(`screen-capture marker (${imgf.screenshot_markers.join(', ')})`);
+    }
+    if (imgf.metadata_stripped) exifBits.push('JPEG EXIF stripped');
+    summaryParts.push(
+      `image header scan (${imgf.container.toUpperCase()}): ${
+        exifBits.length > 0 ? exifBits.join(', ') : 'no editing or camera tags embedded'
+      }`,
+    );
   }
 
   if (meta.media_check) {
@@ -633,6 +665,13 @@ export function processEvidencePayload(params: {
       ? `${docClass} — ${storedFilename}`
       : `${docClass}: ${storedFilename}`;
 
+  const imageForensics =
+    mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp'
+      ? summarizeImageForensics(
+          inspectImageForensics(params.bytes, { filename: storedFilename }),
+        )
+      : undefined;
+
   const finalizedMeta = finalizeEvidenceExamination(
     {
       filename: storedFilename,
@@ -647,6 +686,7 @@ export function processEvidencePayload(params: {
       extracted_refs: extractedRefs,
       record_count: recordCount,
       ingested_at: ingestedAt,
+      ...(imageForensics ? { image_forensics: imageForensics } : {}),
     },
     {
       processedAt: params.processedAt ?? new Date().toISOString(),

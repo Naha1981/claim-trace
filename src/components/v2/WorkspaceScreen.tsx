@@ -7,6 +7,7 @@ import { rankByDeadline } from '../../lib/engine/deadlineQueue';
 import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
 import type { CheckResult, RouteLight } from '../../lib/engine/routing/types';
 import { WorkspaceFindingReviewDesk } from '../WorkspaceFindingReviewDesk';
+import { ClaimInvestigationPanel } from '../ClaimInvestigationPanel';
 import { HonestStatus, RouteIcon, StateIcon } from './Status';
 import { BackLink, V2Link } from './bits';
 import { EvidenceDrawer } from './EvidenceDrawer';
@@ -65,11 +66,21 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
 
   if (!claimRef) return <ClaimPicker onNavigate={onNavigate} tabBar={tabBar} wsTab={wsTab} activeRole={activeRole} />;
   if (wsTab === 'docs') {
+    const claimRow = claims.find((c) => c.claim_id === claimRef);
     return (
       <div className="v2-page v2-workspace">
         <BackLink onNavigate={onNavigate} />
         {tabBar}
         <ClaimDocumentsPanel claimRef={claimRef} detail={d} preview={preview} onNavigate={onNavigate} />
+        <ClaimInvestigationPanel
+          claimRef={claimRef}
+          activeRole={activeRole}
+          documents={d?.documents ?? claimDocuments(claimRef)}
+          previewClaims={claims}
+          claimDeathDate={d?.timing?.death_date?.value ?? null}
+          claimSubmittedAt={claimRow?.submitted_at ?? null}
+          onNavigate={onNavigate}
+        />
         {!preview && <WorkspaceFindingReviewDesk key={`${activeRole}:${claimRef}`} role={activeRole} />}
       </div>
     );
