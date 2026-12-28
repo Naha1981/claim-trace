@@ -204,6 +204,18 @@ export function RouteDetail({ claimRef, inCase = false, hideReview = false }: { 
       <p className="ct-sub rt-meta">
         Route: <b>{ROUTE_WORD[a.recommended_route as RecommendedRoute]}</b> · Payment: <b>{d.payment ? `paid ${formatEventWhen(d.payment.paid_at)}` : 'not recorded by the insurer'}</b> · Review: <b>{STATUS_WORD[d.claim.human_review_status]}</b> · Rules v{a.catalogue_version}
       </p>
+      {hideReview ? (
+        // Needs Your OK evidence mode: the counted reasons in plain short lines. The full
+        // completeness table stays in the case workspace; this screen owns the decision panel.
+        <div data-testid="route-why">
+          {counted.length ? (
+            <ul className="rt-reasons">{counted.map((c) => (
+              <li key={c.rule_id}><b>{c.rule_name}</b> — {c.detail}</li>))}
+            </ul>
+          ) : <p className="ct-sub">No approved rule flagged this claim.</p>}
+          {a.completeness === 'not_fully_assessed' && <p className="ct-sub">Some checks could not run on this claim; the missing items are listed in the case workspace.</p>}
+        </div>
+      ) : (
       <details className="rt-why" data-testid="route-why">
         <summary>Why: reasons and evidence</summary>
         {counted.length ? (
@@ -227,9 +239,10 @@ export function RouteDetail({ claimRef, inCase = false, hideReview = false }: { 
         {gaps.length > 0 && a.light === 'not_assessed' && <p className="ct-sub">Missing data is never shown as green and never made red automatically.</p>}
         <p className="ct-sub">Deterministic rules, catalogue {a.catalogue_id} v{a.catalogue_version}. Inputs fingerprint {a.inputs_sha256.slice(0, 12)}. No AI decides a route.</p>
       </details>
+      )}
       {open && !hideReview && <ReviewCard review={open} onDone={load} />}
       {a.light === 'amber' && !d.payment && !hideReview && <RecordPayment claim={d.claim} onDone={load} />}
-      {!inCase && <p><a className="ct-link-strong" href={`/case-workspace?claim=${encodeURIComponent(a.claim_ref)}`} data-testid="route-investigate">Open the investigation view</a></p>}
+      {!inCase && <p><a className="ct-link-strong" href={`/case-workspace?claim=${encodeURIComponent(a.claim_ref)}`} onClick={(e) => openCase(e, a.claim_ref)} data-testid="route-investigate">Open the investigation view</a></p>}
     </div>
   );
 }

@@ -153,7 +153,8 @@ html:not(.dark) .visual-welcome{background:#fff!important;border:1px solid #dfe7
 
 .command-tool a{background:#087864!important;color:#fff!important}.command-tool button{border-radius:12px!important;min-height:44px}.command-tool summary{cursor:pointer}.command-tool{max-width:740px;margin:auto}.command-tool input{min-height:48px}
 
-/* ===== Screen Designs borrow{display:inline-block;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;border-radius:999px;padding:4px 10px;margin-left:10px;white-space:nowrap;font-family: var(--ct-font-sans);letter-spacing:.02em}
+/* ===== Screen Designs borrow badge (owner-approved 28 Nov). */
+.borrow{display:inline-block;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;border-radius:999px;padding:4px 10px;margin-left:10px;white-space:nowrap;font-family: var(--ct-font-sans);letter-spacing:.02em}
 
 html[data-theme="light"]{--ns-ground:#faf9f5;--ns-surface:#ffffff;--ns-ink:#1c1917;--ns-secondary:#78716c;--ns-rule:#e7e4dc;}
 html[data-theme="light"] body,html[data-theme="light"] main{background:#faf9f5;}

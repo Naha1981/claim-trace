@@ -22,8 +22,11 @@ interface ComplianceAuditViewProps {
 // "Platform safeguards & rules" card holding the locked cross-insurer note and the
 // plain-English rule checks. The former regulatory-research panel (and its inner
 // scrolling rule catalogue) is removed completely. Props stay for App wiring; the
-// audit table itself lives in the v2 lead above ("Full tools" is this page).
-export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ guardrails }) => (
+// audit table itself lives in the v2 lead above (this page is the casework under it).
+export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ guardrails: guardrailsProp }) => {
+  // The signed-out shell carries no guardrails; render the empty state, never crash on it.
+  const guardrails = guardrailsProp ?? [];
+  return (
   <div className="space-y-6">
     <div className="border-b border-slate-800 pb-4">
       <h2 className="font-display text-2xl font-bold text-white tracking-tight">
@@ -86,4 +89,6 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ guardr
       )}
     </details>
   </div>
-);
+
+  );
+};

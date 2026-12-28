@@ -69,7 +69,8 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
       <div className="v2-page v2-workspace">
         <BackLink onNavigate={onNavigate} />
         {tabBar}
-        <WorkspaceFindingReviewDesk key={`${activeRole}:${claimRef}`} role={activeRole} />
+        <ClaimDocumentsPanel claimRef={claimRef} detail={d} preview={preview} onNavigate={onNavigate} />
+        {!preview && <WorkspaceFindingReviewDesk key={`${activeRole}:${claimRef}`} role={activeRole} />}
       </div>
     );
   }
@@ -157,6 +158,61 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
   );
 }
 
+/** Documents & evidence for THIS claim: the documents attached to its record (the server detail
+ *  carries them; the sample book's fictional pack is the same list the document check reads).
+ *  In the Demo Preview these are the labelled synthetic copies — shown, never substituted for a
+ *  live source check, which stays NOT CONNECTED. */
+const SOURCE_CHECK_KINDS = new Set(['dha1663', 'dha1680', 'death_cert', 'bank_stmt', 'certifier']);
+function ClaimDocumentsPanel({ claimRef, detail, preview, onNavigate }: { claimRef: string; detail: Dossier | null; preview: boolean; onNavigate: (r: string) => void }) {
+  const docs = detail?.documents ?? claimDocuments(claimRef);
+  const cited = detail?.evidence_index?.length ?? 0;
+  return (
+    <section className="v2-card v2-pad" aria-labelledby="v2-docs-h" data-testid="v2-claim-documents">
+      <h2 id="v2-docs-h">Documents on this claim ({docs.length})</h2>
+      {preview && <p className="v2-note is-sample"><strong>Synthetic copies.</strong> Fictional documents for the worked example. Home Affairs, bank and other source checks are not connected, so nothing here was verified against a live source.</p>}
+      {docs.length === 0 ? (
+        <p className="v2-muted">{detail ? 'No documents are attached to this claim yet. The document check shows “none attached” until files are added.' : 'Loading this claim’s documents…'}</p>
+      ) : (
+        <ul className="v2-docs-list">
+          {docs.map((doc) => (
+            <li key={doc.doc_id}>
+              <span><strong>{doc.title}</strong><br /><small className="v2-muted">{doc.doc_id} · {doc.kind.replace(/_/g, ' ')}{doc.discrepancy ? ` · Discrepancy on the document: ${doc.discrepancy}` : ''}</small></span>
+              <HonestStatus state={doc.discrepancy ? 'review' : SOURCE_CHECK_KINDS.has(doc.kind) ? 'not_connected' : 'pass'} compact />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="v2-muted v2-small">
+        {cited > 0 ? `${cited} evidence reference${cited === 1 ? '' : 's'} cited by this claim’s checks. ` : ''}
+        <V2Link href={`/vault?claim=${encodeURIComponent(claimRef)}`} onNavigate={onNavigate}>Open this claim’s sealed evidence in the vault</V2Link>
+      </p>
+    </section>
+  );
+}
+
+/** The investigator's five questions, answered from the same dossier the sections below read:
+ *  where it stands, why, what is missing or not verified, who owns it by when, what happens next. */
+function InvestigatorQuestions({ d, review }: { d: Dossier; review: RoutingReview | null }) {
+  const a = d.assessment;
+  const counted = a.checks.filter((c) => c.counted);
+  const missing = missingItems(a.checks);
+  const unverified = a.checks.filter((c) => c.simulated || c.status === 'source_unavailable').length;
+  const lead = counted[0];
+  const q = (h: string, body: React.ReactNode) => <div className="v2-question"><h3>{h}</h3><p>{body}</p></div>;
+  return (
+    <section className="v2-card v2-pad" aria-labelledby="v2-iq-h" data-testid="v2-investigator-questions">
+      <h2 id="v2-iq-h" className="v2-rulehits-title">Investigator questions</h2>
+      <div className="v2-questions">
+        {q('Where does it stand?', <>{ROUTE_WORDS[a.light].banner}. Suggested next step: {ROUTE_WORD[a.recommended_route]}. {a.completeness === 'complete' ? 'Every required check ran.' : 'Not fully assessed: a required check could not run.'}</>)}
+        {q('Why?', counted.length ? `${counted.length} rule${counted.length === 1 ? '' : 's'} counted: ${counted.map((c) => `${c.rule_id} ${c.rule_name}`).join('; ')}.` : 'No rule counted against this claim. The checks that ran are in the sections below.')}
+        {q('Missing or not verified?', missing.length || unverified ? `${missing.length ? `${missing.length} item${missing.length === 1 ? '' : 's'} still needed (${missing.slice(0, 3).map((m) => m.item).join('; ')}${missing.length > 3 ? '…' : ''}). ` : ''}${unverified ? `${unverified} check${unverified === 1 ? '' : 's'} not verified (simulated or source not connected).` : ''}` : 'Nothing is missing on the record, and every check that ran verified against the claim record.')}
+        {q('Who owns it, by when?', review ? `${review.owner} — ${review.kind === 'red_pre_payout' ? 'held before payout' : 'review after payment'}, deadline ${formatEventWhen(review.deadline_at)}.` : 'No open review. A person decides in the normal claims process.')}
+        {q('What happens next?', lead?.required_verification ?? (review ? 'Record a decision in the panel: hold, request the missing info, or clear with cited evidence.' : 'Pay or decline in your claims system; ClaimTrace only records the outcome.'))}
+      </div>
+    </section>
+  );
+}
+
 function ClaimPicker({ onNavigate, tabBar, wsTab, activeRole }: { onNavigate: (r: string) => void; tabBar: React.ReactNode; wsTab: 'case' | 'docs'; activeRole: RoleId }) {
   return (
     <div className="v2-page">
@@ -181,6 +237,8 @@ function Sections({ d, claimRef, perms, onChanged, onNavigate }: { d: Dossier; c
   const [drawer, setDrawer] = React.useState<CheckResult | null>(null);
   const current = sections.find((s) => s.id === sel) ?? sections[0];
   return (
+    <>
+    <InvestigatorQuestions d={d} review={open} />
     <div className="v2-ws-grid">
       <nav className="v2-card v2-ws-nav" aria-label="Sections of this claim">
         <ul>
@@ -200,6 +258,7 @@ function Sections({ d, claimRef, perms, onChanged, onNavigate }: { d: Dossier; c
       <DecisionPanel d={d} review={open} perms={perms} claimRef={claimRef} onChanged={onChanged} />
       {drawer && <EvidenceDrawer claimRef={claimRef} check={drawer} dossier={d} perms={perms} onClose={() => setDrawer(null)} onChanged={onChanged} />}
     </div>
+    </>
   );
 }
 

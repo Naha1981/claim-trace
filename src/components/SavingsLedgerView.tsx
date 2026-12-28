@@ -106,7 +106,7 @@ export const SavingsLedgerView: React.FC<{
   // the old hardcoded worked-example panel was removed so one model shows everywhere.
 
   return (
-    <section aria-label="Savings ledger">
+    <section aria-label="Savings ledger" className="ct-legacy-merge">
       <div role="tablist" aria-label="Savings ledger views" className="ct-subtabs">
         {LEDGER_TABS.map((x) => <button key={x.id} type="button" role="tab" id={`sl-tab-${x.id}`} aria-controls={`sl-panel-${x.id}`} aria-selected={tab === x.id} className={tab === x.id ? 'is-on' : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
       </div>

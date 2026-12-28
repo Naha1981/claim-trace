@@ -227,7 +227,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="ct-vault space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">

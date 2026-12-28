@@ -39,6 +39,12 @@
   --ct-red-bg: #FBE7E5;
   --ct-amber-bg: #FBF0DA;
   --ct-info-bg: #E3EEF8;
+  /* Traffic-light route colours (UX v2 cards/banners/badges read these; always paired with the route word and icon). */
+  --ct-route-red: #B3121B;
+  --ct-route-amber: #FFB000;
+  --ct-route-amber-ink: #8A5200;
+  --ct-route-green: #127A3A;
+  --ct-route-grey: #6B7280;
   --ct-neutral-bg: #F0F2EF;
   --ct-badge-on-accent: rgba(0, 0, 0, .18);
   --ct-hover-wash: rgba(0, 0, 0, .04);
@@ -140,6 +146,11 @@ html[data-theme="dark"] {
   --ct-red-bg: #3A1D1A;
   --ct-amber-bg: #33270F;
   --ct-info-bg: #14263A;
+  --ct-route-red: #B3121B;
+  --ct-route-amber: #FFB000;
+  --ct-route-amber-ink: #FFC85C;
+  --ct-route-green: #127A3A;
+  --ct-route-grey: #8B95A5;
   --ct-neutral-bg: #1B211E;
   --ct-hover-wash: rgba(255, 255, 255, .04);
   --ct-active-wash: rgba(255, 255, 255, .06);

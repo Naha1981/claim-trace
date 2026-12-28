@@ -390,7 +390,7 @@ export default function App() {
       )}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
-      {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
+      {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate} previewOrgId={data.org_id} previewEntries={data.ledger_entries ?? []} previewEvidenceItems={data.evidence_items ?? []}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
       {route === '/document-intelligence' && <section style={{background:'white',padding:24,borderRadius:12}}><h1>ClaimTrace document intelligence</h1><p>Fictional retrospective review test copy</p><DocumentIntelligenceReview/></section>}
@@ -480,7 +480,7 @@ export default function App() {
       {route === '/compliance' && (
         <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading governance…</div>}>
         <ComplianceAuditView
-          guardrails={data.guardrails}
+          guardrails={data.guardrails ?? []}
           auditLog={data.audit_log}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
@@ -492,11 +492,12 @@ export default function App() {
   );
 }
 
-// UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls: a summary in
-// the new style on top, then the page's full tools unchanged underneath. (/ai-agents and
-// /consent are excluded: Step 10 gave ai-agents one clean landing surface of its own, and
-// Step 13 gave consent review ONE screen — five filter cards, one table, in-row detail —
-// with no "Full tools" second page under it.)
+// UX v2 headers for Recoveries, Savings ledger and Audit controls: a summary in the new
+// style on top, then the page's casework unchanged underneath as one continuous screen —
+// no labelled second page under the lead. (/ai-agents and /consent are excluded: Step 10
+// gave ai-agents one clean landing surface of its own, and Step 13 gave consent review
+// ONE screen — five filter cards, one table, in-row detail.) The casework section carries
+// the v2-tools-anchor id so a lead KPI card can scroll to the list it filters.
 function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId, onRefresh: () => Promise<void>, page: React.ReactNode): React.ReactNode {
   if (ui !== 'v2') return page;
   if (route === '/consent') return <React.Suspense fallback={null}>{page}</React.Suspense>;
@@ -509,8 +510,7 @@ function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootst
   if (!lead) return page;
   return (<>
     <React.Suspense fallback={null}>{lead}</React.Suspense>
-    <section className="v2-classic" aria-labelledby="v2-classic-h" data-testid="v2-classic-tools">
-      <h2 id="v2-classic-h" className="v2-classic-h">Full tools</h2>
+    <section className="v2-classic" id="v2-tools-anchor" aria-label="Casework">
       <div className="v2-classic-body">{page}</div>
     </section>
   </>);
