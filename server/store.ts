@@ -149,6 +149,7 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '013_audit_append_only.sql',
   '016_claims_routing_source.sql',
   '017_claims_sample_book.sql',
+  '018_consent_geospatial.sql',
 ];
 
 export class NahaShieldStore {
@@ -716,6 +717,11 @@ export class NahaShieldStore {
       preferred_language: r.preferred_language,
       duress_alert: Boolean(r.duress_alert),
       cert_hash: r.cert_hash,
+      assured_address_latitude: r.assured_address_latitude === null || r.assured_address_latitude === undefined ? null : Number(r.assured_address_latitude),
+      assured_address_longitude: r.assured_address_longitude === null || r.assured_address_longitude === undefined ? null : Number(r.assured_address_longitude),
+      assured_address_accuracy_m: r.assured_address_accuracy_m === null || r.assured_address_accuracy_m === undefined ? null : Number(r.assured_address_accuracy_m),
+      assured_address_source: r.assured_address_source ?? null,
+      assured_address_verified_at: r.assured_address_verified_at ? new Date(r.assured_address_verified_at).toISOString() : null,
     }));
 
     this.state.claims_preview = claimsRes.rows.map((r) => ({
@@ -841,6 +847,70 @@ export class NahaShieldStore {
       .sort((x, y) => (x.at < y.at ? 1 : -1));
   }
 
+  /** Return a policy's private address point only to trusted server-side handlers. */
+  getConsentAddressReference(policyId: string): {
+    latitude: number; longitude: number; accuracy_m: number | null; source: string | null;
+  } | null {
+    this.assertUsable();
+    const policy = this.state.consent_policies.find((p) => p.policy_id === policyId);
+    if (!policy || !Number.isFinite(policy.assured_address_latitude) || !Number.isFinite(policy.assured_address_longitude)) return null;
+    return {
+      latitude: Number(policy.assured_address_latitude),
+      longitude: Number(policy.assured_address_longitude),
+      accuracy_m: Number.isFinite(policy.assured_address_accuracy_m) ? Number(policy.assured_address_accuracy_m) : null,
+      source: policy.assured_address_source ?? null,
+    };
+  }
+
+  /** Save an insurer-verified address point. Exact coordinates are never written to audit details. */
+  async setConsentAddressReference(params: {
+    policy_id: string;
+    latitude: number;
+    longitude: number;
+    accuracy_m: number;
+    source: string;
+    actor_role: RoleId;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const policy = this.state.consent_policies.find((p) => p.policy_id === params.policy_id);
+    if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
+    if (!Number.isFinite(params.latitude) || params.latitude < -90 || params.latitude > 90 ||
+        !Number.isFinite(params.longitude) || params.longitude < -180 || params.longitude > 180 ||
+        !Number.isFinite(params.accuracy_m) || params.accuracy_m < 0 || params.accuracy_m > 150) {
+      throw new Error('Enter valid coordinates and a GPS accuracy of 150 metres or better.');
+    }
+    const source = params.source.trim().slice(0, 120);
+    if (source.length < 4) throw new Error('Describe how the address location was established.');
+    const verifiedAt = this.now().toISOString();
+    policy.assured_address_latitude = params.latitude;
+    policy.assured_address_longitude = params.longitude;
+    policy.assured_address_accuracy_m = params.accuracy_m;
+    policy.assured_address_source = source;
+    policy.assured_address_verified_at = verifiedAt;
+    if (this.pool) {
+      await this.pool.query(
+        `UPDATE consent_policies
+         SET assured_address_latitude=$1, assured_address_longitude=$2,
+             assured_address_accuracy_m=$3, assured_address_source=$4,
+             assured_address_verified_at=$5, updated_at=NOW()
+         WHERE policy_id=$6 AND org_id=$7`,
+        [params.latitude, params.longitude, params.accuracy_m, source, verifiedAt, policy.policy_id, DEFAULT_ORG_ID],
+      );
+    }
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.actor_id,
+      action: 'CONSENT_ADDRESS_REFERENCE_SET',
+      object_type: 'consent_policy',
+      object_id: policy.policy_id,
+      details: { source, accuracy_m: Math.round(params.accuracy_m), verified_at: verifiedAt, exact_coordinates_withheld: true },
+    });
+    return { policy_id: policy.policy_id, reference_set: true, accuracy_m: params.accuracy_m, source, verified_at: verifiedAt };
+  }
+
   getSnapshot(): AppStateSnapshot & {
     users: typeof SYNTHETIC_USERS;
     guardrails: typeof COMPLIANCE_GUARDRAILS;
@@ -850,7 +920,7 @@ export class NahaShieldStore {
   } {
     this.assertUsable();
     // Read models must not export aliases into mutable state or shared metadata.
-    return structuredClone({
+    const publicState = structuredClone({
       ...this.state,
       // Older builds wrote a placeholder ledger row for every uploaded claim. Nobody decided those
       // claims, so the rows are hidden from every ledger and savings figure (stored bytes untouched).
@@ -861,6 +931,17 @@ export class NahaShieldStore {
       vault_verification: verifyEvidenceChain(this.state.evidence_items),
       tamper_simulated: this.state.tamper_backup_items !== null,
     });
+    publicState.consent_policies = publicState.consent_policies.map((policy) => {
+      const hasReference = Number.isFinite(policy.assured_address_latitude) && Number.isFinite(policy.assured_address_longitude);
+      const {
+        assured_address_latitude: _lat,
+        assured_address_longitude: _lon,
+        assured_address_accuracy_m: _accuracy,
+        ...safePolicy
+      } = policy;
+      return { ...safePolicy, assured_address_reference_set: hasReference };
+    });
+    return publicState;
   }
 
   // Command boundaries own caller data before any await and detach results.
