@@ -213,7 +213,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
         <div>
           <p className="v2-eyebrow">Consent Assurance · GEO-01</p>
           <h3 id={`consent-location-${policy.policy_id}`}>Residential location corroboration</h3>
-          <p className="v2-muted v2-small">Compare a camera photo and device-reported GPS with the residential address held on the policy.</p>
+          <p className="v2-muted v2-small">Compare a camera photo and device-reported GPS with the insurer's address reference. This checks proximity, not the legal parcel boundary.</p>
         </div>
         <span className="v2-tag">{statusLabel}</span>
       </div>
@@ -241,7 +241,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
               <input className="v2-input" inputMode="decimal" required value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="28.0473" />
             </label>
             <label className="grid gap-1 text-sm">Reference accuracy (m)
-              <input className="v2-input" type="number" min="0" max="150" step="1" required value={accuracy} onChange={(e) => setAccuracy(e.target.value)} />
+              <input className="v2-input" type="number" min="0" max="50" step="1" required value={accuracy} onChange={(e) => setAccuracy(e.target.value)} />
             </label>
           </div>
           <label className="grid gap-1 text-sm">How was this address point established?
