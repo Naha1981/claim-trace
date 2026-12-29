@@ -480,6 +480,9 @@ export default function App() {
       {route === '/consent' && (
         <ConsentLeadV2
           policies={data.consent_policies ?? []}
+          evidenceItems={data.evidence_items ?? []}
+          activeRole={activeRole}
+          onRefresh={() => loadState(activeRole)}
           demo={(data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth()}
         />
       )}
