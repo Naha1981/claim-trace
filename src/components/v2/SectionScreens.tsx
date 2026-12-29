@@ -1,6 +1,6 @@
 import React from 'react';
 import type {
-  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentPolicyEvaluation, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput, RoleId,
+  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentPolicyEvaluation, ConsentPolicyInput, EvidenceItemRecord, LedgerEntryInput, RecoveryCaseInput, RoleId,
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
@@ -9,6 +9,7 @@ import { summarizeConsentAudit } from '../../lib/engine/consent';
 import { CONSENT_FILTER_KEYS, CONSENT_KPI_LABELS, consentDetailFacts, consentKpiMatches, consentKpiValue, consentScreenRows, type ConsentKpiKey } from '../../lib/routing/consentScreen';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
+import { ConsentLocationCapture } from './ConsentLocationCapture';
 
 // UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls. (The AI
 // workforce landing is its own surface now — see AiWorkforceLead at the bottom of this file.)
@@ -233,7 +234,21 @@ export function AttributionPanel({ entries, net }: { entries: LedgerEntryInput[]
 // own row. No simulator, no second table, no stacked panels, no inner scroll box.
 
 /** The consent & duress detail that opens inside a clicked policy row. */
-export function ConsentPolicyDetail({ policy, out }: { policy: ConsentPolicyInput; out: ConsentPolicyEvaluation }) {
+export function ConsentPolicyDetail({
+  policy,
+  out,
+  evidenceItems = [],
+  activeRole = 'head_of_forensics',
+  onRefresh = () => {},
+  demo = false,
+}: {
+  policy: ConsentPolicyInput;
+  out: ConsentPolicyEvaluation;
+  evidenceItems?: EvidenceItemRecord[];
+  activeRole?: RoleId;
+  onRefresh?: () => Promise<void> | void;
+  demo?: boolean;
+}) {
   return (
     <div className="v2-consent-detail" data-testid="v2-consent-detail-body">
       {policy.duress_alert && (
@@ -256,6 +271,9 @@ export function ConsentPolicyDetail({ policy, out }: { policy: ConsentPolicyInpu
       {out.escalation_reasons.length > 0 ? (
         <p className="v2-muted v2-small">Escalated because: {out.escalation_reasons.join('; ')}.</p>
       ) : null}
+      {demo
+        ? <section className="v2-card v2-pad mt-4" data-testid="consent-location-demo-note"><strong>Consent location verification · Preview</strong><p className="v2-muted v2-small mt-1">The capture workflow is available to signed-in insurer evidence writers. Camera, GPS and address storage are disabled in the synthetic preview.</p></section>
+        : <ConsentLocationCapture policy={policy} evidenceItems={evidenceItems} activeRole={activeRole} onRefresh={onRefresh} />}
       <details className="v2-small">
         <summary>Lawful basis and human decision boundary</summary>
         <p className="mt-1.5">This screen models consent evidence and contact checks. It is not a case-specific lawful-processing register. An unsigned form, third-party payer or missing independent contact is a review indicator, not a finding of fraud. No real consent request is delivered.</p>
@@ -266,7 +284,19 @@ export function ConsentPolicyDetail({ policy, out }: { policy: ConsentPolicyInpu
   );
 }
 
-export function ConsentLead({ policies, demo }: { policies: ConsentPolicyInput[]; demo: boolean }) {
+export function ConsentLead({
+  policies,
+  demo,
+  evidenceItems = [],
+  activeRole = 'head_of_forensics',
+  onRefresh = () => {},
+}: {
+  policies: ConsentPolicyInput[];
+  demo: boolean;
+  evidenceItems?: EvidenceItemRecord[];
+  activeRole?: RoleId;
+  onRefresh?: () => Promise<void> | void;
+}) {
   const [filter, setFilter] = React.useState<ConsentKpiKey>('all');
   const [openId, setOpenId] = React.useState<string | null>(null);
   const counts = React.useMemo(() => summarizeConsentAudit(policies), [policies]);
@@ -354,7 +384,7 @@ export function ConsentLead({ policies, demo }: { policies: ConsentPolicyInput[]
                       {openId === policy.policy_id ? (
                         <tr data-testid="v2-consent-detail">
                           <td colSpan={6}>
-                            <ConsentPolicyDetail policy={policy} out={out} />
+                            <ConsentPolicyDetail policy={policy} out={out} evidenceItems={evidenceItems} activeRole={activeRole} onRefresh={onRefresh} demo={demo} />
                           </td>
                         </tr>
                       ) : null}
