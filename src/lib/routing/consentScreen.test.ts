@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ConsentPolicyInput } from '../engine/types';
-import { summarizeConsentAudit } from '../engine/consent';
+import { evaluateConsentPolicy, summarizeConsentAudit } from '../engine/consent';
 import { ConsentLead, ConsentPolicyDetail } from '../../components/v2/SectionScreens';
 import {
   CONSENT_FILTER_KEYS,
@@ -178,4 +178,28 @@ test("each card's number is exactly the rows its filter shows", () => {
   // duress sorts first when present
   const sorted = consentScreenRows([policy({ policy_id: 'POL-LATE' }), policy({ policy_id: 'POL-DURESS', duress_alert: true })]);
   assert.equal(sorted[0]!.policy.policy_id, 'POL-DURESS');
+});
+
+
+test('policy detail includes the geospatial location assurance workflow for a real insurer record', () => {
+  const p = policy({ policy_id: 'POL-GEO-01' });
+  const html = renderToStaticMarkup(
+    React.createElement(ConsentPolicyDetail, { policy: p, out: evaluateConsentPolicy(p) }),
+  );
+  assert.ok(html.includes('Consent Assurance'));
+  assert.ok(html.includes('GEO-01'));
+  assert.ok(html.includes('Declared residential address'));
+  assert.ok(html.includes('Save verified address reference'));
+  assert.ok(html.includes('This acknowledgement is for the capture process only'));
+  assert.ok(html.includes('Browser GPS is device-reported'));
+});
+
+test('synthetic preview never enables camera, GPS or address capture', () => {
+  const p = policy({ policy_id: 'SYN-POL-GEO' });
+  const html = renderToStaticMarkup(
+    React.createElement(ConsentPolicyDetail, { policy: p, out: evaluateConsentPolicy(p), demo: true }),
+  );
+  assert.ok(html.includes('Camera, GPS and address storage are disabled'));
+  assert.ok(!html.includes('Start rear camera'));
+  assert.ok(!html.includes('Save verified address reference'));
 });
