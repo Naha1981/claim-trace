@@ -958,8 +958,8 @@ export class NahaShieldStore {
     if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
     if (!Number.isFinite(params.latitude) || params.latitude < -90 || params.latitude > 90 ||
         !Number.isFinite(params.longitude) || params.longitude < -180 || params.longitude > 180 ||
-        !Number.isFinite(params.accuracy_m) || params.accuracy_m < 0 || params.accuracy_m > 150) {
-      throw new Error('Enter valid coordinates and a GPS accuracy of 150 metres or better.');
+        !Number.isFinite(params.accuracy_m) || params.accuracy_m < 0 || params.accuracy_m > 50) {
+      throw new Error('Enter valid coordinates and a GPS accuracy of 50 metres or better.');
     }
     const address = params.address.trim().slice(0, 500);
     if (address.length < 8) throw new Error('Enter the residential address supplied for this insured person.');
