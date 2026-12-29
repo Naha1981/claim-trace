@@ -5,6 +5,7 @@ import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
 import type {
+  ClaimPreviewRecord,
   EvidenceIntegritySweepResult,
   EvidenceItemRecord,
   EvidenceTag,
@@ -13,6 +14,7 @@ import type {
 } from '../lib/engine/types';
 import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
+import { ClaimEvidenceVaultDashboard } from './ClaimEvidenceVaultDashboard';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 import { fakeHash, previewDocuments, SYNTHETIC_WATERMARK, useDemoPreview } from '../lib/demoPreview';
 
@@ -24,6 +26,8 @@ interface EvidenceVaultViewProps {
   onRefresh: () => Promise<void>;
   allowedClaimRefs: string[];
   claimRef?: string;
+  claims?: ClaimPreviewRecord[];
+  onNavigate?: (route: string) => void;
 }
 
 const EVIDENCE_TAGS: EvidenceTag[] = [
@@ -42,6 +46,8 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   onRefresh,
   allowedClaimRefs,
   claimRef,
+  claims = [],
+  onNavigate,
 }) => {
   const insurerData = useDataMode() === 'insurer';
   // 22 Dec walkthrough (P0 #9): fictional funeral-claim documents for the SYN-CLM sample claims,
@@ -55,7 +61,12 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   // Step 11 folders: closed claim cards first; opening one shows only that claim's documents.
   // A ?claim= deep link opens that claim's folder directly.
   const [openFolder, setOpenFolder] = React.useState<string | null>(claimRef ?? null);
-  React.useEffect(() => { if (claimRef) setOpenFolder(claimRef); }, [claimRef]);
+  const [selectedClaim, setSelectedClaim] = React.useState<string | null>(claimRef ?? null);
+  React.useEffect(() => {
+    setOpenFolder(claimRef ?? null);
+    setSelectedClaim(claimRef ?? null);
+  }, [claimRef]);
+  const activeVaultClaim = selectedClaim ?? openFolder;
   const folderRefs = React.useMemo(() => [...new Set(previewDocs.map((d) => d.claim_ref))], [previewDocs]);
   const openFolderDocs = openFolder ? previewDocs.filter((d) => d.claim_ref === openFolder) : [];
   const showTestTools = import.meta.env?.DEV && new URLSearchParams(window.location.search).get('devTools') === '1';
@@ -368,6 +379,77 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             Append-only and tamper-evident check — recalculates stored file and examination SHA-256 hashes to detect changes; ordinary server storage is not hardware-immutable.
           </p>
         </div>
+      )}
+
+      {/* Per-Claim Evidence Vault: Original Documents & 16-Item Before/After Qualification Proof */}
+      {activeVaultClaim ? (
+        <ClaimEvidenceVaultDashboard
+          claimRef={activeVaultClaim}
+          claimRow={claims.find((c) => c.claim_id === activeVaultClaim) ?? null}
+          vaultItems={items}
+          onNavigate={onNavigate}
+          onBackToVault={
+            !claimRef
+              ? () => {
+                  setSelectedClaim(null);
+                  setOpenFolder(null);
+                }
+              : undefined
+          }
+        />
+      ) : (
+        allowedClaimRefs.length > 0 && (
+          <section
+            className="rounded-lg border border-slate-700 bg-slate-900/80 p-4 space-y-3"
+            data-testid="vault-claim-selector"
+            aria-label="Inspect claim in Evidence Vault"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">
+                  Inspect a Claim — Original Document Proof &amp; 16-Item Before/After Qualification Checklist
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Select any Red, Amber, Green, or Not-Assessed claim to view side-by-side original document inconsistencies and before-and-after proof across all 16 qualification checks.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="vault-claim-pick" className="sr-only">
+                  Select claim to inspect
+                </label>
+                <select
+                  id="vault-claim-pick"
+                  data-testid="vault-claim-select"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedClaim(e.target.value);
+                  }}
+                  className="bg-slate-950 border border-slate-600 rounded px-3 py-1.5 text-xs text-white font-mono"
+                >
+                  <option value="">Open claim in Evidence Vault…</option>
+                  {allowedClaimRefs.map((ref) => (
+                    <option key={ref} value={ref}>
+                      {ref}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {allowedClaimRefs.slice(0, 8).map((ref) => (
+                <button
+                  key={ref}
+                  type="button"
+                  data-testid={`vault-quick-claim-${ref}`}
+                  onClick={() => setSelectedClaim(ref)}
+                  className="rounded border border-slate-600 bg-slate-950/90 hover:border-emerald-500 px-2.5 py-1 text-xs font-mono text-slate-100"
+                >
+                  {ref} →
+                </button>
+              ))}
+            </div>
+          </section>
+        )
       )}
 
       {/* Secure Document & Camera Capture Ingestion */}
@@ -777,7 +859,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <p className="text-center text-xs font-bold tracking-widest text-emerald-300 border border-dashed border-emerald-600/60 rounded px-2 py-1 m-0" role="note">{SYNTHETIC_WATERMARK}</p>
           {openFolder && openFolderDocs.length > 0 ? (
             <div className="space-y-3">
-              <button type="button" data-testid="vault-folder-back" onClick={() => setOpenFolder(null)} className="rounded-md border border-slate-600 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-100">← Back to Evidence vault</button>
+              <button type="button" data-testid="vault-folder-back" onClick={() => { setOpenFolder(null); setSelectedClaim(null); }} className="rounded-md border border-slate-600 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-100">← Back to Evidence vault</button>
               <div>
                 <h2 className="font-display text-base font-semibold text-white">{openFolder} · funeral claim folder ({openFolderDocs.length} documents)</h2>
                 <p className="text-xs text-slate-400 mt-1">Synthetic copies for the walkthrough only. They are not in the sealed custody ledger, the integrity check does not cover them, and their hashes are fictional. Source checks (Home Affairs, bank, SAPS) are not connected.</p>

@@ -1335,6 +1335,13 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     };
     const pay = s.payments.find((p) => p.claim_ref === ref) ?? null;
     if (pay) singleIdx.firstPay.set(ref, pay);
+    const claimFacts = singleClaimFacts(ref, book, scenariosOn);
+    const maskValue = (raw: string | null | undefined): string | null => {
+      const v = (raw ?? '').trim();
+      if (!v) return null;
+      if (v.startsWith('SYN-')) return v;
+      return v.length <= 4 ? '••••' : `${v.slice(0, 2)}••••${v.slice(-4)}`;
+    };
     res.json({
       synthetic: syn(), claim: rowOf(a, singleIdx), assessment: a,
       // Whether ClaimTrace created this row as sample data, read from the row itself.
@@ -1347,7 +1354,25 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       audit: s.audit.filter((x) => x.claim_ref === ref),
       manual_records: (s.manual_records ?? []).filter((x) => x.claim_ref === ref),
       // The dates behind a timing finding, each with where it came from (UX v2 amber timing boxes).
-      timing: timingOf(singleClaimFacts(ref, book, scenariosOn)),
+      timing: timingOf(claimFacts),
+      subject_summary: claimFacts ? {
+        bank_account_masked: maskValue(claimFacts.bank_account?.value ?? null),
+        phone_masked: maskValue(claimFacts.phone?.value ?? null),
+        beneficiary_masked: maskValue(claimFacts.beneficiary_id?.value ?? null),
+        certifier_ref: claimFacts.certifier_cluster?.value ?? null,
+        parlour_name: claimRow?.parlour_name ?? null,
+        product_code: claimFacts.product_code ?? null,
+        reinstatement_date: claimFacts.reinstatement_date?.value ?? null,
+        waiting_period_exception: claimFacts.waiting_period_exception?.value ?? null,
+        documents_supplied: claimFacts.documents_supplied?.value ?? null,
+        late_registration_days: claimFacts.late_registration_days?.value ?? null,
+        word_of_mouth_report: claimFacts.word_of_mouth_report?.value ?? null,
+        registration_office_outlier: claimFacts.registration_office_outlier?.value ?? null,
+        agent_pattern: claimFacts.agent_pattern?.value ?? null,
+        living_person_signal: claimFacts.living_person_signal?.value ?? null,
+        beneficiary_section: claimFacts.beneficiary_section?.value ?? null,
+        declared_links_count: claimFacts.declared_links?.length ?? 0,
+      } : null,
       openui: toOpenUiSpec(a, allowed, open?.review_id),
       decides: false,
     });

@@ -65,6 +65,24 @@ export interface RoutingDetail {
   documents?: { doc_id: string; title: string; kind: string; discrepancy: string | null; evidence_ref: string }[];
   /** Every evidence reference the assessment cites, with a fingerprint of the stored reference. */
   evidence_index?: RoutingEvidenceIndexEntry[];
+  subject_summary?: {
+    bank_account_masked: string | null;
+    phone_masked: string | null;
+    beneficiary_masked: string | null;
+    certifier_ref: string | null;
+    parlour_name: string | null;
+    product_code?: string | null;
+    reinstatement_date?: string | null;
+    waiting_period_exception?: boolean | null;
+    documents_supplied?: number | null;
+    late_registration_days?: number | null;
+    word_of_mouth_report?: boolean | null;
+    registration_office_outlier?: boolean | null;
+    agent_pattern?: boolean | null;
+    living_person_signal?: boolean | null;
+    beneficiary_section?: string | null;
+    declared_links_count?: number;
+  } | null;
   history: { assessment_id: string; assessed_at: string; light: RouteLight; completeness: string; catalogue_version: number; inputs_sha256: string }[];
   reviews: RoutingReview[]; payment: RoutingReview['payment'] & { recorded_by?: string } | null;
   audit: { audit_id: string; actor_id: string; actor_role: string; action: string; details: Record<string, unknown>; at: string }[];
