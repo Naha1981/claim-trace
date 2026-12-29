@@ -2044,6 +2044,8 @@ export class NahaShieldStore {
       assured_address_latitude: _addressLat,
       assured_address_longitude: _addressLon,
       assured_address_accuracy_m: _addressAccuracy,
+      assured_address_source: _addressSource,
+      assured_address_verified_at: _addressVerifiedAt,
       consent_location_last_latitude: _captureLat,
       consent_location_last_longitude: _captureLon,
       ...safePolicy
