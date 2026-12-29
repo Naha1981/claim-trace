@@ -8,9 +8,7 @@ import type { NavRoute } from '../LayoutShell';
 import type { RoleId } from '../../lib/engine/types';
 import { RuleCatalogueCard } from '../routing/ClaimRouting';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) =>
-  React.lazy(() => load().then((m) => ({ default: m[name] })));
+import { lazyNamed } from '../../lib/lazyRoute';
 const ExternalResearchView = lazyNamed(() => import('../ExternalResearchView'), 'ExternalResearchView');
 const ClaimIntelligenceView = lazyNamed(() => import('../ClaimIntelligenceView'), 'ClaimIntelligenceView');
 const ForensicIntelligenceDesk = lazyNamed(() => import('../ForensicIntelligenceDesk'), 'ForensicIntelligenceDesk');

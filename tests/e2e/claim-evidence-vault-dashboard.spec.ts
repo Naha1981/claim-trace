@@ -95,4 +95,13 @@ test('Per-claim Evidence Vault forensic dashboard works for RED, AMBER, GREEN, a
   await expect(page.getByTestId('cev-checklist-after-2')).toContainText(
     'Date of death on the claim form differs by one day',
   );
+
+  // Honesty gate (Dec 2026 vault crash + proof review): SYN-TL-02 is a fictional sample
+  // claim with no sealed original in the vault, so the dashboard must not claim SHA-256
+  // file custody or a byte inspection that never happened.
+  await expect(page.getByTestId('claim-evidence-vault-dashboard')).toContainText('No sealed original is on file for this claim');
+  await expect(page.getByTestId('cev-ba-original')).toContainText('FICTIONAL SAMPLE PACK');
+  await expect(page.getByTestId('cev-ba-original')).toContainText('Reference fingerprint:');
+  await expect(page.getByTestId('cev-ba-original')).not.toContainText('Sealed SHA-256:');
+  await expect(page.getByTestId('cev-pillar-3')).toContainText('1 Flag');
 });

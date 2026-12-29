@@ -5,7 +5,7 @@ const WINDOW_MS = 60_000;
 
 export function isChunkLoadError(input: unknown): boolean {
   const msg = typeof input === 'string' ? input : (input as { message?: string } | null)?.message ?? '';
-  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [\w-]+ failed|ChunkLoadError/i.test(msg);
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [\w-]+ failed|ChunkLoadError|Expected a JavaScript module script|Failed to load module script|module script.*MIME|Unable to preload|dynamically imported module/i.test(msg);
 }
 
 export interface ReloadDeps {

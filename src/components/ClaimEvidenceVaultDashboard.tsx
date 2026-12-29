@@ -247,6 +247,7 @@ export function buildQualificationChecklist(params: {
   relatedPolicies: string[];
   forensicAlertCount: number;
   forensicSummaryLine: string;
+  inspectedFileCount: number;
   fuzzyCount: number;
   narrativeCount: number;
   inputsSha256: string | null;
@@ -272,6 +273,7 @@ export function buildQualificationChecklist(params: {
     relatedPolicies,
     forensicAlertCount,
     forensicSummaryLine,
+    inspectedFileCount,
     fuzzyCount,
     narrativeCount,
     inputsSha256,
@@ -369,11 +371,11 @@ export function buildQualificationChecklist(params: {
     verdictLabel:
       forensicAlertCount > 0
         ? 'AMBER INCONSISTENCY'
-        : docCount > 0
+        : inspectedFileCount > 0
           ? 'CONSISTENT'
           : 'MISSING / UNVERIFIED',
-    verdictTone: forensicAlertCount > 0 ? 'is-amber' : docCount > 0 ? 'is-green' : 'is-grey',
-    bucket: forensicAlertCount > 0 ? 'flagged' : docCount > 0 ? 'consistent' : 'gaps',
+    verdictTone: forensicAlertCount > 0 ? 'is-amber' : inspectedFileCount > 0 ? 'is-green' : 'is-grey',
+    bucket: forensicAlertCount > 0 ? 'flagged' : inspectedFileCount > 0 ? 'consistent' : 'gaps',
     pillar: 3,
   };
 
@@ -802,7 +804,7 @@ export const ClaimForensicPillarStrip: React.FC<{
     {
       id: 3,
       name: 'Authenticity',
-      badge: summary.forensicAlertCount > 0 ? `${summary.forensicAlertCount} Flagged` : 'Ready',
+      badge: summary.forensicAlertCount > 0 ? `${summary.forensicAlertCount} Flagged` : 'No internal flag',
       tone: summary.forensicAlertCount > 0 ? 'is-red' : 'is-blue',
       alert: summary.forensicAlertCount > 0,
     },
@@ -814,14 +816,14 @@ export const ClaimForensicPillarStrip: React.FC<{
           ? `${summary.identityTriggered.length} Alert`
           : summary.identitySim
             ? 'Internal check'
-            : 'Consistent',
+            : 'No internal flag',
       tone: summary.identityTriggered.length > 0 ? 'is-red' : summary.identitySim ? 'is-grey' : 'is-green',
       alert: summary.identityTriggered.length > 0,
     },
     {
       id: 5,
       name: 'Banking',
-      badge: summary.bankIssues.length > 0 ? `${summary.bankIssues.length} Flagged` : 'Checked',
+      badge: summary.bankIssues.length > 0 ? `${summary.bankIssues.length} Flagged` : 'No internal flag',
       tone: summary.bankIssues.length > 0 ? 'is-red' : 'is-green',
       alert: summary.bankIssues.length > 0,
     },
@@ -869,10 +871,10 @@ export const ClaimForensicPillarStrip: React.FC<{
       >
         <div>
           <strong style={{ fontSize: 13.5, display: 'block' }}>
-            Evidence Vault — Original Document Proof &amp; 16-Item Qualification Checklist
+            Evidence Vault — Before/After Document Comparison &amp; 16-Item Checklist
           </strong>
           <span style={{ fontSize: 12, color: '#475569' }}>
-            Side-by-side before-and-after proof of document inconsistencies and all 16 checks qualifying {claimRef}.
+            Before-and-after comparison of the claim record and its named documents across all 16 checks on {claimRef}. A document is only described as a sealed original where the vault holds its bytes.
           </span>
         </div>
         <button
@@ -1068,6 +1070,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
       sha256: string;
       discrepancy: string | null;
       bytesLabel: string;
+      origin: 'record' | 'vault';
     }[] = docs.map((d) => {
       const idxHit = detail?.evidence_index?.find((e) => e.ref === d.evidence_ref);
       return {
@@ -1077,6 +1080,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         sha256: idxHit?.sha256 ?? d.evidence_ref,
         discrepancy: d.discrepancy ? cleanUiText(d.discrepancy) : null,
         bytesLabel: 'Intake record',
+        origin: 'record',
       };
     });
 
@@ -1096,6 +1100,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         sha256: v.attachment_meta?.binary_sha256 || v.sha256_content,
         discrepancy: imgFlagText,
         bytesLabel: byteSize ? `${(byteSize / 1024).toFixed(1)} KB` : 'Sealed record',
+        origin: 'vault',
       });
     }
     return list;
@@ -1108,6 +1113,11 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
   }, [claimRef, inspectableDocs]);
 
   const activeDoc = inspectableDocs[selectedDocIdx] ?? inspectableDocs[0] ?? null;
+  const sealedDocs = inspectableDocs.filter((d) => d.origin === 'vault');
+  const hasSealedOriginals = sealedDocs.length > 0;
+  const activeDocIsSealed = activeDoc?.origin === 'vault';
+  const isSamplePack = /^(?:SYN-CLM-\d{3}|SYN-TL-\d{2})$/.test(claimRef);
+  const inspectedFileCount = (invData?.image_forensics?.length ?? 0) + (localUpload ? 1 : 0);
 
   const forensicSummaryLine = useMemo(() => {
     if (localUpload) {
@@ -1125,10 +1135,11 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         )
         .join('; ');
     }
-    if (inspectableDocs.length > 0) {
-      return 'No PDF post-creation incremental edits or EXIF editing software markers flagged across attached files.';
+    const sealedInspected = invData?.image_forensics?.length ?? 0;
+    if (sealedInspected > 0) {
+      return `Server-side byte inspection of ${sealedInspected} sealed file(s) on this claim flagged no PDF post-creation edits or EXIF editing-software markers.`;
     }
-    return 'No binary PDF or image scan attached yet; upload a file above for read-only byte & EXIF inspection.';
+    return 'No original file bytes are held for this claim, so no PDF or EXIF inspection has been performed on it. Use Inspect Scan / PDF above for a read-only inspection in this browser session (nothing is saved), or seal an original via Evidence Ingestion first.';
   }, [localUpload, invData?.image_forensics, inspectableDocs.length]);
 
   // Complete 16-item Before & After Qualification Checklist
@@ -1156,6 +1167,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         relatedPolicies: summary.relatedPolicies,
         forensicAlertCount: vaultForensicAlerts,
         forensicSummaryLine,
+        inspectedFileCount,
         fuzzyCount: fuzzyLeads.length,
         narrativeCount: similarNarratives.length,
         inputsSha256: detail?.assessment.inputs_sha256 ?? null,
@@ -1182,6 +1194,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
       summary.relatedPolicies,
       vaultForensicAlerts,
       forensicSummaryLine,
+      inspectedFileCount,
       fuzzyLeads.length,
       similarNarratives.length,
       detail?.assessment.inputs_sha256,
@@ -1397,8 +1410,10 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
       tag:
         summary.docDiscrepancies > 0
           ? `${summary.docDiscrepancies} Discrepanc${summary.docDiscrepancies === 1 ? 'y' : 'ies'}`
-          : '16 Checked',
-      tone: summary.docDiscrepancies > 0 ? 'is-amber' : 'is-green',
+          : docs.length > 0
+            ? 'No discrepancy recorded'
+            : 'No documents compared',
+      tone: summary.docDiscrepancies > 0 ? 'is-amber' : docs.length > 0 ? 'is-green' : 'is-grey',
       alert: summary.docDiscrepancies > 0,
     },
     {
@@ -1407,8 +1422,10 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
       tag:
         summary.forensicAlertCount > 0
           ? `${summary.forensicAlertCount} Flag${summary.forensicAlertCount === 1 ? '' : 's'}`
-          : 'Checked',
-      tone: summary.forensicAlertCount > 0 ? 'is-red' : 'is-green',
+          : inspectedFileCount > 0
+            ? 'No flags'
+            : 'Not inspected',
+      tone: summary.forensicAlertCount > 0 ? 'is-red' : inspectedFileCount > 0 ? 'is-green' : 'is-grey',
       alert: summary.forensicAlertCount > 0,
     },
     {
@@ -1419,14 +1436,14 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
           ? 'Flagged'
           : summary.identitySim
             ? 'Internal only'
-            : 'Checked',
+            : 'No internal flag',
       tone: summary.identityTriggered.length > 0 ? 'is-red' : summary.identitySim ? 'is-grey' : 'is-green',
       alert: summary.identityTriggered.length > 0,
     },
     {
       id: 5,
       name: 'Banking',
-      tag: summary.bankIssues.length > 0 ? `${summary.bankIssues.length} Issue${summary.bankIssues.length === 1 ? '' : 's'}` : 'Checked',
+      tag: summary.bankIssues.length > 0 ? `${summary.bankIssues.length} Issue${summary.bankIssues.length === 1 ? '' : 's'}` : 'No internal flag',
       tone: summary.bankIssues.length > 0 ? 'is-red' : 'is-green',
       alert: summary.bankIssues.length > 0,
     },
@@ -1574,7 +1591,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         </div>
 
         <div className="cev-summary-card" data-testid="cev-summary-box">
-          <p className="cev-summary-title">Qualification Proof Summary</p>
+          <p className="cev-summary-title">Qualification Summary</p>
           <div className="cev-summary-row">
             <span>Qualification Checks:</span>
             <strong>
@@ -1596,9 +1613,11 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
       {/* Deep Navy Evidence Vault Bar */}
       <div className="cev-vault-bar">
         <div>
-          <h2>Evidence Vault — Original Document Inconsistency Proof &amp; Before/After Checklist</h2>
+          <h2>Evidence Vault — Before/After Document Proof &amp; 16-Item Checklist</h2>
           <p>
-            Original bytes preserved with SHA-256 custody · Non-destructive highlight overlay · Before-and-After proof across all 16 qualification checks
+            {hasSealedOriginals
+              ? `Sealed originals on file for this claim (${sealedDocs.length}) — SHA-256 custody verified by the vault integrity check · Non-destructive highlight overlay · Before-and-After proof across all 16 qualification checks`
+              : 'No sealed original is on file for this claim — the sheets below are built from the claim record and the documents named on them, so no SHA-256 file custody is claimed · Before-and-After comparison across all 16 qualification checks'}
           </p>
         </div>
         <div className="cev-vault-actions">
@@ -1656,7 +1675,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
           <div className="cev-panel-head">
             <h3 className="cev-panel-title">
               <span className="cev-num">1</span>
-              Original Documents — Before &amp; After Inconsistency Proof
+              Documents — Before &amp; After Inconsistency Comparison
             </h3>
             {inspectableDocs.length > 1 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -1707,7 +1726,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
           <div className="cev-ba-grid">
             {/* Column 1: BEFORE — Original Document (As Received) */}
             <div className="cev-ba-col" data-testid="cev-ba-original">
-              <h4>BEFORE — Original Document (As Received)</h4>
+              <h4>{localUpload ? 'BEFORE — Original Document (As Received)' : activeDocIsSealed ? 'BEFORE — Sealed Original (As Received)' : 'BEFORE — Claim Record (No Bytes Held)'}</h4>
               <div className="cev-doc-sheet">
                 <div className="cev-doc-banner">
                   <span>
@@ -1715,7 +1734,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                       ? 'INSPECTED UPLOAD'
                       : (activeDoc?.kind ?? 'CLAIM PACK RECORD').replace(/_/g, ' ')}
                   </span>
-                  <span>ORIGINAL</span>
+                  <span>{localUpload ? 'ORIGINAL' : activeDocIsSealed ? 'SEALED ORIGINAL' : isSamplePack ? 'FICTIONAL SAMPLE PACK' : 'RECORD — NO BYTES HELD'}</span>
                 </div>
                 {localUpload?.dataUrl ? (
                   <img
@@ -1752,8 +1771,12 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                   {localUpload ? localUpload.name : activeDoc?.title ?? 'No intake document attached yet'}
                 </div>
                 <div>
-                  <strong>SHA-256:</strong>{' '}
-                  {localUpload ? 'Computed locally in browser' : shortHash(activeDoc?.sha256)}
+                  <strong>{localUpload ? 'SHA-256:' : activeDocIsSealed ? 'Sealed SHA-256:' : 'Reference fingerprint:'}</strong>{' '}
+                  {localUpload
+                    ? 'Computed locally in browser (this session only — not sealed in the vault)'
+                    : activeDocIsSealed
+                      ? shortHash(activeDoc?.sha256)
+                      : `${shortHash(activeDoc?.sha256)} (hash of the evidence reference, not file bytes${isSamplePack ? '; fictional sample pack' : ''})`}
                 </div>
               </div>
             </div>
@@ -1852,7 +1875,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                 )}
               </div>
               <div className="cev-file-caption">
-                Overlay is drawn on a separate display layer — sealed original bytes never change.
+                Overlay is drawn on a separate display layer and never modifies a source file.
               </div>
             </div>
 
@@ -2474,8 +2497,8 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               <span>{fmtTime(claimRow?.submitted_at ?? detail?.claim.assessed_at)}</span>
             </div>
             <div className="cev-step">
-              <strong>2. Sealed</strong>
-              <span>{inspectableDocs.length} record(s) hashed</span>
+              <strong>{hasSealedOriginals ? '2. Sealed' : '2. Recorded'}</strong>
+              <span>{hasSealedOriginals ? `${sealedDocs.length} sealed original(s) SHA-256 hashed` : 'No file bytes hashed — no sealed original on file'}</span>
             </div>
             <div className="cev-step">
               <strong>3. Checked</strong>
@@ -2493,11 +2516,11 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
 
           <div className="cev-two-col">
             <div className="cev-ba-col">
-              <h4>What ClaimTrace Proved Automatically</h4>
+              <h4>What ClaimTrace Checked Automatically</h4>
               <ul style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 4 }}>
                 <li>Evaluated all 16 qualification checks with before-and-after source citations</li>
                 <li>Cross-matched document dates, waiting periods, parlour cessions, and book accounts</li>
-                <li>Preserved original document SHA-256 custody without modifying source bytes</li>
+                <li>{hasSealedOriginals ? 'Preserved original document SHA-256 custody without modifying source bytes' : 'Compared the claim record and named documents field-by-field — no original bytes are held, so no file hash is claimed'}</li>
               </ul>
             </div>
             <div className="cev-ba-col">
@@ -2590,7 +2613,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
             <h3 className="cev-panel-title">Evidence Dossier</h3>
           </div>
           <p style={{ fontSize: 12.5, color: '#334155', margin: '0 0 12px', lineHeight: 1.45 }}>
-            Export the printable per-claim dossier with before-and-after qualification proof, SHA-256 evidence index, and reviewer sign-off log for{' '}
+            Export the printable per-claim dossier with before-and-after qualification comparison, evidence-index fingerprints, and reviewer sign-off log for{' '}
             <strong>{claimRef}</strong>.
           </p>
           <div style={{ display: 'grid', gap: 8 }}>

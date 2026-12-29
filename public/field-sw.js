@@ -24,6 +24,21 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate' && url.pathname === '/forensic-desk') {
     event.respondWith(fetch(event.request).catch(async () => (await caches.open(CACHE)).match('/index.html')));
   } else if (/^\/assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?)$/.test(url.pathname)) {
-    event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(url.pathname)) || fetch(event.request)));
+    // Network-first while online: a cache-first shell serves the PREVIOUS deploy's hashed
+    // chunks after a release, and a stale index chunk then imports chunk files that no
+    // longer exist (the Evidence Vault "reading 'EvidenceVaultView'" crash). Fresh responses
+    // refresh the cache, so the offline shell stays current; offline falls back to cache.
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) await cache.put(url.pathname, response.clone());
+        return response;
+      } catch {
+        const cached = await cache.match(url.pathname);
+        if (cached) return cached;
+        throw Error('Offline and asset not in field shell cache');
+      }
+    })());
   }
 });
