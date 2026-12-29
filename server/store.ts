@@ -2039,8 +2039,20 @@ export class NahaShieldStore {
       params.actor_id,
     );
 
+    const {
+      assured_residential_address: _address,
+      assured_address_latitude: _addressLat,
+      assured_address_longitude: _addressLon,
+      assured_address_accuracy_m: _addressAccuracy,
+      consent_location_last_latitude: _captureLat,
+      consent_location_last_longitude: _captureLon,
+      ...safePolicy
+    } = policy;
     return cloneCommandData({
-      policy,
+      policy: {
+        ...safePolicy,
+        assured_address_reference_set: Number.isFinite(policy.assured_address_latitude) && Number.isFinite(policy.assured_address_longitude),
+      },
       evidenceItem,
       newly_triggered_alerts: newlyTriggeredAlerts,
       external_screen_message:
