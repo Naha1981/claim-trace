@@ -107,6 +107,7 @@ import { summarizeLedger } from './src/lib/engine/ledger';
 import { summarizeConsentAudit } from './src/lib/engine/consent';
 import { lintOutboundMessage } from './src/lib/engine/lint';
 import { verifyEvidenceChain } from './src/lib/engine/vault';
+import { assessConsentLocation } from './src/lib/engine/consentLocation';
 import {
   DEFAULT_INGESTION_SOFTWARE,
   finalizeEvidenceExamination,
@@ -1474,6 +1475,155 @@ async function startServer() {
       res.status(400).json({
         error: err instanceof Error ? err.message : 'Consent simulation failed',
       });
+    }
+  });
+
+  // Consent Assurance & Geospatial Verification (CA-GEO-01).
+  // These routes require a signed-in evidence-writer. Exact residential coordinates are
+  // stored server-side and are never returned in /api/state or audit details.
+  app.post('/api/consent/address-reference', async (req, res) => {
+    const signed = authUserOf(req);
+    if (!signed || signed.via !== 'token') {
+      res.status(401).json({ error: 'Sign in with an insurer account to set an address reference.', code: 'AUTH_REQUIRED' });
+      return;
+    }
+    if (refuseOutsideClaimBook(req, res) || refuseEvidenceWrite(req, res)) return;
+    const actor = getActorContext(req);
+    const policyId = String(req.body?.policy_id || '').trim().slice(0, 80);
+    const latitude = Number(req.body?.latitude);
+    const longitude = Number(req.body?.longitude);
+    const accuracy = Number(req.body?.accuracy_m);
+    const source = String(req.body?.source || '').trim().slice(0, 120);
+    if (!policyId || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 150 || source.length < 4) {
+      res.status(400).json({ error: 'Policy, valid coordinates, GPS accuracy of 150 metres or better, and a reference source are required.' });
+      return;
+    }
+    try {
+      const result = await store.setConsentAddressReference({
+        policy_id: policyId, latitude, longitude, accuracy_m: accuracy, source,
+        actor_role: actor.role, actor_id: actor.userId,
+      });
+      res.status(201).json({ ok: true, address_reference: result, exact_coordinates_returned: false });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Could not save address reference.' });
+    }
+  });
+
+  app.post('/api/consent/location-capture', async (req, res) => {
+    const signed = authUserOf(req);
+    if (!signed || signed.via !== 'token') {
+      res.status(401).json({ error: 'A signed-in insurer evidence-writer must initiate this capture.', code: 'AUTH_REQUIRED' });
+      return;
+    }
+    if (refuseOutsideClaimBook(req, res) || refuseEvidenceWrite(req, res)) return;
+    const actor = getActorContext(req);
+    const policyId = String(req.body?.policy_id || '').trim().slice(0, 80);
+    const captureConsent = req.body?.capture_processing_acknowledged === true;
+    const latitude = Number(req.body?.latitude);
+    const longitude = Number(req.body?.longitude);
+    const accuracy = Number(req.body?.accuracy_m);
+    const mimeType = String(req.body?.mime_type || '').trim().toLowerCase();
+    const filename = String(req.body?.filename || 'consent-location-photo.jpg').slice(0, 120);
+    const dataUrl = String(req.body?.photo_base64 || '').trim();
+    if (!policyId || !captureConsent || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 2000) {
+      res.status(400).json({ error: 'Policy, capture acknowledgement and valid device location with accuracy are required.' });
+      return;
+    }
+    const policy = store.getSnapshot().consent_policies.find((p) => p.policy_id === policyId);
+    if (!policy) {
+      res.status(404).json({ error: 'Policy not found in this insurer workspace.', code: 'POLICY_NOT_FOUND' });
+      return;
+    }
+    const reference = store.getConsentAddressReference(policyId);
+    if (!reference) {
+      res.status(409).json({ error: 'An insurer-verified address reference must be set before location capture.', code: 'ADDRESS_REFERENCE_REQUIRED' });
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+      res.status(415).json({ error: 'Use a JPEG, PNG or WebP still photograph for this capture step.' });
+      return;
+    }
+    try {
+      const cleanBase64 = dataUrl.includes(',') ? dataUrl.split(',').pop() || '' : dataUrl;
+      if (!/^[A-Za-z0-9+/=\\s]+$/.test(cleanBase64)) {
+        res.status(400).json({ error: 'Malformed photo payload rejected.' });
+        return;
+      }
+      const bytes = Buffer.from(cleanBase64, 'base64');
+      if (!bytes.length || bytes.length > MAX_INGESTION_BYTES) {
+        res.status(413).json({ error: `Photo must be between 1 byte and ${Math.round(MAX_INGESTION_BYTES / (1024 * 1024))} MB.` });
+        return;
+      }
+      const capturedAt = new Date().toISOString();
+      const photoHash = createHash('sha256').update(bytes).digest('hex');
+      const processed = processEvidencePayload({
+        bytes, filename, mimeType, binarySha256: photoHash, captureMode: 'camera',
+        investigatorNote: 'Consent Assurance outdoor location corroboration photo.',
+        imageDimensions: null, ingestedAt: capturedAt,
+      });
+      if (!processed.meta.mime_type.startsWith('image/')) {
+        res.status(415).json({ error: 'The captured evidence must be an image.' });
+        return;
+      }
+      processed.meta.media_check = await mediaCheckEvidence({ bytes, mimeType: processed.meta.mime_type });
+      const v = INGESTION_RUNTIME_VERSIONS;
+      processed.meta = finalizeEvidenceExamination(processed.meta, {
+        processedAt: new Date().toISOString(),
+        processorSoftware: `${DEFAULT_INGESTION_SOFTWARE} + consent-location-evidence`,
+        processorVersion: `nahashield@${v.app} · onnxruntime-node@${v.onnx}`,
+      });
+      const assessment = assessConsentLocation({
+        reference: { latitude: reference.latitude, longitude: reference.longitude, accuracy_m: reference.accuracy_m },
+        capture: { latitude, longitude, accuracy_m: accuracy },
+      });
+      const distanceText = assessment.distance_m === null ? 'not available' : `${assessment.distance_m} metres`;
+      const item = await store.appendEvidence({
+        case_ref: policyId,
+        title: `Consent location capture — ${policyId}`,
+        content_summary: [
+          'Consent Assurance outdoor property-context photograph.',
+          `Visual location consistency: ${assessment.status}.`,
+          `Distance from declared-address reference: ${distanceText}.`,
+          `Device-reported GPS accuracy: ${Math.round(accuracy)} metres.`,
+          'Device location is not hardware-attested and this photo does not prove informed consent, identity, occupancy or property ownership.',
+        ].join(' '),
+        evidence_tag: 'Documented Allegation',
+        source_adapter: 'ClaimTrace Consent Assurance · browser camera + device-reported GPS',
+        uploader_id: actor.userId,
+        actor_role: actor.role,
+        access_authority: 'Insurer-authorised consent verification; purpose and lawful basis require insurer approval',
+        attachment_meta: processed.meta,
+        original_bytes: bytes,
+      });
+      const recorded = await store.recordConsentLocationCapture({
+        policy_id: policyId, latitude, longitude, accuracy_m: accuracy,
+        status: assessment.status, distance_m: assessment.distance_m,
+        photo_sha256: photoHash, evidence_id: item.evidence_id,
+        captured_at: capturedAt, actor_role: actor.role, actor_id: actor.userId,
+      });
+      res.status(201).json({
+        ok: true,
+        assessment: {
+          status: assessment.status,
+          distance_m: assessment.distance_m,
+          match_radius_m: assessment.match_radius_m,
+          discrepancy_radius_m: assessment.discrepancy_radius_m,
+          reason: assessment.reason,
+          gps_accuracy_m: Math.round(accuracy),
+          captured_at: capturedAt,
+          device_location_attested: false,
+        },
+        evidence: { evidence_id: item.evidence_id, sha256: photoHash, original_stored: item.original_stored === true },
+        recorded,
+        human_review_required: assessment.status !== 'consistent',
+        consent_proof_note: 'Location consistency is supporting evidence only. Informed consent must be captured and assessed separately.',
+        exact_coordinates_returned: false,
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Consent location capture failed.' });
     }
   });
 
