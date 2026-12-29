@@ -35,9 +35,7 @@ import { safeErrorText } from './lib/friendlyError';
 import { lookingAround } from './lib/sampleAccess';
 
 // Every page loads on demand, so the first screen downloads only the shell and Home.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) =>
-  React.lazy(() => load().then((m) => ({ default: m[name] })));
+import { lazyNamed } from './lib/lazyRoute';
 const DocumentIntelligenceReview = lazyNamed(() => import('./components/document-intelligence/DocumentIntelligenceReview'), 'DocumentIntelligenceReview');
 const AIAgentsView = lazyNamed(() => import('./components/AIAgentsView'), 'AIAgentsView');
 const OverviewLedgerView = lazyNamed(() => import('./components/OverviewLedgerView'), 'OverviewLedgerView');

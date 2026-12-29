@@ -30,9 +30,16 @@ export default defineConfig(() => {
           this.emitFile({ type: 'asset', fileName: 'field-assets.json', source: JSON.stringify(assets) });
         },
         closeBundle() {
-          const manifest = fs.readFileSync(path.resolve(__dirname, 'dist/field-assets.json'));
-          const id = createHash('sha256').update(manifest).update(fs.readFileSync(path.resolve(__dirname, 'dist/index.html'))).update(fs.readFileSync(path.resolve(__dirname, 'public/field-sw.js'))).digest('hex').slice(0, 16);
-          const file = path.resolve(__dirname, 'dist/field-sw.js');
+          const distDir = path.resolve(__dirname, 'dist');
+          const manifestPath = path.resolve(distDir, 'field-assets.json');
+          // Rolldown can list bundle chunk names that never land on disk (CSS-entry stubs).
+          // The field shell precaches every manifest entry and fails wholesale on one missing
+          // file, so the shipped manifest must only name files that actually shipped.
+          const shipped = (JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as string[]).filter((asset) => fs.existsSync(path.join(distDir, asset)));
+          const manifest = JSON.stringify(shipped);
+          fs.writeFileSync(manifestPath, manifest);
+          const id = createHash('sha256').update(manifest).update(fs.readFileSync(path.resolve(distDir, 'index.html'))).update(fs.readFileSync(path.resolve(__dirname, 'public/field-sw.js'))).digest('hex').slice(0, 16);
+          const file = path.resolve(distDir, 'field-sw.js');
           fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('__FIELD_BUILD_ID__', id));
         },
       },

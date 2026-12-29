@@ -158,7 +158,7 @@ function makeDetail(
 }
 
 let mountSeq = 0;
-async function renderDashboard(detail: DetailWithTiming) {
+async function renderDashboard(detail: DetailWithTiming, vaultItems: unknown[] = []) {
   const { ClaimEvidenceVaultDashboard } = await import('./ClaimEvidenceVaultDashboard');
   const { createRoot } = await import('react-dom/client');
   const container = dom.window.document.createElement('div');
@@ -171,6 +171,7 @@ async function renderDashboard(detail: DetailWithTiming) {
       React.createElement(ClaimEvidenceVaultDashboard, {
         claimRef: detail.claim.claim_ref,
         detail,
+        vaultItems: vaultItems as never,
         onOpenDossier: () => {
           dossierClicks += 1;
         },
@@ -435,3 +436,85 @@ test('WorkspaceScreen mounts 8-pillar strip on Case overview and opens full Evid
   }
 });
 
+
+test('no sealed original: dashboard never claims SHA-256 file custody or an inspection that did not happen', async () => {
+  const detail = makeDetail('SYN-TL-02', 'amber', [
+    makeCheck({
+      rule_id: 'S-01',
+      rule_name: 'Document discrepancy on pack',
+      kind: 'soft',
+      family: 'document',
+      status: 'done_flag',
+      counted: true,
+      detail: 'Date of death on the claim form differs by one day from the death notification.',
+    }),
+  ]);
+
+  const v = await renderDashboard(detail);
+  try {
+    const text = v.container.textContent ?? '';
+    assert.doesNotMatch(text, /Original bytes preserved with SHA-256 custody/, 'no unproven custody claim without sealed bytes');
+    assert.match(text, /No sealed original is on file for this claim/, 'honest no-bytes banner');
+    assert.doesNotMatch(text, /record\(s\) hashed/, 'records are not described as hashed files');
+    assert.match(text, /Reference fingerprint:/, 'record documents show a reference fingerprint, not a file hash');
+    assert.match(text, /hash of the evidence reference, not file bytes; fictional sample pack/, 'fictional pack labelled on the sheet');
+    assert.match(text, /No original file bytes are held for this claim, so no PDF or EXIF inspection has been performed/, 'DF-01 after-proof does not invent an inspection');
+    const pillar3 = v.container.querySelector('[data-testid="cev-pillar-3"]')?.textContent ?? '';
+    assert.match(pillar3, /1 Flag/, 'Authenticity pillar flags the recorded discrepancy, without claiming a byte inspection');
+    const item3 = v.container.querySelector('[data-testid="cev-checklist-item-3"]')?.textContent ?? '';
+    assert.match(item3, /MISSING \/ UNVERIFIED/, 'DF-01 is unverified, not consistent, when no bytes were inspected');
+  } finally {
+    await v.unmount();
+  }
+});
+
+test('sealed original on file: SHA-256 custody is claimed only for the sealed vault record', async () => {
+  const detail = makeDetail('CLM-SEALED-1', 'amber', [
+    makeCheck({
+      rule_id: 'S-01',
+      rule_name: 'Document discrepancy on pack',
+      kind: 'soft',
+      family: 'document',
+      status: 'done_flag',
+      counted: true,
+      detail: 'Date of death on the claim form differs by one day from the death notification.',
+    }),
+  ]);
+  const sealedItem = {
+    evidence_id: 'EVD-SEALED-1',
+    org_id: 'org-t',
+    case_ref: 'CLM-SEALED-1',
+    title: 'TR4716 claim form scan',
+    content_summary: 'Sealed scan.',
+    evidence_tag: 'Verified Fact',
+    source_adapter: 'Manual Investigator Upload',
+    uploader_id: 'usr_t',
+    access_authority: 'Test authority',
+    created_at: '2026-12-01T08:00:00.000Z',
+    sha256_content: 'a'.repeat(64),
+    prev_chain_hash: 'b'.repeat(64),
+    chain_hash: 'c'.repeat(64),
+    custody_log: [],
+    attachment_meta: {
+      filename: 'tr4716-scan.pdf',
+      byte_size: 20480,
+      binary_sha256: 'a'.repeat(64),
+      mime_type: 'application/pdf',
+      original_filename: 'tr4716-scan.pdf',
+      stored_at: '2026-12-01T08:00:00.000Z',
+    },
+  };
+
+  const v = await renderDashboard(detail, [sealedItem]);
+  try {
+    const text = v.container.textContent ?? '';
+    assert.match(text, /Sealed originals on file for this claim \(1\)/, 'sealed banner when vault holds bytes');
+    assert.match(text, /Sealed SHA-256:/, 'sealed document sheet shows the vault file hash');
+    assert.match(text, /1 sealed original\(s\) SHA-256 hashed/, 'journey step counts sealed originals only');
+    assert.match(text, /Preserved original document SHA-256 custody without modifying source bytes/, 'custody claim backed by a sealed record');
+    const pillar3 = v.container.querySelector('[data-testid="cev-pillar-3"]')?.textContent ?? '';
+    assert.match(pillar3, /Not inspected/, 'no byte inspection is claimed until the server inspection payload for the sealed file is loaded');
+  } finally {
+    await v.unmount();
+  }
+});
