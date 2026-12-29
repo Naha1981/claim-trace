@@ -67,12 +67,16 @@ test('Per-claim Evidence Vault forensic dashboard works for RED, AMBER, GREEN, a
     await expect(dash).toHaveAttribute('data-light', item.light);
     await expect(page.getByTestId('cev-light-badge')).toContainText(item.badgeWord);
 
-    // Before-and-after 4-column comparison + check breakdown + 8 cards + processing journey
+    // Before-and-after 4-column comparison + 16-item qualification checklist + 8 cards + processing journey
     await expect(page.getByTestId('cev-before-after')).toBeVisible();
     await expect(page.getByTestId('cev-ba-original')).toBeVisible();
     await expect(page.getByTestId('cev-ba-findings')).toBeVisible();
+    await expect(page.getByTestId('cev-doc-proof-delta')).toBeVisible();
     await expect(page.getByTestId('cev-ba-overlay')).toBeVisible();
     await expect(page.getByTestId('cev-ba-comparison')).toBeVisible();
+    await expect(page.getByTestId('cev-qualification-checklist')).toBeVisible();
+    await expect(page.getByTestId('cev-checklist-item-1')).toBeVisible();
+    await expect(page.getByTestId('cev-checklist-item-16')).toBeVisible();
     await expect(page.getByTestId('cev-check-breakdown')).toBeVisible();
     for (let i = 1; i <= 8; i++) {
       await expect(page.getByTestId(`cev-card-${i}`)).toBeVisible();
@@ -80,12 +84,15 @@ test('Per-claim Evidence Vault forensic dashboard works for RED, AMBER, GREEN, a
     await expect(page.getByTestId('cev-bottom-row')).toBeVisible();
   }
 
-  // Deep link on /vault?claim=SYN-TL-02 also renders the Per-Claim Evidence Vault Dashboard directly
+  // Deep link on /vault?claim=SYN-TL-02 renders the Evidence Vault with original-document inconsistency proof & 16 checks
   await page.goto('/vault?claim=SYN-TL-02', { waitUntil: 'domcontentloaded' });
   const vaultDash = page.getByTestId('claim-evidence-vault-dashboard');
   await expect(vaultDash).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('cev-before-after')).toBeVisible();
   await expect(page.getByTestId('cev-ba-findings')).toContainText(
+    'Date of death on the claim form differs by one day',
+  );
+  await expect(page.getByTestId('cev-checklist-after-2')).toContainText(
     'Date of death on the claim form differs by one day',
   );
 });

@@ -1137,7 +1137,7 @@
     "server/workspaceIsolation.ts": "b9f47b386a4c7f3a72f0a02aaba20420ca00543ac1e49f522c1740a6e89b6d6c",
     "src/App.tsx": "3a358d207914528ee21c5f49ff35cf54819d1723fcf1beb2cdf8a80e54560bff",
     "src/components/ClaimsPreviewView.tsx": "b4ca18a9e30d43213315de6af04c0eb9aeac77a006216cf502a9380d175f52b9",
-    "src/components/EvidenceVaultView.tsx": "1f3656e1cad41e8102505984408740e413f3559babbe477d931d27404a2f6d90",
+    "src/components/EvidenceVaultView.tsx": "58ebc1a0a48ac8ed332523061ab2c05afbe3d9f2fe1a63e4920ff961f6325a4f",
     "src/components/FirstRunChecklist.tsx": "bebf2f8470c079f0f9ac53714eb92e99ae05b81eb21a371282acdc194c60ceaa",
     "src/components/IntakeView.tsx": "3b0a526bc47b412e7736a6b2ecd1def2d28b10323725aa0195f470e770345471",
     "src/components/InvestigatorView.tsx": "706d5205e5c2c41ece386f769a6ce149e7338e0361549183339d1e4220c08175",

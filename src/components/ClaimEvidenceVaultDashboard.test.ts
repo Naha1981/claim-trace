@@ -226,8 +226,38 @@ test('RED claim renders Before-and-After workbench, 8 forensic pillars, cross-cl
       assert.ok(v.container.querySelector(`[data-testid="cev-card-${i}"]`), `forensic card ${i}`);
     }
     assert.ok(v.container.querySelector('[data-testid="cev-before-after"]'));
+    assert.ok(v.container.querySelector('[data-testid="cev-doc-proof-delta"]'));
+    assert.ok(v.container.querySelector('[data-testid="cev-qualification-checklist"]'));
+    for (let i = 1; i <= 16; i++) {
+      assert.ok(v.container.querySelector(`[data-testid="cev-checklist-item-${i}"]`), `checklist item ${i}`);
+      assert.ok(v.container.querySelector(`[data-testid="cev-checklist-before-${i}"]`), `checklist before ${i}`);
+      assert.ok(v.container.querySelector(`[data-testid="cev-checklist-after-${i}"]`), `checklist after ${i}`);
+    }
     assert.ok(v.container.querySelector('[data-testid="cev-check-breakdown"]'));
     assert.ok(v.container.querySelector('[data-testid="cev-bottom-row"]'));
+
+    // Clicking Inspect Proof on checklist #5 (H-01) focuses its Before/After proof in the top Document Proof viewer
+    const focus5 = v.container.querySelector('[data-testid="cev-checklist-focus-5"]') as HTMLButtonElement;
+    assert.ok(focus5);
+    await act(async () => focus5.click());
+    await flush();
+    const focusedBanner = v.container.querySelector('[data-testid="cev-focused-check-banner"]');
+    assert.ok(focusedBanner);
+    assert.match(focusedBanner?.textContent ?? '', /H-01/);
+    assert.match(focusedBanner?.textContent ?? '', /62••••8841/);
+
+    // Filter to Flagged / Inconsistent only, then restore All Checks (16)
+    const flaggedFilter = v.container.querySelector('[data-testid="cev-checklist-filter-flagged"]') as HTMLButtonElement;
+    await act(async () => flaggedFilter.click());
+    await flush();
+    assert.ok(v.container.querySelector('[data-testid="cev-checklist-item-4"]'), 'H-02 flagged visible');
+    assert.ok(v.container.querySelector('[data-testid="cev-checklist-item-5"]'), 'H-01 flagged visible');
+    assert.equal(v.container.querySelector('[data-testid="cev-checklist-item-16"]'), null, 'consistent item hidden when filtered');
+
+    const allFilter = v.container.querySelector('[data-testid="cev-checklist-filter-all"]') as HTMLButtonElement;
+    await act(async () => allFilter.click());
+    await flush();
+    assert.ok(v.container.querySelector('[data-testid="cev-checklist-item-16"]'), 'all 16 restored');
 
     const dlBtn = v.container.querySelector('[data-testid="cev-final-download-btn"]') as HTMLButtonElement;
     assert.ok(dlBtn);
@@ -238,7 +268,7 @@ test('RED claim renders Before-and-After workbench, 8 forensic pillars, cross-cl
   }
 });
 
-test('AMBER claim surfaces specific document discrepancy in Before-and-After and Card 2', async () => {
+test('AMBER claim surfaces specific document discrepancy in Before-and-After,Checklist #2, and strips internal form codes', async () => {
   const detail = makeDetail(
     'SYN-TL-02',
     'amber',
@@ -252,6 +282,16 @@ test('AMBER claim surfaces specific document discrepancy in Before-and-After and
         counted: true,
         detail: 'Date of death on the claim form differs by one day from the death notification.',
       }),
+      makeCheck({
+        rule_id: 'S-09',
+        rule_name: 'Bank account holder check (AVS-R)',
+        kind: 'soft',
+        family: 'bank',
+        status: 'source_unavailable',
+        simulated: true,
+        counted: false,
+        detail: 'Bank account verification (AVS-R) is simulated in ClaimTrace.',
+      }),
     ],
   );
 
@@ -261,7 +301,12 @@ test('AMBER claim surfaces specific document discrepancy in Before-and-After and
     assert.match(text, /AMBER/);
     assert.match(text, /Pay, review after/);
     assert.match(text, /Date of death on the claim form differs by one day from the death notification/);
+    assert.match(text, /Before \(Original\):/);
+    assert.match(text, /After \(Proof\):/);
     assert.match(text, /1 Discrepancy/);
+    const check2After = v.container.querySelector('[data-testid="cev-checklist-after-2"]')?.textContent ?? '';
+    assert.match(check2After, /Date of death on the claim form differs by one day/);
+    assert.doesNotMatch(text, /\bAVS-R\b|\bBI-1663\b/, 'internal codes stripped from rendered Evidence Vault copy');
   } finally {
     await v.unmount();
   }

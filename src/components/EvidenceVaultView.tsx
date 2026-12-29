@@ -381,7 +381,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
         </div>
       )}
 
-      {/* Per-Claim Forensic Evidence Vault Investigation Dashboard */}
+      {/* Per-Claim Evidence Vault: Original Documents & 16-Item Before/After Qualification Proof */}
       {activeVaultClaim ? (
         <ClaimEvidenceVaultDashboard
           claimRef={activeVaultClaim}
@@ -400,38 +400,53 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       ) : (
         allowedClaimRefs.length > 0 && (
           <section
-            className="rounded-lg border border-slate-700 bg-slate-900/80 p-4 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-lg border border-slate-700 bg-slate-900/80 p-4 space-y-3"
             data-testid="vault-claim-selector"
-            aria-label="Per-claim forensic Evidence Vault"
+            aria-label="Inspect claim in Evidence Vault"
           >
-            <div>
-              <h3 className="text-sm font-semibold text-white">
-                Per-Claim Evidence Vault — 8-Pillar Forensic Processing &amp; Before/After Analysis
-              </h3>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Open any Red, Amber, Green, or Not-Assessed claim to inspect its before-and-after documents, 8 forensic check pillars, and processing proof trail.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">
+                  Inspect a Claim — Original Document Proof &amp; 16-Item Before/After Qualification Checklist
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Select any Red, Amber, Green, or Not-Assessed claim to view side-by-side original document inconsistencies and before-and-after proof across all 16 qualification checks.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="vault-claim-pick" className="sr-only">
+                  Select claim to inspect
+                </label>
+                <select
+                  id="vault-claim-pick"
+                  data-testid="vault-claim-select"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedClaim(e.target.value);
+                  }}
+                  className="bg-slate-950 border border-slate-600 rounded px-3 py-1.5 text-xs text-white font-mono"
+                >
+                  <option value="">Open claim in Evidence Vault…</option>
+                  {allowedClaimRefs.map((ref) => (
+                    <option key={ref} value={ref}>
+                      {ref}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="vault-claim-pick" className="sr-only">
-                Select claim to inspect
-              </label>
-              <select
-                id="vault-claim-pick"
-                data-testid="vault-claim-select"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) setSelectedClaim(e.target.value);
-                }}
-                className="bg-slate-950 border border-slate-600 rounded px-3 py-1.5 text-xs text-white font-mono"
-              >
-                <option value="">Open claim forensic view…</option>
-                {allowedClaimRefs.map((ref) => (
-                  <option key={ref} value={ref}>
-                    {ref}
-                  </option>
-                ))}
-              </select>
+            <div className="flex flex-wrap gap-2">
+              {allowedClaimRefs.slice(0, 8).map((ref) => (
+                <button
+                  key={ref}
+                  type="button"
+                  data-testid={`vault-quick-claim-${ref}`}
+                  onClick={() => setSelectedClaim(ref)}
+                  className="rounded border border-slate-600 bg-slate-950/90 hover:border-emerald-500 px-2.5 py-1 text-xs font-mono text-slate-100"
+                >
+                  {ref} →
+                </button>
+              ))}
             </div>
           </section>
         )
