@@ -185,6 +185,7 @@ export interface ConsentPolicyInput {
   duress_alert: boolean;
   cert_hash?: string | null;
   /** Private server-side reference coordinates; never returned by the public bootstrap. */
+  assured_residential_address?: string | null;
   assured_address_latitude?: number | null;
   assured_address_longitude?: number | null;
   assured_address_accuracy_m?: number | null;
