@@ -722,6 +722,14 @@ export class NahaShieldStore {
       assured_address_accuracy_m: r.assured_address_accuracy_m === null || r.assured_address_accuracy_m === undefined ? null : Number(r.assured_address_accuracy_m),
       assured_address_source: r.assured_address_source ?? null,
       assured_address_verified_at: r.assured_address_verified_at ? new Date(r.assured_address_verified_at).toISOString() : null,
+      consent_location_last_latitude: r.consent_location_last_latitude === null || r.consent_location_last_latitude === undefined ? null : Number(r.consent_location_last_latitude),
+      consent_location_last_longitude: r.consent_location_last_longitude === null || r.consent_location_last_longitude === undefined ? null : Number(r.consent_location_last_longitude),
+      consent_location_last_accuracy_m: r.consent_location_last_accuracy_m === null || r.consent_location_last_accuracy_m === undefined ? null : Number(r.consent_location_last_accuracy_m),
+      consent_location_last_status: r.consent_location_last_status ?? null,
+      consent_location_last_distance_m: r.consent_location_last_distance_m === null || r.consent_location_last_distance_m === undefined ? null : Number(r.consent_location_last_distance_m),
+      consent_location_last_captured_at: r.consent_location_last_captured_at ? new Date(r.consent_location_last_captured_at).toISOString() : null,
+      consent_location_last_photo_sha256: r.consent_location_last_photo_sha256 ?? null,
+      consent_location_last_evidence_id: r.consent_location_last_evidence_id ?? null,
     }));
 
     this.state.claims_preview = claimsRes.rows.map((r) => ({
@@ -847,6 +855,76 @@ export class NahaShieldStore {
       .sort((x, y) => (x.at < y.at ? 1 : -1));
   }
 
+  /** Record the latest location assessment while keeping raw coordinates server-private. */
+  async recordConsentLocationCapture(params: {
+    policy_id: string;
+    latitude: number;
+    longitude: number;
+    accuracy_m: number;
+    status: 'consistent' | 'discrepancy' | 'inconclusive';
+    distance_m: number | null;
+    photo_sha256: string;
+    evidence_id: string;
+    captured_at: string;
+    actor_role: RoleId;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const policy = this.state.consent_policies.find((p) => p.policy_id === params.policy_id);
+    if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
+    if (!/^[a-f0-9]{64}$/.test(params.photo_sha256) || !/^EVD-\\d{4,}$/.test(params.evidence_id)) {
+      throw new Error('Location evidence reference is invalid.');
+    }
+    policy.consent_location_last_latitude = params.latitude;
+    policy.consent_location_last_longitude = params.longitude;
+    policy.consent_location_last_accuracy_m = params.accuracy_m;
+    policy.consent_location_last_status = params.status;
+    policy.consent_location_last_distance_m = params.distance_m;
+    policy.consent_location_last_captured_at = params.captured_at;
+    policy.consent_location_last_photo_sha256 = params.photo_sha256;
+    policy.consent_location_last_evidence_id = params.evidence_id;
+    if (this.pool) {
+      await this.pool.query(
+        `UPDATE consent_policies
+         SET consent_location_last_latitude=$1, consent_location_last_longitude=$2,
+             consent_location_last_accuracy_m=$3, consent_location_last_status=$4,
+             consent_location_last_distance_m=$5, consent_location_last_captured_at=$6,
+             consent_location_last_photo_sha256=$7, consent_location_last_evidence_id=$8,
+             updated_at=NOW()
+         WHERE policy_id=$9 AND org_id=$10`,
+        [params.latitude, params.longitude, params.accuracy_m, params.status, params.distance_m,
+         params.captured_at, params.photo_sha256, params.evidence_id, policy.policy_id, DEFAULT_ORG_ID],
+      );
+    }
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.actor_id,
+      action: 'CONSENT_LOCATION_CAPTURE_RECORDED',
+      object_type: 'consent_policy',
+      object_id: policy.policy_id,
+      details: {
+        location_status: params.status,
+        distance_m: params.distance_m,
+        accuracy_m: Math.round(params.accuracy_m),
+        photo_sha256: params.photo_sha256,
+        evidence_id: params.evidence_id,
+        captured_at: params.captured_at,
+        exact_coordinates_withheld: true,
+      },
+    });
+    return {
+      policy_id: policy.policy_id,
+      status: params.status,
+      distance_m: params.distance_m,
+      accuracy_m: params.accuracy_m,
+      captured_at: params.captured_at,
+      evidence_id: params.evidence_id,
+      photo_sha256: params.photo_sha256,
+    };
+  }
+
   /** Return a policy's private address point only to trusted server-side handlers. */
   getConsentAddressReference(policyId: string): {
     latitude: number; longitude: number; accuracy_m: number | null; source: string | null;
@@ -937,6 +1015,8 @@ export class NahaShieldStore {
         assured_address_latitude: _lat,
         assured_address_longitude: _lon,
         assured_address_accuracy_m: _accuracy,
+        consent_location_last_latitude: _captureLat,
+        consent_location_last_longitude: _captureLon,
         ...safePolicy
       } = policy;
       return { ...safePolicy, assured_address_reference_set: hasReference };
