@@ -55,7 +55,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
   const [latitude, setLatitude] = React.useState('');
   const [longitude, setLongitude] = React.useState('');
   const [accuracy, setAccuracy] = React.useState('20');
-  const [source, setSource] = React.useState('Insurer-verified geocode / proof-of-address check');
+  const [source, setSource] = React.useState('');
   const [cameraReady, setCameraReady] = React.useState(false);
   const [gpsAccuracy, setGpsAccuracy] = React.useState<number | null>(null);
   const [acknowledged, setAcknowledged] = React.useState(false);
@@ -227,7 +227,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
         <form className="mt-4 grid gap-3" onSubmit={saveAddressReference} data-testid="consent-address-reference-form">
           <div>
             <h4 className="font-semibold">1. Set the insurer-verified residential reference</h4>
-            <p className="v2-muted v2-small">Enter the address from the insurer's policy/application record and coordinates from an approved geocoding or field-verification process. Do not use an agent's current location as a substitute.</p>
+            <p className="v2-muted v2-small">Enter the address from the insurer's policy/application record and coordinates from the insurer's approved geocoding or field-verification process. ClaimTrace records the stated source; it does not independently validate the geocoder or property point.</p>
           </div>
           <label className="grid gap-1 text-sm">
             Declared residential address
@@ -245,7 +245,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
             </label>
           </div>
           <label className="grid gap-1 text-sm">How was this address point established?
-            <input className="v2-input" required minLength={4} maxLength={120} value={source} onChange={(e) => setSource(e.target.value)} />
+            <input className="v2-input" required minLength={4} maxLength={120} value={source} onChange={(e) => setSource(e.target.value)} placeholder="For example: approved geocoder plus proof-of-address review" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <button className="v2-btn v2-btn-primary" type="submit" disabled={busy}>Save verified address reference</button>
