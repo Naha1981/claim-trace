@@ -1501,7 +1501,7 @@ async function startServer() {
     }
     try {
       const result = await store.setConsentAddressReference({
-        policy_id: policyId, latitude, longitude, accuracy_m: accuracy, source,
+        policy_id: policyId, address: String(req.body?.address || ''), latitude, longitude, accuracy_m: accuracy, source,
         actor_role: actor.role, actor_id: actor.userId,
       });
       res.status(201).json({ ok: true, address_reference: result, exact_coordinates_returned: false });
