@@ -1594,7 +1594,7 @@ async function startServer() {
         source_adapter: 'ClaimTrace Consent Assurance · browser camera + device-reported GPS',
         uploader_id: actor.userId,
         actor_role: actor.role,
-        access_authority: 'Insurer-authorised consent verification; purpose and lawful basis require insurer approval',
+        access_authority: 'Authenticated insurer evidence-writer session; lawful purpose and basis pending insurer approval',
         attachment_meta: processed.meta,
         original_bytes: bytes,
       });
@@ -1618,7 +1618,8 @@ async function startServer() {
         },
         evidence: { evidence_id: item.evidence_id, sha256: photoHash, original_stored: item.original_stored === true },
         recorded,
-        human_review_required: assessment.status !== 'consistent',
+        human_review_required: true,
+        additional_location_review_required: assessment.status !== 'consistent',
         consent_proof_note: 'Location consistency is supporting evidence only. Informed consent must be captured and assessed separately.',
         exact_coordinates_returned: false,
       });
