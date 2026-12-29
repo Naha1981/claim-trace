@@ -234,7 +234,8 @@ export function buildEntityMatchCandidates(
 
   const all = [...focus, ...comparison];
   const tenants = new Set(all.map((p) => String(p?.tenant_id ?? "").trim()).filter(Boolean));
-  if (tenants.size > 1 || (all.length > 0 && tenants.size !== 1)) {
+  const hasMissingTenant = all.some((p) => !String(p?.tenant_id ?? "").trim());
+  if (hasMissingTenant || tenants.size > 1 || (all.length > 0 && tenants.size !== 1)) {
     return result("not_run", "TENANT_SCOPE_MISMATCH", focus.length, comparison.length, threshold);
   }
   const focusClaims = new Set(focus.map((p) => String(p?.claim_ref ?? "")));
