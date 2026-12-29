@@ -64,7 +64,26 @@ const ClaimsPreviewView = lazyNamed(() => import('./components/ClaimsPreviewView
 const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/EnterpriseWorkspace'), 'EnterpriseWorkspace');
 
 export default function App() {
-  React.useEffect(()=>{fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(j=>{const mine=document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];if(mine&&j.build_id&&j.build_id!==mine&&!sessionStorage.getItem('ct-reloaded')){sessionStorage.setItem('ct-reloaded','1');const u=new URL(location.href);u.searchParams.set('v',j.build_id);location.replace(u.toString())}}).catch(()=>{})},[]);
+  React.useEffect(() => {
+    // A tab left open across a deploy keeps running the previous build's chunks in memory;
+    // reloading it is how it heals. Cooldown (not once-per-session): a tab that already
+    // healed once must heal again on the NEXT deploy too, or it stays stuck on a dead shell
+    // (the Dec 2026 vault crash). Bounded at one reload per 5 minutes so a build-id
+    // mismatch can never loop.
+    fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(j => {
+      const mine = document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];
+      const last = Number(sessionStorage.getItem('ct-reloaded') ?? 0);
+      if (mine && j.build_id && j.build_id !== mine && Date.now() - last > 300_000) {
+        sessionStorage.setItem('ct-reloaded', String(Date.now()));
+        const u = new URL(location.href);
+        u.searchParams.set('v', j.build_id);
+        location.replace(u.toString());
+      }
+    }).catch(() => {});
+    // If an older field-capture service worker is controlling this tab, pull its update now
+    // (the current shell is network-first; a cache-first predecessor can serve a dead deploy's chunks).
+    navigator.serviceWorker?.getRegistration('/').then(r => { void r?.update(); }).catch(() => {});
+  }, []);
   React.useEffect(() => { installErrorReporting(); }, []);
   const dataMode = useDataMode();
   // UX v2 switch (UI_V2, off by default). Off: every screen exactly as before.
