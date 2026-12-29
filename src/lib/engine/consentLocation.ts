@@ -64,14 +64,14 @@ export function assessConsentLocation(input: {
   if (reference.accuracy_m === null || capture.accuracy_m === null) {
     return inconclusive('GPS accuracy is missing; location cannot be assessed reliably.');
   }
-  if (reference.accuracy_m > 150 || capture.accuracy_m > 150) {
-    return inconclusive('GPS accuracy is too coarse for a residential-property comparison.');
+  if (reference.accuracy_m > 50 || capture.accuracy_m > 50) {
+    return inconclusive('GPS accuracy is too coarse for a residential address-point comparison.');
   }
 
   const distance = distanceBetweenPointsMeters(reference, capture);
   const uncertainty = reference.accuracy_m + capture.accuracy_m;
-  const matchRadius = Math.max(100, uncertainty + 30);
-  const discrepancyRadius = Math.max(500, uncertainty + 250);
+  const matchRadius = Math.max(30, uncertainty + 15);
+  const discrepancyRadius = Math.max(250, uncertainty + 100);
   const roundedDistance = Math.round(distance);
 
   if (distance <= matchRadius) {
