@@ -1495,8 +1495,8 @@ async function startServer() {
     const accuracy = Number(req.body?.accuracy_m);
     const source = String(req.body?.source || '').trim().slice(0, 120);
     if (!policyId || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 150 || source.length < 4) {
-      res.status(400).json({ error: 'Policy, valid coordinates, GPS accuracy of 150 metres or better, and a reference source are required.' });
+        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 50 || source.length < 4) {
+      res.status(400).json({ error: 'Policy, valid coordinates, GPS accuracy of 50 metres or better, and a reference source are required.' });
       return;
     }
     try {
