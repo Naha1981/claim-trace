@@ -18,6 +18,7 @@ import './redesign.css';
 import './polish.css';
 import './unify.css';
 import './shell.css';
+import './components/ClaimEvidenceVaultDashboard.css';
 import './design.css';
 import './glance.css';
 import {installChunkReload} from './lib/chunkReload.ts';

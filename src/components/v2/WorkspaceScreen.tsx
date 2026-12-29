@@ -4,10 +4,15 @@ import { fetchRoutingDetail, useClaimRouting, type RoutingDetail, type RoutingRe
 import { explanationFor } from '../../lib/engine/routing/explanations';
 import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
-import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
+import type { ClaimPreviewRecord, EvidenceItemRecord, RoleId } from '../../lib/engine/types';
 import type { CheckResult, RouteLight } from '../../lib/engine/routing/types';
 import { WorkspaceFindingReviewDesk } from '../WorkspaceFindingReviewDesk';
 import { ClaimInvestigationPanel } from '../ClaimInvestigationPanel';
+import {
+  ClaimEvidenceVaultDashboard,
+  ClaimForensicPillarStrip,
+  type ForensicPillarId,
+} from '../ClaimEvidenceVaultDashboard';
 import { HonestStatus, RouteIcon, StateIcon } from './Status';
 import { BackLink, V2Link } from './bits';
 import { EvidenceDrawer } from './EvidenceDrawer';
@@ -35,12 +40,27 @@ export type Dossier = RoutingDetail & {
   timing?: { commencement_date: Fact; cover_effective_date: Fact; death_date: Fact; death_type: Fact } | null;
 };
 
-export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole = 'head_of_forensics' }: { claimRef: string; claims: ClaimPreviewRecord[]; onNavigate: (r: string) => void; demo: boolean; activeRole?: RoleId }) {
+export function WorkspaceScreen({
+  claimRef,
+  claims,
+  vaultItems = [],
+  onNavigate,
+  demo,
+  activeRole = 'head_of_forensics',
+}: {
+  claimRef: string;
+  claims: ClaimPreviewRecord[];
+  vaultItems?: EvidenceItemRecord[];
+  onNavigate: (r: string) => void;
+  demo: boolean;
+  activeRole?: RoleId;
+}) {
   const [d, setD] = React.useState<Dossier | null>(null);
   const [error, setError] = React.useState('');
   const [errorCode, setErrorCode] = React.useState('');
   const [view, setView] = React.useState<'report' | 'sections' | 'dossier'>('report');
-  const [wsTab, setWsTab] = React.useState<'case' | 'docs'>('case');
+  const [wsTab, setWsTab] = React.useState<'case' | 'vault' | 'docs'>('case');
+  const [focusedPillar, setFocusedPillar] = React.useState<ForensicPillarId>(1);
   const [pdfNote, setPdfNote] = React.useState('');
   const routing = useClaimRouting();
   const orgName = useV2OrgName();
@@ -60,17 +80,70 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
   const tabBar = (
     <div className="v2-pills" role="tablist" aria-label="Workspace view">
       <button type="button" role="tab" aria-selected={wsTab === 'case'} className={`v2-pill${wsTab === 'case' ? ' is-on' : ''}`} onClick={() => setWsTab('case')}>Case overview</button>
+      <button type="button" role="tab" aria-selected={wsTab === 'vault'} className={`v2-pill${wsTab === 'vault' ? ' is-on' : ''}`} onClick={() => setWsTab('vault')}>Evidence Vault</button>
       <button type="button" role="tab" aria-selected={wsTab === 'docs'} className={`v2-pill${wsTab === 'docs' ? ' is-on' : ''}`} onClick={() => setWsTab('docs')}>Documents &amp; evidence</button>
     </div>
   );
 
   if (!claimRef) return <ClaimPicker onNavigate={onNavigate} tabBar={tabBar} wsTab={wsTab} activeRole={activeRole} />;
-  if (wsTab === 'docs') {
-    const claimRow = claims.find((c) => c.claim_id === claimRef);
+  const claim = claims.find((c) => c.claim_id === claimRef);
+  const sample = Boolean(d?.sample) || demo;
+  // Slice 9: the dossier opens from the same object as this page. Opening it and printing it are both
+  // audited; a signed-in person cannot open or print it if the audit record could not be written.
+  const audited = async (action: 'download_pdf' | 'print') => {
+    try { await auditUi(action, { claim_ref: claimRef }); }
+    catch (e) { if (storedAuth() || !sample) throw e; /* signed-out sample preview: no person to record */ }
+  };
+  const pdf = async () => {
+    setPdfNote('');
+    try { await audited('download_pdf'); setView('dossier'); window.scrollTo?.(0, 0); }
+    catch { setPdfNote('The dossier could not be recorded in the audit trail, so it was not opened. Try again.'); }
+  };
+  // Print A4: the same audited dossier, with the print window opened straight away.
+  const printA4 = async () => {
+    setPdfNote('');
+    try { await audited('print'); setView('dossier'); window.setTimeout(() => { try { window.print(); } catch { /* the dossier stays on screen */ } }, 600); }
+    catch { setPdfNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); }
+  };
+
+  if (view === 'dossier' && d) {
+    const who = storedAuth();
+    return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || (preview ? DEMO_PREVIEW_ROLE_LABEL : 'Sample visitor (not signed in)'), preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
+      onBack={() => setView('report')} onPrint={() => audited('print')} />;
+  }
+
+  if (wsTab === 'vault') {
     return (
       <div className="v2-page v2-workspace">
         <BackLink onNavigate={onNavigate} />
         {tabBar}
+        <ClaimEvidenceVaultDashboard
+          claimRef={claimRef}
+          detail={d}
+          claimRow={claim}
+          vaultItems={vaultItems}
+          initialPillar={focusedPillar}
+          onOpenDossier={d ? () => void pdf() : undefined}
+          onNavigate={onNavigate}
+        />
+      </div>
+    );
+  }
+
+  if (wsTab === 'docs') {
+    return (
+      <div className="v2-page v2-workspace">
+        <BackLink onNavigate={onNavigate} />
+        {tabBar}
+        <ClaimEvidenceVaultDashboard
+          claimRef={claimRef}
+          detail={d}
+          claimRow={claim}
+          vaultItems={vaultItems}
+          initialPillar={focusedPillar}
+          onOpenDossier={d ? () => void pdf() : undefined}
+          onNavigate={onNavigate}
+        />
         <ClaimDocumentsPanel claimRef={claimRef} detail={d} preview={preview} onNavigate={onNavigate} />
         <ClaimInvestigationPanel
           claimRef={claimRef}
@@ -78,7 +151,7 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
           documents={d?.documents ?? claimDocuments(claimRef)}
           previewClaims={claims}
           claimDeathDate={d?.timing?.death_date?.value ?? null}
-          claimSubmittedAt={claimRow?.submitted_at ?? null}
+          claimSubmittedAt={claim?.submitted_at ?? null}
           onNavigate={onNavigate}
         />
         {!preview && <WorkspaceFindingReviewDesk key={`${activeRole}:${claimRef}`} role={activeRole} />}
@@ -86,7 +159,6 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
     );
   }
 
-  const claim = claims.find((c) => c.claim_id === claimRef);
   // Rule-hit summary, carried over from the case workspace (same five signals, same honest wording):
   // a count of rules that fired, never a probability. A person decides.
   const flags = claim ? claimFlags(claim) : [];
@@ -107,6 +179,7 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
     return (
       <div className="v2-page">
         <BackLink onNavigate={onNavigate} />
+        {tabBar}
         <p role="alert" className="v2-note is-warn">{claimRef}: {error}</p>
         {errorCode === 'NOT_YET_ASSESSED' ? ruleHits : null}
       </div>
@@ -116,34 +189,24 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
 
   const light = d.claim.light;
   const perms = routing.data?.permissions ?? { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false };
-  const sample = Boolean(d.sample) || demo;
   const days = claim ? rankByDeadline([claim], new Date().toISOString())[0]?.daysLeft : undefined;
   const subline = [claim?.deceased_alias, rand(d.claim.amount_cents), d.claim.policy_ref,
     days === undefined ? null : days <= 0 ? 'Claim clock overdue' : `${days} business day${days === 1 ? '' : 's'} left on the claim clock`,
     sample ? 'Synthetic data' : null].filter(Boolean).join('. ') + '.';
-  // Slice 9: the dossier opens from the same object as this page. Opening it and printing it are both
-  // audited; a signed-in person cannot open or print it if the audit record could not be written.
-  const audited = async (action: 'download_pdf' | 'print') => {
-    try { await auditUi(action, { claim_ref: claimRef }); }
-    catch (e) { if (storedAuth() || !sample) throw e; /* signed-out sample preview: no person to record */ }
-  };
-  const pdf = async () => {
-    setPdfNote('');
-    try { await audited('download_pdf'); setView('dossier'); window.scrollTo?.(0, 0); }
-    catch { setPdfNote('The dossier could not be recorded in the audit trail, so it was not opened. Try again.'); }
-  };
-  // Print A4: the same audited dossier, with the print window opened straight away.
-  const printA4 = async () => {
-    setPdfNote('');
-    try { await audited('print'); setView('dossier'); window.setTimeout(() => { try { window.print(); } catch { /* the dossier stays on screen */ } }, 600); }
-    catch { setPdfNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); }
-  };
   const extras = preview ? <PreviewWorkspaceExtras d={d} onPdf={() => void pdf()} onPrint={() => void printA4()} onNavigate={onNavigate} /> : null;
-  if (view === 'dossier') {
-    const who = storedAuth();
-    return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || (preview ? DEMO_PREVIEW_ROLE_LABEL : 'Sample visitor (not signed in)'), preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
-      onBack={() => setView('report')} onPrint={() => audited('print')} />;
-  }
+  const vaultCountForClaim = vaultItems.filter((it) => it.case_ref === claimRef).length;
+  const pillarStrip = (
+    <ClaimForensicPillarStrip
+      claimRef={claimRef}
+      detail={d}
+      claimRow={claim}
+      vaultCount={vaultCountForClaim}
+      onOpenVault={(p) => {
+        if (p) setFocusedPillar(p);
+        setWsTab('vault');
+      }}
+    />
+  );
 
   const banner = (
     <section className={`v2-banner is-${light}`} data-testid="v2-claim-banner" data-light={light}>
@@ -155,13 +218,14 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo, activeRole
     </section>
   );
 
-  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{tabBar}{banner}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
-  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{tabBar}{banner}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
+  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{tabBar}{banner}{pillarStrip}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
+  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{tabBar}{banner}{pillarStrip}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
   return (
     <div className="v2-page v2-workspace">
       <BackLink onNavigate={onNavigate} label={light === 'green' || light === 'not_assessed' ? 'Back to the summary' : 'Back to Daily Triage'} {...(light === 'green' || light === 'not_assessed' ? { href: `/case-workspace?claim=${encodeURIComponent(claimRef)}` } : {})} />
       {tabBar}
       {banner}
+      {pillarStrip}
       {extras}
       {ruleHits}
       <Sections d={d} claimRef={claimRef} perms={perms} onChanged={load} onNavigate={onNavigate} />
@@ -224,7 +288,7 @@ function InvestigatorQuestions({ d, review }: { d: Dossier; review: RoutingRevie
   );
 }
 
-function ClaimPicker({ onNavigate, tabBar, wsTab, activeRole }: { onNavigate: (r: string) => void; tabBar: React.ReactNode; wsTab: 'case' | 'docs'; activeRole: RoleId }) {
+function ClaimPicker({ onNavigate, tabBar, wsTab, activeRole }: { onNavigate: (r: string) => void; tabBar: React.ReactNode; wsTab: 'case' | 'vault' | 'docs'; activeRole: RoleId }) {
   const preview = useDemoPreview();
   return (
     <div className="v2-page">
