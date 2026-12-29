@@ -184,6 +184,14 @@ export interface ConsentPolicyInput {
   preferred_language: ConsentLanguage;
   duress_alert: boolean;
   cert_hash?: string | null;
+  /** Private server-side reference coordinates; never returned by the public bootstrap. */
+  assured_address_latitude?: number | null;
+  assured_address_longitude?: number | null;
+  assured_address_accuracy_m?: number | null;
+  assured_address_source?: string | null;
+  assured_address_verified_at?: string | null;
+  /** Safe public indicator; exact home coordinates are deliberately redacted. */
+  assured_address_reference_set?: boolean;
   /** Optional sample attribute strictly ignored by PEPUDA-compliant consent rules */
   assured_age_band?: string;
 }
