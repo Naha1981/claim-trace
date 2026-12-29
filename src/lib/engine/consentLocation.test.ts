@@ -39,17 +39,17 @@ test('materially distant capture is a discrepancy, not a fraud finding', () => {
 test('the uncertainty band remains inconclusive', () => {
   const result = assessConsentLocation({
     reference: point(-26.2041, 28.0473, 10),
-    capture: point(-26.2060, 28.0473, 10),
+    capture: point(-26.2048, 28.0473, 10),
   });
   assert.equal(result.status, 'inconclusive');
-  assert.ok((result.distance_m ?? 0) > 100);
-  assert.ok((result.distance_m ?? Infinity) < 500);
+  assert.ok((result.distance_m ?? 0) > 30);
+  assert.ok((result.distance_m ?? Infinity) < 250);
 });
 
 test('coarse GPS, missing reference and invalid coordinates never become a match', () => {
   assert.equal(assessConsentLocation({
     reference: point(-26.2041, 28.0473, 10),
-    capture: point(-26.2041, 28.0473, 300),
+    capture: point(-26.2041, 28.0473, 80),
   }).status, 'inconclusive');
   assert.equal(assessConsentLocation({
     reference: null,
