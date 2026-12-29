@@ -192,6 +192,15 @@ export interface ConsentPolicyInput {
   assured_address_verified_at?: string | null;
   /** Safe public indicator; exact home coordinates are deliberately redacted. */
   assured_address_reference_set?: boolean;
+  /** Latest device-reported location assessment; exact coordinates remain server-private. */
+  consent_location_last_latitude?: number | null;
+  consent_location_last_longitude?: number | null;
+  consent_location_last_accuracy_m?: number | null;
+  consent_location_last_status?: 'consistent' | 'discrepancy' | 'inconclusive' | null;
+  consent_location_last_distance_m?: number | null;
+  consent_location_last_captured_at?: string | null;
+  consent_location_last_photo_sha256?: string | null;
+  consent_location_last_evidence_id?: string | null;
   /** Optional sample attribute strictly ignored by PEPUDA-compliant consent rules */
   assured_age_band?: string;
 }
