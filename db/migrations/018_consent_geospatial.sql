@@ -2,6 +2,7 @@
 -- The exact residential reference point is private policy data. The API bootstrap
 -- must expose only whether a reference exists, never the coordinates themselves.
 ALTER TABLE consent_policies
+  ADD COLUMN IF NOT EXISTS assured_residential_address TEXT,
   ADD COLUMN IF NOT EXISTS assured_address_latitude DOUBLE PRECISION,
   ADD COLUMN IF NOT EXISTS assured_address_longitude DOUBLE PRECISION,
   ADD COLUMN IF NOT EXISTS assured_address_accuracy_m DOUBLE PRECISION,
