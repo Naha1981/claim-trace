@@ -221,7 +221,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
       {policy.assured_address_reference_set ? (
         <div className="v2-note mt-3" data-testid="consent-address-reference-ready">
           <strong>Declared address reference is set.</strong> The actual address and exact coordinates are hidden from this dashboard view.
-          {policy.assured_address_source ? <span> Source: {policy.assured_address_source}.</span> : null}
+          <span> Address provenance is retained for authorised review.</span>
         </div>
       ) : (
         <form className="mt-4 grid gap-3" onSubmit={saveAddressReference} data-testid="consent-address-reference-form">
