@@ -44,6 +44,7 @@ test('consent address and capture coordinates stay out of public state and simul
     assert.equal('assured_residential_address' in publicPolicy, false);
     assert.equal('assured_address_latitude' in publicPolicy, false);
     assert.equal('assured_address_longitude' in publicPolicy, false);
+    assert.equal('assured_address_source' in publicPolicy, false);
 
     const item = await store.appendEvidence({
       case_ref: policy.policy_id,
@@ -85,6 +86,7 @@ test('consent address and capture coordinates stay out of public state and simul
     });
     assert.equal('assured_residential_address' in simulation.policy, false);
     assert.equal('assured_address_latitude' in simulation.policy, false);
+    assert.equal('assured_address_source' in simulation.policy, false);
     assert.equal('consent_location_last_latitude' in simulation.policy, false);
   });
 });
