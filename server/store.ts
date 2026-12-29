@@ -874,7 +874,7 @@ export class NahaShieldStore {
     params = cloneCommandData(params);
     const policy = this.state.consent_policies.find((p) => p.policy_id === params.policy_id);
     if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
-    if (!/^[a-f0-9]{64}$/.test(params.photo_sha256) || !/^EVD-\\d{4,}$/.test(params.evidence_id)) {
+    if (!/^[a-f0-9]{64}$/.test(params.photo_sha256) || !/^EVD-\d{4,}$/.test(params.evidence_id)) {
       throw new Error('Location evidence reference is invalid.');
     }
     policy.consent_location_last_latitude = params.latitude;
