@@ -11,7 +11,6 @@
 //          that is unavailable or only simulated). Never green, never red.
 
 import { sha256Hex } from '../vault';
-import { saIdChecksumValid } from '../docForensics';
 import { productTerms, ruleApplies, ruleCounts, type RuleCatalogue, type RuleDef } from './catalogue';
 
 /** True when a name plainly reads as a funeral parlour (raw name — the provider normaliser strips these trade words, so it cannot answer this). Local on purpose: this module must keep importing nothing whose path reads as a model or AI client (routing.test.ts). */
@@ -264,18 +263,10 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
   switch (r.rule_id) {
     case 'S-01': {
       const res = base(r); const fact = f.document_inconsistencies;
-      // Record-fact inconsistencies, independent of attached documents (master reference rows 5/15):
-      // a deceased ID number that fails its check digit, and a claim amount above the sum assured.
+      // Record-fact inconsistency, independent of attached documents (master reference row 15):
+      // a claim amount above the sum assured on the policy schedule. (ID check digits are an
+      // import-time data lead, never a traffic-light downgrade — see the imported-workspace spec.)
       const extras: Array<{ summary: string; evidence_ref: string }> = [];
-      if (usable(f.deceased_id)) {
-        const digits = String(f.deceased_id!.value).replace(/\D/g, '');
-        if (digits && !saIdChecksumValid(digits)) {
-          extras.push({
-            summary: 'Deceased ID number fails its check digit.',
-            evidence_ref: f.deceased_id!.evidence_ref ?? `claims_preview:${f.claim_ref}#identity-document`,
-          });
-        }
-      }
       if (usable(f.sum_assured_cents) && f.amount_cents > Number(f.sum_assured_cents!.value)) {
         extras.push({
           summary: 'Claim amount exceeds the sum assured on the policy schedule.',

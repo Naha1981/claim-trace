@@ -276,7 +276,6 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
     employer_policy: fromFile
       ? (src?.employer_policy !== undefined ? rec(src.employer_policy, `${ref}#policy-schedule`) : undefined)
       : fx?.employer_policy !== undefined ? rec(fx.employer_policy, `${ref}#policy-schedule`) : undefined,
-    deceased_id: fromFile && src?.insured_id ? rec(src.insured_id.replace(/\D/g, ''), `${ref}#identity-document`) : undefined,
     parlour_invoice_ref: fromFile && src?.parlour_invoice_ref ? rec(src.parlour_invoice_ref.trim(), `${ref}#parlour-invoice`) : undefined,
     sum_assured_cents: (() => {
       const raw = fromFile ? src?.sum_assured_zar : undefined;

@@ -164,20 +164,6 @@ test('staff-volume audit flags a person clearing many incomplete claims, and onl
 // ---- Master reference rows 5/11/15/27: ID check digit, invoice duplicates,
 // sum-assured ceiling, interim death certificate -----------------------------
 
-test('a deceased ID number failing its check digit flags S-01 without attached documents', () => {
-  const facts = { ...baseFacts(), deceased_id: rec('7905024612081', 'r-id'), document_inconsistencies: undefined, documents_supplied: undefined };
-  const a = assessClaim(facts, scenarioBook(), cat);
-  const s01 = check(a, 'S-01');
-  assert.equal(s01.status, 'done_flag');
-  assert.match(s01.detail, /check digit/);
-});
-
-test('a valid deceased ID number adds no S-01 inconsistency', () => {
-  const facts = { ...baseFacts(), deceased_id: rec('7905024612080', 'r-id'), document_inconsistencies: undefined, documents_supplied: undefined };
-  const a = assessClaim(facts, scenarioBook(), cat);
-  assert.doesNotMatch(check(a, 'S-01').detail, /check digit/);
-});
-
 test('a claim amount above the sum assured flags S-01', () => {
   const facts = { ...baseFacts(), sum_assured_cents: rec(2_000_000, 'r-sched'), document_inconsistencies: undefined, documents_supplied: undefined };
   const a = assessClaim(facts, scenarioBook(), cat);
@@ -200,7 +186,7 @@ test('the same parlour invoice reference on two claims marks both; a unique refe
   assert.match(check(a, 'S-01').detail, /INV-77/);
 });
 
-test('factsFromPreview carries deceased ID, invoice ref, sum assured and the interim flag', () => {
+test('factsFromPreview carries invoice ref, sum assured and the interim flag', () => {
   const row: ClaimPreviewRecord = {
     claim_id: 'CLM-FILE-2', policy_ref: 'POL-FILE-2', deceased_alias: 'File Person',
     submitted_at: '2026-12-01T00:00:00.000Z', death_to_reg_days: 2, inception_to_death_days: 900,
@@ -209,12 +195,11 @@ test('factsFromPreview carries deceased ID, invoice ref, sum assured and the int
     avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: 25000,
     has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
     routing_source: {
-      product_code: 'SYN-FUN-STD', insured_id: '7905 0246 1208 0', parlour_invoice_ref: 'INV-55',
+      product_code: 'SYN-FUN-STD', parlour_invoice_ref: 'INV-55',
       sum_assured_zar: '180000', interim_death_certificate: true,
     },
   };
   const f = factsFromPreview(row);
-  assert.equal(f.deceased_id?.value, '7905024612080');
   assert.equal(f.parlour_invoice_ref?.value, 'INV-55');
   assert.equal(f.sum_assured_cents?.value, 18_000_000);
   assert.equal(f.interim_death_certificate?.value, true);

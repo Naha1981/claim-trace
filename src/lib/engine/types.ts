@@ -303,8 +303,7 @@ export interface ClaimRoutingSource {
   death_province?: string;
   /** Policy taken through an employer: claim-form Sections G/H then apply. */
   employer_policy?: boolean;
-  /** Deceased identity number and parlour invoice reference from the file (master reference rows 5 and 11). */
-  insured_id?: string;
+  /** Parlour invoice reference from the file (master reference row 11). */
   parlour_invoice_ref?: string;
   /** Sum assured in rand as written on the file (row 15: claim amount compared against it). */
   sum_assured_zar?: string;
