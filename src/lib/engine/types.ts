@@ -184,6 +184,24 @@ export interface ConsentPolicyInput {
   preferred_language: ConsentLanguage;
   duress_alert: boolean;
   cert_hash?: string | null;
+  /** Private server-side reference coordinates; never returned by the public bootstrap. */
+  assured_residential_address?: string | null;
+  assured_address_latitude?: number | null;
+  assured_address_longitude?: number | null;
+  assured_address_accuracy_m?: number | null;
+  assured_address_source?: string | null;
+  assured_address_verified_at?: string | null;
+  /** Safe public indicator; exact home coordinates are deliberately redacted. */
+  assured_address_reference_set?: boolean;
+  /** Latest device-reported location assessment; exact coordinates remain server-private. */
+  consent_location_last_latitude?: number | null;
+  consent_location_last_longitude?: number | null;
+  consent_location_last_accuracy_m?: number | null;
+  consent_location_last_status?: 'consistent' | 'discrepancy' | 'inconclusive' | null;
+  consent_location_last_distance_m?: number | null;
+  consent_location_last_captured_at?: string | null;
+  consent_location_last_photo_sha256?: string | null;
+  consent_location_last_evidence_id?: string | null;
   /** Optional sample attribute strictly ignored by PEPUDA-compliant consent rules */
   assured_age_band?: string;
 }

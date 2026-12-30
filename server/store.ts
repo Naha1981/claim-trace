@@ -716,6 +716,20 @@ export class NahaShieldStore {
       preferred_language: r.preferred_language,
       duress_alert: Boolean(r.duress_alert),
       cert_hash: r.cert_hash,
+      assured_residential_address: r.assured_residential_address ?? null,
+      assured_address_latitude: r.assured_address_latitude === null || r.assured_address_latitude === undefined ? null : Number(r.assured_address_latitude),
+      assured_address_longitude: r.assured_address_longitude === null || r.assured_address_longitude === undefined ? null : Number(r.assured_address_longitude),
+      assured_address_accuracy_m: r.assured_address_accuracy_m === null || r.assured_address_accuracy_m === undefined ? null : Number(r.assured_address_accuracy_m),
+      assured_address_source: r.assured_address_source ?? null,
+      assured_address_verified_at: r.assured_address_verified_at ? new Date(r.assured_address_verified_at).toISOString() : null,
+      consent_location_last_latitude: r.consent_location_last_latitude === null || r.consent_location_last_latitude === undefined ? null : Number(r.consent_location_last_latitude),
+      consent_location_last_longitude: r.consent_location_last_longitude === null || r.consent_location_last_longitude === undefined ? null : Number(r.consent_location_last_longitude),
+      consent_location_last_accuracy_m: r.consent_location_last_accuracy_m === null || r.consent_location_last_accuracy_m === undefined ? null : Number(r.consent_location_last_accuracy_m),
+      consent_location_last_status: r.consent_location_last_status ?? null,
+      consent_location_last_distance_m: r.consent_location_last_distance_m === null || r.consent_location_last_distance_m === undefined ? null : Number(r.consent_location_last_distance_m),
+      consent_location_last_captured_at: r.consent_location_last_captured_at ? new Date(r.consent_location_last_captured_at).toISOString() : null,
+      consent_location_last_photo_sha256: r.consent_location_last_photo_sha256 ?? null,
+      consent_location_last_evidence_id: r.consent_location_last_evidence_id ?? null,
     }));
 
     this.state.claims_preview = claimsRes.rows.map((r) => ({
@@ -841,6 +855,144 @@ export class NahaShieldStore {
       .sort((x, y) => (x.at < y.at ? 1 : -1));
   }
 
+  /** Record the latest location assessment while keeping raw coordinates server-private. */
+  async recordConsentLocationCapture(params: {
+    policy_id: string;
+    latitude: number;
+    longitude: number;
+    accuracy_m: number;
+    status: 'consistent' | 'discrepancy' | 'inconclusive';
+    distance_m: number | null;
+    photo_sha256: string;
+    evidence_id: string;
+    captured_at: string;
+    actor_role: RoleId;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const policy = this.state.consent_policies.find((p) => p.policy_id === params.policy_id);
+    if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
+    if (!/^[a-f0-9]{64}$/.test(params.photo_sha256) || !/^EVD-\d{4,}$/.test(params.evidence_id)) {
+      throw new Error('Location evidence reference is invalid.');
+    }
+    policy.consent_location_last_latitude = params.latitude;
+    policy.consent_location_last_longitude = params.longitude;
+    policy.consent_location_last_accuracy_m = params.accuracy_m;
+    policy.consent_location_last_status = params.status;
+    policy.consent_location_last_distance_m = params.distance_m;
+    policy.consent_location_last_captured_at = params.captured_at;
+    policy.consent_location_last_photo_sha256 = params.photo_sha256;
+    policy.consent_location_last_evidence_id = params.evidence_id;
+    if (this.pool) {
+      await this.pool.query(
+        `UPDATE consent_policies
+         SET consent_location_last_latitude=$1, consent_location_last_longitude=$2,
+             consent_location_last_accuracy_m=$3, consent_location_last_status=$4,
+             consent_location_last_distance_m=$5, consent_location_last_captured_at=$6,
+             consent_location_last_photo_sha256=$7, consent_location_last_evidence_id=$8,
+             updated_at=NOW()
+         WHERE policy_id=$9 AND org_id=$10`,
+        [params.latitude, params.longitude, params.accuracy_m, params.status, params.distance_m,
+         params.captured_at, params.photo_sha256, params.evidence_id, policy.policy_id, DEFAULT_ORG_ID],
+      );
+    }
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.actor_id,
+      action: 'CONSENT_LOCATION_CAPTURE_RECORDED',
+      object_type: 'consent_policy',
+      object_id: policy.policy_id,
+      details: {
+        location_status: params.status,
+        distance_m: params.distance_m,
+        accuracy_m: Math.round(params.accuracy_m),
+        photo_sha256: params.photo_sha256,
+        evidence_id: params.evidence_id,
+        captured_at: params.captured_at,
+        exact_coordinates_withheld: true,
+      },
+    });
+    return cloneCommandData({
+      policy_id: policy.policy_id,
+      status: params.status,
+      distance_m: params.distance_m,
+      accuracy_m: params.accuracy_m,
+      captured_at: params.captured_at,
+      evidence_id: params.evidence_id,
+      photo_sha256: params.photo_sha256,
+    });
+  }
+
+  /** Return a policy's private address point only to trusted server-side handlers. */
+  getConsentAddressReference(policyId: string): {
+    latitude: number; longitude: number; accuracy_m: number | null; source: string | null;
+  } | null {
+    this.assertUsable();
+    const policy = this.state.consent_policies.find((p) => p.policy_id === policyId);
+    if (!policy || !Number.isFinite(policy.assured_address_latitude) || !Number.isFinite(policy.assured_address_longitude)) return null;
+    return {
+      latitude: Number(policy.assured_address_latitude),
+      longitude: Number(policy.assured_address_longitude),
+      accuracy_m: Number.isFinite(policy.assured_address_accuracy_m) ? Number(policy.assured_address_accuracy_m) : null,
+      source: policy.assured_address_source ?? null,
+    };
+  }
+
+  /** Save an insurer-verified address point. Exact coordinates are never written to audit details. */
+  async setConsentAddressReference(params: {
+    policy_id: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    accuracy_m: number;
+    source: string;
+    actor_role: RoleId;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const policy = this.state.consent_policies.find((p) => p.policy_id === params.policy_id);
+    if (!policy) throw new Error(`Policy ${params.policy_id} not found`);
+    if (!Number.isFinite(params.latitude) || params.latitude < -90 || params.latitude > 90 ||
+        !Number.isFinite(params.longitude) || params.longitude < -180 || params.longitude > 180 ||
+        !Number.isFinite(params.accuracy_m) || params.accuracy_m < 0 || params.accuracy_m > 50) {
+      throw new Error('Enter valid coordinates and a GPS accuracy of 50 metres or better.');
+    }
+    const address = params.address.trim().slice(0, 500);
+    if (address.length < 8) throw new Error('Enter the residential address supplied for this insured person.');
+    const source = params.source.trim().slice(0, 120);
+    if (source.length < 4) throw new Error('Describe how the address location was established.');
+    const verifiedAt = this.now().toISOString();
+    policy.assured_residential_address = address;
+    policy.assured_address_latitude = params.latitude;
+    policy.assured_address_longitude = params.longitude;
+    policy.assured_address_accuracy_m = params.accuracy_m;
+    policy.assured_address_source = source;
+    policy.assured_address_verified_at = verifiedAt;
+    if (this.pool) {
+      await this.pool.query(
+        `UPDATE consent_policies
+         SET assured_residential_address=$1, assured_address_latitude=$2, assured_address_longitude=$3,
+             assured_address_accuracy_m=$4, assured_address_source=$5,
+             assured_address_verified_at=$6, updated_at=NOW()
+         WHERE policy_id=$7 AND org_id=$8`,
+        [address, params.latitude, params.longitude, params.accuracy_m, source, verifiedAt, policy.policy_id, DEFAULT_ORG_ID],
+      );
+    }
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.actor_id,
+      action: 'CONSENT_ADDRESS_REFERENCE_SET',
+      object_type: 'consent_policy',
+      object_id: policy.policy_id,
+      details: { address_reference_updated: true, source, accuracy_m: Math.round(params.accuracy_m), verified_at: verifiedAt, address_and_exact_coordinates_withheld: true },
+    });
+    return cloneCommandData({ policy_id: policy.policy_id, reference_set: true, accuracy_m: params.accuracy_m, source, verified_at: verifiedAt });
+  }
+
   getSnapshot(): AppStateSnapshot & {
     users: typeof SYNTHETIC_USERS;
     guardrails: typeof COMPLIANCE_GUARDRAILS;
@@ -850,7 +1002,7 @@ export class NahaShieldStore {
   } {
     this.assertUsable();
     // Read models must not export aliases into mutable state or shared metadata.
-    return structuredClone({
+    const publicState = structuredClone({
       ...this.state,
       // Older builds wrote a placeholder ledger row for every uploaded claim. Nobody decided those
       // claims, so the rows are hidden from every ledger and savings figure (stored bytes untouched).
@@ -861,6 +1013,22 @@ export class NahaShieldStore {
       vault_verification: verifyEvidenceChain(this.state.evidence_items),
       tamper_simulated: this.state.tamper_backup_items !== null,
     });
+    publicState.consent_policies = publicState.consent_policies.map((policy) => {
+      const hasReference = Number.isFinite(policy.assured_address_latitude) && Number.isFinite(policy.assured_address_longitude);
+      const {
+        assured_address_latitude: _lat,
+        assured_address_longitude: _lon,
+        assured_residential_address: _address,
+        assured_address_accuracy_m: _accuracy,
+        assured_address_source: _addressSource,
+        assured_address_verified_at: _addressVerifiedAt,
+        consent_location_last_latitude: _captureLat,
+        consent_location_last_longitude: _captureLon,
+        ...safePolicy
+      } = policy;
+      return { ...safePolicy, assured_address_reference_set: hasReference };
+    });
+    return publicState;
   }
 
   // Command boundaries own caller data before any await and detach results.
@@ -1872,8 +2040,22 @@ export class NahaShieldStore {
       params.actor_id,
     );
 
+    const {
+      assured_residential_address: _address,
+      assured_address_latitude: _addressLat,
+      assured_address_longitude: _addressLon,
+      assured_address_accuracy_m: _addressAccuracy,
+      assured_address_source: _addressSource,
+      assured_address_verified_at: _addressVerifiedAt,
+      consent_location_last_latitude: _captureLat,
+      consent_location_last_longitude: _captureLon,
+      ...safePolicy
+    } = policy;
     return cloneCommandData({
-      policy,
+      policy: {
+        ...safePolicy,
+        assured_address_reference_set: Number.isFinite(policy.assured_address_latitude) && Number.isFinite(policy.assured_address_longitude),
+      },
       evidenceItem,
       newly_triggered_alerts: newlyTriggeredAlerts,
       external_screen_message:
