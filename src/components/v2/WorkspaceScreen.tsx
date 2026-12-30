@@ -4,7 +4,8 @@ import { fetchRoutingDetail, useClaimRouting, type RoutingDetail, type RoutingRe
 import { explanationFor } from '../../lib/engine/routing/explanations';
 import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
-import type { ClaimPreviewRecord, EvidenceItemRecord, RoleId } from '../../lib/engine/types';
+import type { ClaimPreviewRecord, ConsentPolicyInput, EvidenceItemRecord, RoleId } from '../../lib/engine/types';
+import { RemoveImportedClaimPanel } from '../claims/RemoveImportedRecords';
 import type { CheckResult, RouteLight } from '../../lib/engine/routing/types';
 import { WorkspaceFindingReviewDesk } from '../WorkspaceFindingReviewDesk';
 import { ClaimInvestigationPanel } from '../ClaimInvestigationPanel';
@@ -47,6 +48,7 @@ export function WorkspaceScreen({
   onNavigate,
   demo,
   activeRole = 'head_of_forensics',
+  consentPolicies,
 }: {
   claimRef: string;
   claims: ClaimPreviewRecord[];
@@ -54,6 +56,7 @@ export function WorkspaceScreen({
   onNavigate: (r: string) => void;
   demo: boolean;
   activeRole?: RoleId;
+  consentPolicies?: ConsentPolicyInput[];
 }) {
   const [d, setD] = React.useState<Dossier | null>(null);
   const [error, setError] = React.useState('');
@@ -208,6 +211,16 @@ export function WorkspaceScreen({
     />
   );
 
+  const withdrawal = claim ? (
+    <RemoveImportedClaimPanel
+      claim={claim}
+      activeRole={activeRole}
+      hasPolicy={(consentPolicies ?? []).some((p) => p.policy_id === claim.policy_ref)}
+      siblingClaimIds={claims.filter((x) => x.policy_ref === claim.policy_ref && x.claim_id !== claim.claim_id).map((x) => x.claim_id)}
+      onRemoved={() => onNavigate('/claims')}
+    />
+  ) : null;
+
   const banner = (
     <section className={`v2-banner is-${light}`} data-testid="v2-claim-banner" data-light={light}>
       <RouteIcon light={light} size={44} />
@@ -218,13 +231,14 @@ export function WorkspaceScreen({
     </section>
   );
 
-  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{tabBar}{banner}{pillarStrip}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
-  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{tabBar}{banner}{pillarStrip}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
+  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{tabBar}{banner}{withdrawal}{pillarStrip}{extras}{ruleHits}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
+  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{tabBar}{banner}{withdrawal}{pillarStrip}{extras}{ruleHits}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
   return (
     <div className="v2-page v2-workspace">
       <BackLink onNavigate={onNavigate} label={light === 'green' || light === 'not_assessed' ? 'Back to the summary' : 'Back to Daily Triage'} {...(light === 'green' || light === 'not_assessed' ? { href: `/case-workspace?claim=${encodeURIComponent(claimRef)}` } : {})} />
       {tabBar}
       {banner}
+      {withdrawal}
       {pillarStrip}
       {extras}
       {ruleHits}

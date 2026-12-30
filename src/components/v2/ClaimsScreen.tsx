@@ -5,7 +5,8 @@ import { useClaimRouting, type RoutingRow } from '../../lib/routing/useClaimRout
 import { ownerShortLabel } from '../../lib/routing/triage';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
 import { plainStatus } from '../../lib/plainLabels';
-import type { ClaimPreviewRecord, RoleId } from '../../lib/engine/types';
+import type { ClaimPreviewRecord, ConsentPolicyInput, RoleId } from '../../lib/engine/types';
+import { RemoveImportedClaimPanel } from '../claims/RemoveImportedRecords';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { ClaimSourceInvestigation } from '../ClaimSourceInvestigation';
 import { SourceList } from './SourceList';
@@ -20,7 +21,7 @@ import { CREATE_WORKSPACE_CTA, SYNTHETIC_WATERMARK, useDemoPreview, watermarkedC
 
 const isLight = (v: string | null): v is RouteLight => v === 'red' || v === 'amber' || v === 'green' || v === 'not_assessed';
 
-export function ClaimsScreen({ claims, search, onNavigate, activeRole = 'head_of_forensics' }: { claims: ClaimPreviewRecord[]; search: string; onNavigate: (r: string) => void; activeRole?: RoleId }) {
+export function ClaimsScreen({ claims, search, onNavigate, activeRole = 'head_of_forensics', consentPolicies }: { claims: ClaimPreviewRecord[]; search: string; onNavigate: (r: string) => void; activeRole?: RoleId; consentPolicies?: ConsentPolicyInput[] }) {
   const routing = useClaimRouting();
   const params = new URLSearchParams(search);
   const route = isLight(params.get('route')) ? params.get('route') as RouteLight : null;
@@ -31,7 +32,7 @@ export function ClaimsScreen({ claims, search, onNavigate, activeRole = 'head_of
 
   if (!data && !routing.loading && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} note={routing.notForRole || routing.signInNeeded || routing.error} />;
   if (data && total === 0 && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} />;
-  return <RouteList data={data} claims={claims} route={route} filter={filter} setFilter={setFilter} onNavigate={onNavigate} activeRole={activeRole} status={routing.loading ? 'Loading the claims from the server…' : routing.notForRole || routing.signInNeeded || routing.error} />;
+  return <RouteList data={data} claims={claims} route={route} filter={filter} setFilter={setFilter} onNavigate={onNavigate} activeRole={activeRole} consentPolicies={consentPolicies} initialOpen={params.get('claim')} status={routing.loading ? 'Loading the claims from the server…' : routing.notForRole || routing.signInNeeded || routing.error} />;
 }
 
 export function EmptyQueue({ onNavigate, note }: { onNavigate: (r: string) => void; note?: string }) {
@@ -90,8 +91,8 @@ function ClaimsRouteCard({ light, count, cents, active, onNavigate }: { light: R
   );
 }
 
-function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeRole, status }: { data: ReturnType<typeof useClaimRouting>['data']; claims: ClaimPreviewRecord[]; route: RouteLight | null; filter: string; setFilter: (v: string) => void; onNavigate: (r: string) => void; activeRole: RoleId; status: string }) {
-  const [open, setOpen] = React.useState<string | null>(null);
+function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeRole, status, consentPolicies, initialOpen }: { data: ReturnType<typeof useClaimRouting>['data']; claims: ClaimPreviewRecord[]; route: RouteLight | null; filter: string; setFilter: (v: string) => void; onNavigate: (r: string) => void; activeRole: RoleId; status: string; consentPolicies?: ConsentPolicyInput[]; initialOpen?: string | null }) {
+  const [open, setOpen] = React.useState<string | null>(initialOpen ?? null);
   const [statusFilter, setStatusFilter] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<'claims' | 'sources'>('claims');
   const [sourceClaimId, setSourceClaimId] = React.useState<string>(claims[0]?.claim_id ?? '');
@@ -270,6 +271,7 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, activeR
                             <div><dt>Parlour</dt><dd>{c?.parlour_name || 'Not on file'}</dd></div>
                             <div><dt>Assessed</dt><dd>{formatEventWhen(r.assessed_at)} (rules v{r.catalogue_version})</dd></div>
                           </dl>
+                          {c && <RemoveImportedClaimPanel claim={c} activeRole={activeRole} hasPolicy={(consentPolicies ?? []).some((p) => p.policy_id === c.policy_ref)} siblingClaimIds={claims.filter((x) => x.policy_ref === c.policy_ref && x.claim_id !== c.claim_id).map((x) => x.claim_id)} onRemoved={() => setOpen(null)} />}
                         </td></tr>
                       )}
                     </React.Fragment>
