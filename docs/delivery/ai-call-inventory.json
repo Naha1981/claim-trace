@@ -222,6 +222,7 @@
     "server/durableMirror.ts": "53be47a65d4679b6f1092c87dd51726f962eb1a6907cd4a1e4be11d070aa7345",
     "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
     "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
+    "server/entityResolution.ts": "ed299a710207cac4320c504ef7d088b846101a10b85ec80c0b04217cd7cf822e",
     "server/evidenceClaimBinding.ts": "eda4a272e017ca9bf3084aa30791f2ea1a1dc07018a0a3605daaaa054064fd9a",
     "server/evidenceOriginals.ts": "ca6281f911023439bc35874379c32b40d979a4cd9655894994c486c184bc2184",
     "server/evidenceWriteGate.ts": "828f4c0c5bec7404b38c5be7b650d038e6e67d76cc016eeb1f54c513bbd41ab6",
