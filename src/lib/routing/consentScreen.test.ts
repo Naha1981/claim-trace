@@ -217,8 +217,61 @@ test('unknown consent facts render as Not fully assessed (Grey), never as clean 
   const greyCover = policy({ policy_id: 'POL-GREY-2', proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: false, consent_via_independent_channel: null, independent_contact_on_file: null, cover_amount: null, accidental_multiplier: null, import_claim_amount: 80000, beneficiary_relationship: null, preferred_language: null });
   const facts = consentDetailFacts(greyCover, evaluateConsentPolicy(greyCover));
   const byLabel = Object.fromEntries(facts.map((f) => [f.label, f.value]));
-  assert.equal(byLabel['Consent'], 'No consent on record');
+  assert.equal(byLabel['Consent'], 'No consent on record — overall assessment incomplete', 'confirmed result stays visible but the incomplete overall assessment is stated');
   assert.match(byLabel['Cover'], /estimate only, not verified cover/, 'claim amount is labelled an estimate, never cover');
   assert.equal(byLabel['Preferred language'], 'Not supplied in file');
   assert.match(byLabel['Exposure at gap'], /not counted/, 'unconfirmed exposure is excluded from the confirmed total');
+});
+
+test('overall assessment governs the badge; confirmed consent result stays visible separately', () => {
+  // Consent on record + independent channel, but independent contact unknown:
+  // the consent result is confirmed, the overall assessment is not complete.
+  const incomplete = policy({
+    policy_id: 'POL-INC', proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: true, consent_via_independent_channel: true, independent_contact_on_file: null,
+    cover_increase_12m: null, unrelated_lives_same_payer: null, beneficiary_relationship: null,
+    duress_alert: null, preferred_language: null,
+  });
+  const out = evaluateConsentPolicy(incomplete);
+  assert.equal(out.consent_gap_status, 'OK');
+  assert.equal(out.assessment_status, 'Not Fully Assessed');
+  const html = render([incomplete]);
+  assert.ok(html.includes('Not fully assessed'), 'badge is the overall Grey assessment, not a clean pass');
+  assert.ok(html.includes('Confirmed: Consent on record'), 'the confirmed consent result is shown separately');
+  assert.ok(html.includes('Duress unknown'), 'unknown duress is visibly Unknown, not silently omitted');
+
+  const facts = Object.fromEntries(consentDetailFacts(incomplete, out).map((f) => [f.label, f.value]));
+  assert.equal(facts['Consent'], 'Consent on record — overall assessment incomplete');
+  assert.equal(facts['Duress alert'], 'Unknown — not supplied in file');
+  assert.match(facts['Policyholder Verification Tier'], /Not fully assessed/);
+
+  const clean = policy({
+    policy_id: 'POL-CLEAN', proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: true, consent_via_independent_channel: true, independent_contact_on_file: true,
+    cover_increase_12m: false, unrelated_lives_same_payer: 0, beneficiary_relationship: 'Spouse / Child',
+    duress_alert: false,
+  });
+  assert.ok(!render([clean]).includes('Confirmed:'), 'a complete assessment shows no incomplete-assessment subtext');
+  assert.ok(render([clean]).includes('Consent on record'));
+});
+
+test('exposure detail: supplied cover without multiplier reads at cover; unknown cover reads Unknown', () => {
+  const atCover = policy({
+    policy_id: 'POL-COV', proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false,
+    cover_amount: 500000, accidental_multiplier: null,
+  });
+  const f1 = Object.fromEntries(consentDetailFacts(atCover, evaluateConsentPolicy(atCover)).map((f) => [f.label, f.value]));
+  assert.match(f1['Exposure at gap'], /500/, 'exposure shows the supplied cover');
+  assert.match(f1['Exposure at gap'], /counted at cover/);
+
+  const unknownCover = policy({
+    policy_id: 'POL-UNC', proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false,
+    cover_amount: null, accidental_multiplier: null, import_claim_amount: 45000,
+  });
+  const f2 = Object.fromEntries(consentDetailFacts(unknownCover, evaluateConsentPolicy(unknownCover)).map((f) => [f.label, f.value]));
+  assert.match(f2['Exposure at gap'], /^Unknown/, 'unknown cover reads as unknown, never R 0 clean');
+  assert.match(f2['Exposure at gap'], /not counted/);
+  assert.match(f2['Cover'], /estimate only, not verified cover/, 'claim amount is never presented as cover');
 });

@@ -98,3 +98,23 @@ test('rows that disagree on a policy consent fact create no policy and are flagg
   assert.deepEqual(r.consentConflicts[0].fields, ['payer_ne_assured']);
   assert.deepEqual(r.consentConflicts[0].claim_refs, ['SYN-UP-X1', 'SYN-UP-X2']);
 });
+
+test('mapped consent columns with every cell blank still create a Grey policy; unmapped columns create none', () => {
+  const rows: Array<Record<string, string>> = [
+    { claim_ref: 'SYN-UP-B1', policy_ref: 'POL-BLANK', amount_zar: '50000', sum_assured_zar: '90000', proposer_ne_assured: '', payer_ne_assured: '', consent_record_exists: '', independent_contact_on_file: '', consent_via_independent_channel: '' },
+  ];
+  const mapped = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z', 'UPLOADED_SAMPLE', true);
+  assert.equal(mapped.consentPolicies.length, 1, 'columns supplied but blank: the policy must not disappear');
+  const p = mapped.consentPolicies[0];
+  assert.equal(p.policy_id, 'POL-BLANK');
+  assert.equal(p.proposer_ne_assured, null);
+  assert.equal(p.payer_ne_assured, null);
+  assert.equal(p.consent_record_exists, null);
+  assert.equal(p.independent_contact_on_file, null);
+  assert.equal(p.consent_via_independent_channel, null);
+  assert.equal(p.cover_amount, 90000, 'supplied sum assured is carried onto the consent record');
+  assert.equal(p.duress_alert, null);
+
+  const unmapped = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z', 'UPLOADED_SAMPLE', false);
+  assert.equal(unmapped.consentPolicies.length, 0, 'no consent columns supplied by the insurer: no consent policies');
+});

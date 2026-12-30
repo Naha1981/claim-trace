@@ -1,4 +1,5 @@
 import { auditMetadata } from './auditPrivacy';
+import type { ConsentConflictRecord, ConsentMergeOutcome } from './uploadStore';
 import { insurerData } from './dataMode';
 import { trueAuditRole } from './auditActor';
 import fs from 'node:fs';
@@ -151,6 +152,72 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '017_claims_sample_book.sql',
   '020_consent_facts_nullable.sql',
 ];
+
+
+/** Fact fields merged field-by-field across uploads: unknown fills, explicit disagreement conflicts. */
+const CONSENT_FACT_FIELDS = [
+  'proposer_ne_assured', 'payer_ne_assured', 'cover_amount', 'accidental_multiplier',
+  'cover_increase_12m', 'unrelated_lives_same_payer', 'beneficiary_relationship',
+  'independent_contact_on_file', 'consent_record_exists', 'consent_via_independent_channel',
+  'preferred_language', 'duress_alert',
+] as const;
+/** Provenance fields: filled when unknown, never a conflict (a later claim on the same policy legitimately carries its own amount). */
+const CONSENT_FILL_ONLY_FIELDS = ['import_claim_amount', 'cert_hash'] as const;
+const CONSENT_PLACEHOLDERS: Record<string, string> = {
+  product_type: 'Imported policy',
+  proposer_alias: 'Proposer not named in file',
+  payer_alias: 'Payer not named in file',
+  assured_alias: 'No name in the file',
+};
+
+/**
+ * Merge a later upload's consent facts into the stored record for the same policy.
+ * Unknown (null) stored facts are filled from the new file; explicit facts that
+ * DISAGREE are reported as conflicts and the stored value is kept — a confirmed
+ * fact is never overwritten silently. Descriptive placeholders ("Payer not named
+ * in file" and the like) may be replaced by real values from a later file.
+ */
+export function mergeConsentPolicy(
+  existing: ConsentPolicyInput,
+  incoming: ConsentPolicyInput,
+): { merged: ConsentPolicyInput; filled: string[]; conflicts: Array<{ field: string; existing: unknown; incoming: unknown }> } {
+  const merged: ConsentPolicyInput = { ...existing };
+  const e = existing as unknown as Record<string, unknown>;
+  const i = incoming as unknown as Record<string, unknown>;
+  const m = merged as unknown as Record<string, unknown>;
+  const filled: string[] = [];
+  const conflicts: Array<{ field: string; existing: unknown; incoming: unknown }> = [];
+  for (const field of CONSENT_FACT_FIELDS) {
+    const ev = e[field];
+    const iv = i[field];
+    if ((ev === null || ev === undefined) && iv !== null && iv !== undefined) {
+      m[field] = iv;
+      filled.push(field);
+    } else if (ev !== null && ev !== undefined && iv !== null && iv !== undefined && ev !== iv) {
+      conflicts.push({ field, existing: ev, incoming: iv });
+    }
+  }
+  for (const field of CONSENT_FILL_ONLY_FIELDS) {
+    const ev = e[field];
+    const iv = i[field];
+    if ((ev === null || ev === undefined) && iv !== null && iv !== undefined) {
+      m[field] = iv;
+      filled.push(field);
+    }
+  }
+  for (const field of ['product_type', 'proposer_alias', 'assured_alias', 'payer_alias', 'contact_source'] as const) {
+    const ev = e[field];
+    const iv = i[field];
+    const placeholder = CONSENT_PLACEHOLDERS[field];
+    const evText = typeof ev === 'string' ? ev : '';
+    const ivText = typeof iv === 'string' ? iv : '';
+    if (ivText && (evText === '' || (placeholder !== undefined && evText === placeholder)) && ivText !== placeholder) {
+      m[field] = ivText;
+      filled.push(field);
+    }
+  }
+  return { merged, filled, conflicts };
+}
 
 export class NahaShieldStore {
   private state: AppStateSnapshot;
@@ -1683,9 +1750,33 @@ export class NahaShieldStore {
     return cloneCommandData(present.length);
   }
 
-  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: ConsentConflictRecord[]; actor_role: string; actor_id: string; file_name: string }): Promise<ConsentMergeOutcome> {
     this.assertUsable();
     params = cloneCommandData(params);
+    // Cross-upload merge is computed once, against this organisation's stored
+    // consent records (the in-memory mirror the database was loaded into):
+    // compatible new facts fill unknowns; explicit disagreements are kept and
+    // reported for human review, never overwritten silently.
+    const incomingConsent = params.consent_policies ?? [];
+    const stateById = new Map(this.state.consent_policies.map((p) => [p.policy_id, p]));
+    const mergeOutcome: ConsentMergeOutcome = { consent_conflicts: [], consent_filled: [] };
+    const mergedConsent: ConsentPolicyInput[] = [];
+    for (const inc of incomingConsent) {
+      const existing = stateById.get(inc.policy_id);
+      if (!existing) { mergedConsent.push(inc); continue; }
+      const res = mergeConsentPolicy(existing, inc);
+      mergedConsent.push(res.merged);
+      if (res.filled.length) mergeOutcome.consent_filled.push({ policy_id: inc.policy_id, fields: res.filled });
+      if (res.conflicts.length) {
+        mergeOutcome.consent_conflicts.push({
+          policy_id: inc.policy_id,
+          claim_refs: params.claims.filter((c) => c.policy_ref === inc.policy_id).map((c) => c.claim_id),
+          fields: res.conflicts.map((c) => c.field).sort(),
+          existing: Object.fromEntries(res.conflicts.map((c) => [c.field, c.existing])),
+          incoming: Object.fromEntries(res.conflicts.map((c) => [c.field, c.incoming])),
+        });
+      }
+    }
     if (this.pool) {
       // PostgreSQL store: write the rows first, in one transaction, so memory never shows a
       // claim the database does not hold. Row-level security (006) binds every row to this org.
@@ -1725,7 +1816,7 @@ export class NahaShieldStore {
               l.finance_signoff, l.finance_signoff_by ?? null, l.cleared_fp, l.review_hours, l.event_date],
           );
         }
-        for (const p of params.consent_policies ?? []) {
+        for (const p of mergedConsent) {
           await client.query(
             `INSERT INTO consent_policies (
               policy_id, org_id, product_type, proposer_alias, assured_alias, payer_alias,
@@ -1734,7 +1825,18 @@ export class NahaShieldStore {
               independent_contact_on_file, contact_source, consent_record_exists,
               consent_via_independent_channel, preferred_language, duress_alert, cert_hash, import_claim_amount
             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
-            ON CONFLICT (policy_id) DO NOTHING`,
+            ON CONFLICT (policy_id) DO UPDATE SET
+              product_type=EXCLUDED.product_type, proposer_alias=EXCLUDED.proposer_alias,
+              assured_alias=EXCLUDED.assured_alias, payer_alias=EXCLUDED.payer_alias,
+              proposer_ne_assured=EXCLUDED.proposer_ne_assured, payer_ne_assured=EXCLUDED.payer_ne_assured,
+              cover_amount=EXCLUDED.cover_amount, accidental_multiplier=EXCLUDED.accidental_multiplier,
+              cover_increase_12m=EXCLUDED.cover_increase_12m, unrelated_lives_same_payer=EXCLUDED.unrelated_lives_same_payer,
+              beneficiary_relationship=EXCLUDED.beneficiary_relationship,
+              independent_contact_on_file=EXCLUDED.independent_contact_on_file, contact_source=EXCLUDED.contact_source,
+              consent_record_exists=EXCLUDED.consent_record_exists,
+              consent_via_independent_channel=EXCLUDED.consent_via_independent_channel,
+              preferred_language=EXCLUDED.preferred_language, duress_alert=EXCLUDED.duress_alert,
+              cert_hash=EXCLUDED.cert_hash, import_claim_amount=EXCLUDED.import_claim_amount`,
             [
               p.policy_id, DEFAULT_ORG_ID, p.product_type, p.proposer_alias, p.assured_alias, p.payer_alias,
               p.proposer_ne_assured, p.payer_ne_assured, p.cover_amount, p.accidental_multiplier,
@@ -1752,12 +1854,15 @@ export class NahaShieldStore {
     }
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
-    if (params.consent_policies?.length) {
-      const haveConsent = new Set(this.state.consent_policies.map((p) => p.policy_id));
-      this.state.consent_policies = [...params.consent_policies.filter((p) => !haveConsent.has(p.policy_id)), ...this.state.consent_policies];
+    if (mergedConsent.length) {
+      const mergedById = new Map(mergedConsent.map((p) => [p.policy_id, p]));
+      const kept = this.state.consent_policies.map((p) => mergedById.get(p.policy_id) ?? p);
+      const fresh = mergedConsent.filter((p) => !stateById.has(p.policy_id));
+      this.state.consent_policies = [...fresh, ...kept];
     }
     await this.persistLocal();
-    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}) } });
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}), ...(mergeOutcome.consent_conflicts.length ? { consent_merge_conflicts: mergeOutcome.consent_conflicts.length, consent_conflict_details: mergeOutcome.consent_conflicts } : {}), ...(mergeOutcome.consent_filled.length ? { consent_fields_filled: mergeOutcome.consent_filled } : {}) } });
+    return mergeOutcome;
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {

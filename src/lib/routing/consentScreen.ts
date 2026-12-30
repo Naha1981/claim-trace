@@ -75,6 +75,8 @@ export interface ConsentAuditCounts {
   unverified_contact_count: number;
   escalated_count: number;
   not_fully_assessed_count: number;
+  /** Determinate-gap policies whose cover was not supplied: exposure unknown, excluded from the confirmed total. */
+  exposure_unknown_count: number;
   total_exposure_at_gap: number;
 }
 
@@ -106,25 +108,50 @@ export function consentDetailFacts(
 ): ConsentDetailFact[] {
   return [
     { label: 'Product', value: policy.product_type },
-    { label: 'Policyholder Verification Tier', value: out.consent_tier },
     {
-      label: 'Consent',
+      label: 'Policyholder Verification Tier',
       value:
-        out.consent_gap_status === 'NOT FULLY ASSESSED'
-          ? 'Not fully assessed — evidence missing in file'
-          : out.consent_gap_status === 'CONSENT GAP'
-            ? 'No consent on record'
-            : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
-              ? 'Channel not independent'
-              : policy.consent_record_exists === false
-                ? 'No consent record on file'
-                : policy.consent_record_exists === null
-                  ? 'Consent record not supplied in file'
-                  : 'Consent on record',
+        out.consent_tier === 'Not Fully Assessed'
+          ? 'Not fully assessed — tier inputs not supplied'
+          : out.consent_tier === 'Escalated' && out.tier_assessment_status === 'Not Fully Assessed'
+            ? 'Escalated (some tier inputs not supplied)'
+            : out.consent_tier,
+    },
+    {
+      // The confirmed consent result, kept visible even when the overall
+      // assessment is incomplete — but never presented as a clean bill when
+      // the assessment as a whole is Not Fully Assessed.
+      label: 'Consent',
+      value: (() => {
+        const confirmed =
+          out.consent_gap_status === 'NOT FULLY ASSESSED'
+            ? 'Not fully assessed — evidence missing in file'
+            : out.consent_gap_status === 'CONSENT GAP'
+              ? 'No consent on record'
+              : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
+                ? 'Channel not independent'
+                : policy.consent_record_exists === false
+                  ? 'No consent record on file'
+                  : policy.consent_record_exists === null
+                    ? 'Consent record not supplied in file'
+                    : 'Consent on record';
+        return out.assessment_status === 'Not Fully Assessed' && out.consent_gap_status !== 'NOT FULLY ASSESSED'
+          ? `${confirmed} — overall assessment incomplete`
+          : confirmed;
+      })(),
     },
     {
       label: 'Contact independence',
       value: `${out.contact_independence_status} (source: ${policy.contact_source})`,
+    },
+    {
+      label: 'Duress alert',
+      value:
+        policy.duress_alert === true
+          ? 'Duress alert recorded'
+          : policy.duress_alert === false
+            ? 'No duress alert on record'
+            : 'Unknown — not supplied in file',
     },
     {
       label: 'Parties',
@@ -148,9 +175,11 @@ export function consentDetailFacts(
       label: 'Exposure at gap',
       value:
         out.exposure_at_gap > 0
-          ? formatZar(out.exposure_at_gap)
+          ? policy.accidental_multiplier === null
+            ? `${formatZar(out.exposure_at_gap)} (cover amount — accidental multiplier not supplied, counted at cover)`
+            : formatZar(out.exposure_at_gap)
           : out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
-            ? `${formatZar(0)} confirmed — cover or multiplier not supplied, not counted`
+            ? 'Unknown — cover not supplied in file, not counted'
             : formatZar(0),
     },
   ];

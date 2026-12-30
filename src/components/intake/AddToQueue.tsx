@@ -24,7 +24,9 @@ export type QueueResult = StoreFileResult & {
   assessor_leads?: Array<{ id: string; rule: string; status: string; detail: string; innocent: string; next_step: string }>;
   consent_policies_stored?: number;
   /** Policies whose rows disagreed on consent facts: no policy created, sent for human review. */
-  consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>;
+  consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[]; existing?: Record<string, unknown>; incoming?: Record<string, unknown> }>;
+  consent_policies_updated?: number;
+  consent_fields_filled?: Array<{ policy_id: string; fields: string[] }>;
 };
 
 /** Plain message from a failed response: the server's own sentence when it has one. */

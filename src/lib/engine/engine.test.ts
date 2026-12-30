@@ -72,7 +72,7 @@ import {
   SYNTHETIC_LEDGER_ENTRIES,
   SYNTHETIC_RECOVERY_CASES,
 } from '../../../db/seeds/syntheticData';
-import type { LedgerEntryInput } from './types';
+import type { ConsentPolicyInput, LedgerEntryInput } from './types';
 import { buildLegalPack } from './legalPack';
 
 test('triage: Communal/PTO and None estates yield 0 accessible and 0 practically recoverable', () => {
@@ -1213,4 +1213,57 @@ test('consent: unknown facts are Not Fully Assessed, never assumed first-party o
   const noCover = evaluateConsentPolicy({ ...base, proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false, cover_amount: null, accidental_multiplier: null, import_claim_amount: 80000 });
   assert.equal(noCover.consent_gap_status, 'CONSENT GAP');
   assert.equal(noCover.exposure_at_gap, 0, 'missing sum assured is not confirmed exposure');
+});
+
+test('consent tier: missing tier inputs are Not Fully Assessed, never Standard by default', () => {
+  const base: ConsentPolicyInput = {
+    ...SYNTHETIC_CONSENT_POLICIES[0],
+    proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: true, consent_via_independent_channel: true, independent_contact_on_file: true,
+    cover_increase_12m: false, unrelated_lives_same_payer: 0, beneficiary_relationship: 'Spouse / Child',
+  };
+  const complete = evaluateConsentPolicy(base);
+  assert.equal(complete.consent_tier, 'Standard');
+  assert.equal(complete.tier_assessment_status, 'Assessed');
+
+  const missingSpike = evaluateConsentPolicy({ ...base, cover_increase_12m: null });
+  assert.equal(missingSpike.assessment_status, 'Assessed', 'gap axis complete');
+  assert.equal(missingSpike.consent_tier, 'Not Fully Assessed', 'unknown spike input cannot be ruled out');
+  assert.equal(missingSpike.tier_assessment_status, 'Not Fully Assessed');
+
+  const missingLives = evaluateConsentPolicy({ ...base, unrelated_lives_same_payer: null });
+  assert.equal(missingLives.consent_tier, 'Not Fully Assessed');
+
+  const missingBeneficiary = evaluateConsentPolicy({ ...base, beneficiary_relationship: null });
+  assert.equal(missingBeneficiary.consent_tier, 'Not Fully Assessed');
+
+  const secondRelationshipUnknown = evaluateConsentPolicy({ ...base, payer_ne_assured: null });
+  assert.equal(secondRelationshipUnknown.third_party, true, 'one known relationship fact still makes it third-party');
+  assert.equal(secondRelationshipUnknown.consent_tier, 'Not Fully Assessed', 'the second relationship fact feeds the tier rules');
+
+  const knownTriggerMissingInput = evaluateConsentPolicy({ ...base, payer_ne_assured: true, beneficiary_relationship: null });
+  assert.equal(knownTriggerMissingInput.consent_tier, 'Escalated', 'a confirmed trigger is never hidden');
+  assert.equal(knownTriggerMissingInput.tier_assessment_status, 'Not Fully Assessed');
+});
+
+test('consent exposure: supplied cover counts at cover when no multiplier; unknown cover is unknown, not zero-clean', () => {
+  const base: ConsentPolicyInput = {
+    ...SYNTHETIC_CONSENT_POLICIES[0],
+    proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false,
+  };
+  const coverOnly = evaluateConsentPolicy({ ...base, cover_amount: 500000, accidental_multiplier: null });
+  assert.equal(coverOnly.consent_gap_status, 'CONSENT GAP');
+  assert.equal(coverOnly.exposure_at_gap, 500000, 'supplied cover is the confirmed exposure when no multiplier is supplied');
+
+  const withMultiplier = evaluateConsentPolicy({ ...base, cover_amount: 100000, accidental_multiplier: 2 });
+  assert.equal(withMultiplier.exposure_at_gap, 200000);
+
+  const noCover = { ...base, cover_amount: null, accidental_multiplier: null, import_claim_amount: 45000 };
+  const unknown = evaluateConsentPolicy(noCover);
+  assert.equal(unknown.consent_gap_status, 'CONSENT GAP');
+  assert.equal(unknown.exposure_at_gap, 0, 'claim amount is never cover');
+  const summary = summarizeConsentAudit([noCover, { ...base, cover_amount: 500000, accidental_multiplier: null }]);
+  assert.equal(summary.exposure_unknown_count, 1, 'unknown-cover gap policies are counted separately, not as zero exposure');
+  assert.equal(summary.total_exposure_at_gap, 500000, 'tile total is the sum of real covers at the gap only');
 });
