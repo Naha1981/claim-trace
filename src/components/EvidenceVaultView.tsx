@@ -253,6 +253,15 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Evidence vault
           </h2>
+          <p className="mt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('/workbench')}
+              className="px-3.5 py-2 text-xs font-semibold rounded-md bg-slate-800 hover:bg-slate-700 text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              Analyse evidence completeness in the Intelligence Workbench
+            </button>
+          </p>
           <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             The vault keeps a record when a document is saved and lets your team check whether it has changed. A document check does not prove what it says. This sample vault is not a certified legal archive.
           </p></InfoNote>

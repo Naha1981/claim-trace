@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, ArrowUpRight, X, Building2 } from 'lucide-react';
 import type { ClaimPreviewRecord } from '../../lib/engine/types';
+import type { NavRoute } from '../../routes';
 import { formatZar } from '../../utils/format';
 
 function signals(claim: ClaimPreviewRecord): string[] {
@@ -15,7 +16,7 @@ function signals(claim: ClaimPreviewRecord): string[] {
       'Supplied AVS result differs: independently verify',
   ].filter(Boolean) as string[];
 }
-export function RiskRadar({ claims }: { claims: ClaimPreviewRecord[] }) {
+export function RiskRadar({ claims, onNavigate }: { claims: ClaimPreviewRecord[]; onNavigate?: (route: NavRoute) => void }) {
   const [query, setQuery] = React.useState('');
   const [filter, setFilter] = React.useState('all');
   const [tab, setTab] = React.useState('claims');
@@ -55,6 +56,11 @@ export function RiskRadar({ claims }: { claims: ClaimPreviewRecord[] }) {
           <p>
             Source-linked review signals, not a fraud finding or an automated
             decision.
+          </p>
+          <p>
+            <button type="button" className="network-more" onClick={() => onNavigate?.('/workbench')}>
+              Investigate these patterns in the Intelligence Workbench
+            </button>
           </p>
         </div>
         <span className="enterprise-chip">No calibrated risk score</span>

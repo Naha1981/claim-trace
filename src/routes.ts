@@ -63,6 +63,7 @@ export type NavRoute =
   | '/network'
   | '/annotate'
   | '/leakage'
+  | '/workbench'
   | '/six-month-check'
   | '/before-payout'
   | '/claimant-portal'
@@ -108,6 +109,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/network' },
   { route: '/annotate' },
   { route: '/leakage' },
+  { route: '/workbench' },
   { route: '/six-month-check' },
   { route: '/before-payout' },
   { route: '/claimant-portal' },

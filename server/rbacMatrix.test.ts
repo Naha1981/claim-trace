@@ -50,6 +50,19 @@ test('kill switch belongs to compliance and insurer admin only', () => {
   assert.equal(can('head_of_recoveries', 'kill_switch'), false);
 });
 
+test('intelligence workbench: investigation/finance roles yes, executive summary-only, others no', () => {
+  assert.equal(can('investigator', 'analytics_workbench'), true);
+  assert.equal(can('head_of_forensics', 'analytics_workbench'), true);
+  assert.equal(can('finance', 'analytics_workbench'), true);
+  assert.equal(can('claims_manager', 'analytics_workbench'), true);
+  assert.equal(accessOf('executive', 'analytics_workbench'), 'summary');
+  assert.equal(can('executive', 'analytics_workbench'), false);
+  assert.equal(can('policyholder', 'analytics_workbench'), false);
+  assert.equal(can('beneficiary', 'analytics_workbench'), false);
+  assert.equal(can('agent', 'analytics_workbench'), false);
+  assert.equal(accessOf('nahalabs_support', 'analytics_workbench'), 'no');
+});
+
 test('tenant isolation: no cross-tenant access for any role', () => {
   const obj = { tenant_id: 'ten_insurer_a' };
   const outsider = { tenant_id: 'ten_insurer_b' };

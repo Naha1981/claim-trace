@@ -16,6 +16,7 @@ const SixMonthCheckView = lazyNamed(() => import('../lookback/SixMonthCheckView'
 const RelationshipGraph = lazyNamed(() => import('../RelationshipGraph'), 'RelationshipGraph');
 const EvidenceAnnotator = lazyNamed(() => import('../EvidenceAnnotator'), 'EvidenceAnnotator');
 const RetrospectiveLeakageView = lazyNamed(() => import('../RetrospectiveLeakageView'), 'RetrospectiveLeakageView');
+const IntelligenceWorkbenchView = lazyNamed(() => import('../IntelligenceWorkbenchView'), 'IntelligenceWorkbenchView');
 const BeforePayoutView = lazyNamed(() => import('../BeforePayoutView'), 'BeforePayoutView');
 const ClaimantPortalView = lazyNamed(() => import('../ClaimantPortalView'), 'ClaimantPortalView');
 const AiGovernanceView = lazyNamed(() => import('../AiGovernanceView'), 'AiGovernanceView');
@@ -57,7 +58,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/forensic-desk', title: 'Forensic Intelligence Desk', render: ({ navigate }) => <ForensicIntelligenceDesk onSignIn={()=>navigate('/login')}/> },
   { match: (r) => r==='/finding-reviews', title: 'Signed finding review workspace', render: ({ activeRole, navigate }) => <FindingReviewsWorkspace role={activeRole} onSignIn={()=>navigate('/login')}/> },
   { match: (r) => r==='/annotate', title: 'Evidence annotation workspace', render: () => <EvidenceAnnotator/> },
-  { match: (r) => r==='/network', title: 'Sample graph preview', render: () => <RelationshipGraph/> },
+  { match: (r) => r==='/network', title: 'Sample graph preview', render: ({ navigate }) => <RelationshipGraph onNavigate={navigate}/> },
   { match: (r) => r==='/recovery'&&Boolean(import.meta.env.VITE_STATIC_PREVIEW), title: 'Sample recovery preview', render: ({ activeRole }) => <RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} entries={[]} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" search="" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/> },
   { match: (r) => r==='/sim-rica', title: 'SIM swap and RICA check', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="telecom" focused/></React.Suspense> },
   { match: (r) => r==='/rooms'||r.startsWith('/rooms/'), title: 'Investigation rooms', shell: '/rooms' as NavRoute, render: ({ route, navigate }) => <React.Suspense fallback={<div className="ct-loading" role="status">Loading rooms…</div>}><RoomsView roomId={route.split('/')[2]} onNavigate={(p)=>navigate(p as NavRoute)}/></React.Suspense> },
@@ -79,6 +80,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/ai-governance', title: 'AI governance', render: () => <AiGovernanceView/> },
   { match: (r) => r==='/six-month-check', title: 'Six-month check', render: () => <React.Suspense fallback={<div className="ct-loading" role="status">Loading…</div>}><SixMonthCheckView/></React.Suspense> },
   { match: (r) => r==='/leakage', title: 'Sample leakage preview', render: ({ activeRole, navigate }) => <RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/> },
+  { match: (r) => r==='/workbench', title: 'Intelligence Workbench', render: ({ activeRole, navigate }) => <IntelligenceWorkbenchView activeRole={activeRole} navigate={navigate}/> },
   { match: (r) => r==='/ops', title: 'Scheduled checks', render: ({ activeRole }) => <OpsView activeRole={activeRole}/> },
   { match: (r) => r==='/intake', title: 'Insurer intake', render: ({ activeRole, navigate }) => <IntakeView onNavigate={navigate} activeRole={activeRole}/> },
   { match: (r) => r==='/settings/integrations', title: 'Integrations', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}><DataSourcesView activeRole={activeRole}/></React.Suspense> },
