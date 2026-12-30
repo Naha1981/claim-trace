@@ -253,3 +253,12 @@ test('Forensics gets a minimal read-only status endpoint, never connection admin
     for (const path of ['/telecom/check', '/telecom/mode', '/telecom/propose']) assert.equal((await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'synthetic', note: 'must be denied' }) })).status, 403, path);
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
+
+
+test('provider hub blocks synthetic answers and synthetic-mode changes in insurer mode', async () => {
+  const env = { CLAIMTRACE_DATA_MODE: 'insurer' } as NodeJS.ProcessEnv;
+  const state = providerState('bank_verification', env, closed);
+  assert.equal(state.effective, 'off', 'insurer mode: synthetic resolves to off/manual, never synthetic');
+  assert.match(state.reason, /Not connected — manual verification required/);
+  await assert.rejects(runProviderCheck(goodInput('bank_verification'), person, hub({ env })), (e: ProviderError) => ['PROVIDER_HELD', 'NOT_CONNECTED', 'PROVIDER_OFF'].includes(e.code));
+});

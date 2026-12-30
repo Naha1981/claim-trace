@@ -223,7 +223,10 @@ test('gateway: sign-in required, insurer data needs a signed-in person, an unkno
   const real = await rig({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
   try {
     assert.equal((await real.call('POST', '/ask', null, { case_id: 'SYN-CLM-001', question: 'hi' })).status, 401, 'insurer data: signed out is refused');
-    const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 200, x.text);
+    // Insurer workspaces: the synthetic bot service no longer answers (serviceFor is
+    // synthetic-only) and no in-process draft is configured in this rig, so the ask is
+    // refused 503 NOT_SET_UP before anything reaches a stand-in service.
+    const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 503, x.text); assert.equal(x.json.code, 'NOT_SET_UP'); assert.equal(real.calls.ten_demo, 0);
   } finally { await real.close(); }
   const unknown = await rig({ env: { CLAIMTRACE_DATA_MODE: 'live' } });
   try { const x = await unknown.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 403); assert.equal(x.json.code, 'DATA_MODE_INVALID'); assert.equal(unknown.calls.ten_demo, 0); } finally { await unknown.close(); }
@@ -248,4 +251,24 @@ test('chat text never reaches stdout or stderr (what Render shows), on success o
   assert.match(printed, /\[assistant-service\] answered tenant=ten_demo/);
   assert.match(printed, /\[assistant-service\] failed tenant=ten_other/);
   assert.equal(printed.includes(marker), false, 'chat text leaked into the process output');
+});
+
+
+test('insurer mode cannot reach sample Assistant bots or run a scheduled stand-in', async () => {
+  const r = await rig({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
+  try {
+    const bots = await r.call('GET', '/bots', MANAGER_A);
+    assert.equal(bots.status, 503);
+    assert.equal(bots.json.code, 'NOT_SET_UP');
+    const ask = await r.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'Summarise this sample claim.' });
+    assert.equal(ask.status, 503);
+    assert.equal(ask.json.code, 'NOT_SET_UP');
+    const created = await r.call('POST', '/schedules', MANAGER_A, { task: 'check_claim', case_ids: ['SYN-CLM-001'], cadence: 'daily' });
+    assert.equal(created.status, 201, created.text);
+    const id = created.json.schedule.schedule_id as string;
+    const run = await r.call('POST', `/schedules/${id}/run`, MANAGER_A);
+    assert.equal(run.status, 409);
+    assert.equal(run.json.code, 'ASSISTANT_OFF');
+    assert.deepEqual(r.calls, { ten_demo: 0, ten_other: 0 }, 'no insurer-mode action reached either synthetic Assistant service');
+  } finally { await r.close(); }
 });

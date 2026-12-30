@@ -33,7 +33,9 @@ import { loadClaimsPackage, PLAYBOOK_MAP, playbookFor, type LoadedPackage, type 
 import { withIntelligenceScope } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
 import { redactPii } from '../src/lib/voice/piiRedact';
-import { syntheticData } from './dataMode';
+import { insurerData, syntheticData } from './dataMode';
+import { aiDraftReady } from './aiDraft';
+import { modelMode } from './modelPolicy';
 import { plainModelError } from './cloudIntelligence';
 import { personKey } from './userRateLimit';
 
@@ -127,6 +129,13 @@ export function claimsAgentsBridgeRoutes(deps: BridgeDeps): express.Router {
   const deadlineMs = Math.min(deps.deadlineMs ?? BRIDGE_DEADLINE_MS, BRIDGE_DEADLINE_MS);
   const loader = deps.packageLoader ?? loadClaimsPackage;
   const r = express.Router();
+  r.use((_req, res, next) => {
+    if (!insurerData(env)) return next();
+    let localModelReady = false;
+    try { localModelReady = modelMode(env) === 'local_sdk' && aiDraftReady(env).ready; } catch { localModelReady = false; }
+    if (localModelReady) return next();
+    return res.status(503).json({ error: 'The claims assistant is not connected for this organisation. Configure a locally hosted, insurer-approved model; synthetic and unapproved cloud answers are disabled.', code: 'NOT_CONNECTED' });
+  });
   r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many bridge calls. Wait a minute.', code: 'RATE_LIMITED' } }));
   r.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
