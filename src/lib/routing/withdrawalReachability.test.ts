@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { createRoot } from 'react-dom/client';
-import type { ClaimPreviewRecord, ConsentPolicyInput } from '../engine/types';
+import type { ClaimPreviewRecord, ConsentPolicyInput, RoleId } from '../engine/types';
 
 const dom = new JSDOM('<body></body>', { url: 'https://claimtrace.example.test/claims' });
 for (const [k, v] of Object.entries({
@@ -179,7 +179,7 @@ test('v2 claims table: the withdrawal control renders for an imported claim in t
   sessionAs('investigator');
   await withFetchStub([importedClaim()], async () => {
     const v = await render(React.createElement(ClaimsScreen, {
-      claims: [importedClaim()], search: '?claim=QA-REM-1', onNavigate: () => {}, activeRole: 'investigator', consentPolicies,
+      claims: [importedClaim()], search: '?claim=QA-REM-1', onNavigate: () => {}, activeRole: 'investigator' as RoleId, consentPolicies,
     }));
     try {
       const btn = v.container.querySelector('[data-testid="remove-imported-claim-btn"]');
@@ -194,7 +194,7 @@ test('v2 claims table: no withdrawal control for a sample-book claim, and none f
   sessionAs('investigator');
   await withFetchStub([sampleClaim()], async () => {
     const v = await render(React.createElement(ClaimsScreen, {
-      claims: [sampleClaim()], search: '?claim=QA-SAMPLE-1', onNavigate: () => {}, activeRole: 'investigator', consentPolicies,
+      claims: [sampleClaim()], search: '?claim=QA-SAMPLE-1', onNavigate: () => {}, activeRole: 'investigator' as RoleId, consentPolicies,
     }));
     try {
       assert.equal(v.container.querySelector('[data-testid="remove-imported-claim"]'), null, 'sample-book claim offers no withdrawal');
@@ -203,7 +203,7 @@ test('v2 claims table: no withdrawal control for a sample-book claim, and none f
   sessionAs('assessor');
   await withFetchStub([importedClaim()], async () => {
     const v = await render(React.createElement(ClaimsScreen, {
-      claims: [importedClaim()], search: '?claim=QA-REM-1', onNavigate: () => {}, activeRole: 'assessor', consentPolicies,
+      claims: [importedClaim()], search: '?claim=QA-REM-1', onNavigate: () => {}, activeRole: 'assessor' as RoleId, consentPolicies,
     }));
     try {
       assert.equal(v.container.querySelector('[data-testid="remove-imported-claim"]'), null, 'assessor (refused by the route) sees no withdrawal control');
@@ -216,7 +216,7 @@ test('case workspace: the withdrawal control renders for the open imported claim
   sessionAs('investigator');
   await withFetchStub([importedClaim()], async () => {
     const v = await render(React.createElement(WorkspaceScreen, {
-      claimRef: 'QA-REM-1', claims: [importedClaim()], onNavigate: () => {}, demo: false, activeRole: 'investigator', consentPolicies,
+      claimRef: 'QA-REM-1', claims: [importedClaim()], onNavigate: () => {}, demo: false, activeRole: 'investigator' as RoleId, consentPolicies,
     }));
     try {
       assert.ok(v.container.querySelector('[data-testid="v2-claim-banner"]'), 'workspace loaded');
@@ -225,7 +225,7 @@ test('case workspace: the withdrawal control renders for the open imported claim
   });
   await withFetchStub([sampleClaim()], async () => {
     const v = await render(React.createElement(WorkspaceScreen, {
-      claimRef: 'QA-SAMPLE-1', claims: [sampleClaim()], onNavigate: () => {}, demo: false, activeRole: 'investigator', consentPolicies,
+      claimRef: 'QA-SAMPLE-1', claims: [sampleClaim()], onNavigate: () => {}, demo: false, activeRole: 'investigator' as RoleId, consentPolicies,
     }));
     try {
       assert.ok(v.container.querySelector('[data-testid="v2-claim-banner"]'), 'workspace loaded for sample claim');
