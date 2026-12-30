@@ -548,7 +548,7 @@ function v2Screen(ui: string, route: NavRoute, search: string, data: AppBootstra
   const claims = data.claims_preview ?? [];
   const demo = claims.some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
   if (route === '/') return claims.length === 0 && storedAuth() ? <EmptyQueueV2 onNavigate={go} /> : <TriageScreenV2 entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} onNavigate={go} demo={demo} />;
-  if (route === '/claims') return <ClaimsScreenV2 claims={claims} search={search} onNavigate={go} activeRole={activeRole} />;
-  if (route === '/case-workspace') return <WorkspaceScreenV2 claimRef={new URLSearchParams(search).get('claim') ?? ''} claims={claims} vaultItems={data.evidence_items ?? []} onNavigate={go} demo={demo} activeRole={activeRole} />;
+  if (route === '/claims') return <ClaimsScreenV2 claims={claims} search={search} onNavigate={go} activeRole={activeRole} consentPolicies={data.consent_policies ?? []} />;
+  if (route === '/case-workspace') return <WorkspaceScreenV2 claimRef={new URLSearchParams(search).get('claim') ?? ''} claims={claims} vaultItems={data.evidence_items ?? []} onNavigate={go} demo={demo} activeRole={activeRole} consentPolicies={data.consent_policies ?? []} />;
   return null;
 }
