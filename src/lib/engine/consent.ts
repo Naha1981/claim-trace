@@ -1,5 +1,5 @@
 import { DEFAULT_ORG_RULES } from './rules';
-import type { ConsentPolicyEvaluation, ConsentPolicyInput } from './types';
+import type { ConsentFactField, ConsentPolicyEvaluation, ConsentPolicyInput } from './types';
 import { round2 } from './num';
 
 
@@ -16,7 +16,13 @@ export function evaluateConsentPolicy(
   const third_party = input.proposer_ne_assured === true || input.payer_ne_assured === true;
   const relationship_unknown =
     !third_party && (input.proposer_ne_assured === null || input.payer_ne_assured === null);
+  // An open consent-facts conflict is itself incompleteness: while rows or
+  // files disagree and no person has decided, the policy cannot read clean
+  // even if every undisputed fact happens to be supplied.
+  const open_conflict = input.conflict_review?.status === 'open';
+  const disputed_fields: ConsentFactField[] = open_conflict ? [...(input.conflict_review?.disputed_fields ?? [])] : [];
   const facts_incomplete =
+    open_conflict ||
     relationship_unknown ||
     (third_party &&
       (input.consent_record_exists === null ||
@@ -112,6 +118,8 @@ export function evaluateConsentPolicy(
     consent_gap_status,
     exposure_at_gap,
     escalation_reasons,
+    open_conflict,
+    disputed_fields,
   };
 }
 
@@ -125,6 +133,8 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
   let total_exposure_at_gap = 0;
   let not_fully_assessed_count = 0;
   let exposure_unknown_count = 0;
+  let conflict_open_count = 0;
+  let conflict_resolved_count = 0;
 
   for (const p of policies) {
     const out = evaluateConsentPolicy(p);
@@ -143,9 +153,23 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
     if (out.assessment_status === 'Not Fully Assessed') not_fully_assessed_count += 1;
     if (p.duress_alert) duress_count += 1;
     total_exposure_at_gap += out.exposure_at_gap;
+    if (out.open_conflict) conflict_open_count += 1;
+    else if (p.conflict_review?.status === 'resolved') conflict_resolved_count += 1;
+    // Exposure is unknown when the gap is determinate but the cover was not
+    // supplied OR the cover/multiplier itself is in dispute — and when an open
+    // conflict disputes the consent facts that decide whether there is a gap
+    // at all. A dispute that touches neither (e.g. duress only, consent
+    // confirmed) leaves a determinate R0.
+    const gap_facts_disputed = out.disputed_fields.some(
+      (f) => f === 'consent_record_exists' || f === 'consent_via_independent_channel',
+    );
+    const cover_facts_disputed = out.disputed_fields.some(
+      (f) => f === 'cover_amount' || f === 'accidental_multiplier',
+    );
     if (
-      (out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT') &&
-      p.cover_amount === null
+      gap_facts_disputed ||
+      ((out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT') &&
+        (p.cover_amount === null || cover_facts_disputed))
     ) {
       exposure_unknown_count += 1;
     }
@@ -161,6 +185,8 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
     duress_count,
     not_fully_assessed_count,
     exposure_unknown_count,
+    conflict_open_count,
+    conflict_resolved_count,
     total_exposure_at_gap: round2(total_exposure_at_gap),
   };
 }

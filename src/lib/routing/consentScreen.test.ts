@@ -12,6 +12,7 @@ import { ConsentLead, ConsentPolicyDetail } from '../../components/v2/SectionScr
 import {
   CONSENT_FILTER_KEYS,
   CONSENT_KPI_LABELS,
+  consentConflictView,
   consentDetailFacts,
   consentKpiMatches,
   consentKpiValue,
@@ -274,4 +275,95 @@ test('exposure detail: supplied cover without multiplier reads at cover; unknown
   assert.match(f2['Exposure at gap'], /^Unknown/, 'unknown cover reads as unknown, never R 0 clean');
   assert.match(f2['Exposure at gap'], /not counted/);
   assert.match(f2['Cover'], /estimate only, not verified cover/, 'claim amount is never presented as cover');
+});
+
+
+const conflicted = (o: Partial<ConsentPolicyInput> = {}): ConsentPolicyInput => policy({
+  policy_id: 'POL-CONFLICT',
+  proposer_ne_assured: true,
+  payer_ne_assured: true,
+  consent_record_exists: null,
+  independent_contact_on_file: null,
+  consent_via_independent_channel: null,
+  cover_amount: null,
+  duress_alert: null,
+  conflict_review: {
+    status: 'open',
+    detected_at: '2026-12-30T08:00:00.000Z',
+    source: 'same_file_rows',
+    observations: [
+      { source: 'SYN-C1', claim_ref: 'SYN-C1', facts: { consent_record_exists: true, independent_contact_on_file: true, consent_via_independent_channel: true, cover_amount: 300000, payer_ne_assured: true } },
+      { source: 'SYN-C2', claim_ref: 'SYN-C2', facts: { consent_record_exists: false, independent_contact_on_file: false, consent_via_independent_channel: false, cover_amount: 150000, payer_ne_assured: true } },
+    ],
+    disputed_fields: ['consent_record_exists', 'independent_contact_on_file', 'consent_via_independent_channel', 'cover_amount'],
+  },
+  ...o,
+});
+
+test('an open conflict is counted and bannered, tagged in the table, and its exposure reads Unknown', () => {
+  const html = render([conflicted()]);
+  assert.ok(html.includes('data-testid="v2-con-conflicts"'), 'the screen says a policy needs review');
+  assert.ok(html.includes('needs review'), 'plain language: needs review');
+  assert.ok(html.includes('Conflict — needs review'), 'the row itself is marked, not a clean record');
+  assert.ok(html.includes('>Unknown</td>'), 'exposure is Unknown while the consent facts are disputed');
+  assert.ok(!render([policy({ policy_id: 'POL-CLEAN' })]).includes('v2-con-conflicts'), 'no banner when nothing is in conflict');
+});
+
+test('the conflict detail shows both records side by side, marks disagreed fields, and offers the decision form', () => {
+  const p = conflicted();
+  const html = renderToStaticMarkup(React.createElement(ConsentPolicyDetail, { policy: p, out: evaluateConsentPolicy(p) }));
+  assert.ok(html.includes('data-testid="v2-consent-conflict"'), 'conflict panel present');
+  assert.ok(html.includes('SYN-C1') && html.includes('SYN-C2'), 'both rows visible');
+  assert.ok(html.includes('Disagreed'), 'disagreed fields are marked');
+  assert.ok(html.includes('data-testid="v2-conflict-decision-form"'), 'decision form offered to a signed-in reviewer');
+  assert.ok(html.includes('data-testid="v2-conflict-decide"'), 'record-decision button present');
+  assert.ok(html.includes('Consent via independent channel'), 'the disputed field is named in plain language');
+});
+
+test('a decided conflict reads decided, keeps who/when/why, and drops the banner', () => {
+  const decided = conflicted({
+    payer_ne_assured: true,
+    consent_record_exists: true,
+    independent_contact_on_file: true,
+    consent_via_independent_channel: true,
+    cover_amount: 300000,
+    conflict_review: {
+      status: 'resolved',
+      detected_at: '2026-12-30T08:00:00.000Z',
+      source: 'same_file_rows',
+      observations: [
+        { source: 'SYN-C1', claim_ref: 'SYN-C1', facts: { consent_record_exists: true, cover_amount: 300000 } },
+        { source: 'SYN-C2', claim_ref: 'SYN-C2', facts: { consent_record_exists: false, cover_amount: 150000 } },
+      ],
+      disputed_fields: ['consent_record_exists', 'cover_amount'],
+      resolution: { values: { consent_record_exists: true, cover_amount: 300000 }, decided_by: 'usr_decider', decided_by_role: 'head_of_forensics', decided_at: '2026-12-30T09:00:00.000Z', reason: 'signed consent form checked' },
+    },
+  });
+  const list = render([decided]);
+  assert.ok(list.includes('Conflict decided'), 'the table marks it decided, not silently clean');
+  assert.ok(!list.includes('v2-con-conflicts'), 'no open-review banner once decided');
+  const detail = renderToStaticMarkup(React.createElement(ConsentPolicyDetail, { policy: decided, out: evaluateConsentPolicy(decided) }));
+  assert.ok(detail.includes('data-testid="v2-conflict-resolution"'), 'decision kept on the record');
+  assert.ok(detail.includes('signed consent form checked'), 'the decider’s reason is shown');
+  assert.ok(detail.includes('<strong>Yes</strong>'), 'the chosen fact values are shown on the record');
+  assert.ok(!detail.includes('v2-conflict-decision-form'), 'no second decision form after deciding');
+});
+
+test('conflict view lists the distinct asserted values a decider may choose between', () => {
+  const view = consentConflictView(conflicted());
+  assert.ok(view);
+  const record = view.fields.find((f) => f.field === 'consent_record_exists');
+  assert.ok(record?.disputed);
+  assert.deepEqual(record.choices.map((c) => c.value), [true, false]);
+  assert.deepEqual(record.choices.map((c) => c.display), ['Yes', 'No']);
+  assert.deepEqual(record.choices[0].sources, ['SYN-C1']);
+  const cover = view.fields.find((f) => f.field === 'cover_amount');
+  assert.deepEqual(cover?.choices.map((c) => c.value), [300000, 150000]);
+  const agreed = view.fields.find((f) => f.field === 'payer_ne_assured');
+  assert.equal(agreed?.disputed, false, 'agreed facts are not marked disputed');
+});
+
+test('open conflicts sort above consent gaps: they need a person first', () => {
+  const rows = consentScreenRows([policy({ policy_id: 'POL-GAP' }), conflicted()]);
+  assert.equal(rows[0].policy.policy_id, 'POL-CONFLICT');
 });

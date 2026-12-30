@@ -82,7 +82,7 @@ test('blank consent facts stay unknown (null), never assumed yes or no', () => {
   assert.equal(p.unrelated_lives_same_payer, null);
 });
 
-test('rows that disagree on a policy consent fact create no policy and are flagged for review', () => {
+test('rows that disagree on a policy consent fact create the policy with the fact unknown, both rows attached for review', () => {
   const rows: Array<Record<string, string>> = [
     { claim_ref: 'SYN-UP-X1', policy_ref: 'POL-X', amount_zar: '70000', payer_ne_assured: 'true' },
     { claim_ref: 'SYN-UP-X2', policy_ref: 'POL-X', amount_zar: '70000', payer_ne_assured: 'false' },
@@ -90,9 +90,19 @@ test('rows that disagree on a policy consent fact create no policy and are flagg
     { claim_ref: 'SYN-UP-X4', policy_ref: 'POL-Y', amount_zar: '70000', payer_ne_assured: 'true' },
   ];
   const r = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z');
-  assert.equal(r.consentPolicies.length, 1, 'only the agreeing policy is created');
-  assert.equal(r.consentPolicies[0].policy_id, 'POL-Y');
-  assert.equal(r.consentPolicies[0].payer_ne_assured, true, 'a later explicit fact fills an earlier unknown');
+  assert.equal(r.consentPolicies.length, 2, 'the disagreeing policy is still created — it must have somewhere to be reviewed');
+  const px = r.consentPolicies.find((p) => p.policy_id === 'POL-X');
+  assert.ok(px, 'POL-X exists in Consent review');
+  assert.equal(px.payer_ne_assured, null, 'the disputed fact reads unknown: neither row silently stands');
+  assert.equal(px.conflict_review?.status, 'open');
+  assert.deepEqual(px.conflict_review?.disputed_fields, ['payer_ne_assured']);
+  assert.deepEqual(px.conflict_review?.observations.map((o) => o.claim_ref), ['SYN-UP-X1', 'SYN-UP-X2'], 'both rows kept side by side');
+  assert.equal(px.conflict_review?.observations[0].facts.payer_ne_assured, true);
+  assert.equal(px.conflict_review?.observations[1].facts.payer_ne_assured, false);
+  const py = r.consentPolicies.find((p) => p.policy_id === 'POL-Y');
+  assert.ok(py);
+  assert.equal(py.payer_ne_assured, true, 'a later explicit fact fills an earlier unknown');
+  assert.equal(py.conflict_review, undefined, 'agreeing rows carry no conflict');
   assert.equal(r.consentConflicts.length, 1);
   assert.equal(r.consentConflicts[0].policy_id, 'POL-X');
   assert.deepEqual(r.consentConflicts[0].fields, ['payer_ne_assured']);

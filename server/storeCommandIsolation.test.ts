@@ -48,6 +48,7 @@ const outputs: Record<string, (store: NahaShieldStore) => Promise<unknown>> = {
   simulateTamperAttack: s => s.simulateTamperAttack(actor.actor_role, actor.actor_id),
   restoreValidChain: async s => { await s.simulateTamperAttack(actor.actor_role, actor.actor_id); return s.restoreValidChain(actor.actor_role, actor.actor_id); },
   applyConsentSimulation: s => s.applyConsentSimulation({ ...actor, policy_id: s.getSnapshot().consent_policies[0].policy_id, outcome: 'confirm', independent_contact_on_file: true, language: s.getSnapshot().consent_policies[0].preferred_language }),
+  resolveConsentConflict: async s => { const first = s.getSnapshot().consent_policies[0]; await s.addUploadedClaims({ claims: [{ ...s.getSnapshot().claims_preview[0], claim_id: 'SYN-CONF-CLAIM', policy_ref: 'SYN-CONFLICT' }], ledger: [], consent_policies: [{ ...first, policy_id: 'SYN-CONFLICT', payer_ne_assured: null, conflict_review: { status: 'open', detected_at: '2026-01-01T00:00:00.000Z', source: 'same_file_rows', observations: [{ source: 'SYN-R1', claim_ref: 'SYN-R1', facts: { payer_ne_assured: true } }, { source: 'SYN-R2', claim_ref: 'SYN-R2', facts: { payer_ne_assured: false } }], disputed_fields: ['payer_ne_assured'] } }], actor_role: actor.actor_role, actor_id: actor.actor_id, file_name: 'synthetic.csv' }); return s.resolveConsentConflict({ policy_id: 'SYN-CONFLICT', values: { payer_ne_assured: true }, reason: 'synthetic ownership test', actor_role: actor.actor_role, actor_id: actor.actor_id }); },
   addUploadedClaims: s => { const first = s.getSnapshot().consent_policies[0]; return s.addUploadedClaims({ claims: [{ ...s.getSnapshot().claims_preview[0], claim_id: 'SYN-UPLOAD-OUT', policy_ref: first.policy_id }], ledger: [], consent_policies: [{ ...first, consent_record_exists: !first.consent_record_exists }], actor_role: actor.actor_role, actor_id: actor.actor_id, file_name: 'synthetic.csv' }); },
   recordConsentLocationCapture: s => s.recordConsentLocationCapture({ policy_id: s.getSnapshot().consent_policies[0].policy_id, latitude: -26.2041, longitude: 28.0473, accuracy_m: 12, status: 'consistent', distance_m: 40, photo_sha256: 'a'.repeat(64), evidence_id: 'EVD-0001', captured_at: '2026-12-01T08:00:00.000Z', actor_role: actor.actor_role, actor_id: actor.actor_id }),
   setConsentAddressReference: s => s.setConsentAddressReference({ policy_id: s.getSnapshot().consent_policies[0].policy_id, address: 'Synthetic test street address', latitude: -26.2041, longitude: 28.0473, accuracy_m: 10, source: 'Synthetic test source', actor_role: actor.actor_role, actor_id: actor.actor_id }),
@@ -92,8 +93,8 @@ const declaration = source.statements.find(n => ts.isClassDeclaration(n) && n.na
 const commands = declaration.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && m.modifiers?.some(x => x.kind === ts.SyntaxKind.AsyncKeyword) === true && !m.modifiers?.some(x => x.kind === ts.SyntaxKind.PrivateKeyword) && !['init', 'pingStore'].includes(m.name.getText(source)));
 const inputMethods = commands.filter(m => m.parameters.some(p => p.type && (ts.isTypeLiteralNode(p.type) || p.type.getText(source) === 'RecoveryCaseInput')));
 
-test('all 17 object-input command boundaries clone immediately after availability guard', () => {
-  assert.equal(inputMethods.length, 17);
+test('all 18 object-input command boundaries clone immediately after availability guard', () => {
+  assert.equal(inputMethods.length, 18);
   for (const method of inputMethods) {
     const parameter = method.parameters[0].name.getText(source);
     assert.equal(method.body?.statements[0].getText(source), 'this.assertUsable();');
@@ -117,7 +118,7 @@ test('all command result returns have a detached graph boundary', () => {
     if (!ts.isReturnStatement(statement) || !statement.expression) continue;
     assert(ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'cloneCommandData', method.name.getText(source)); count++;
   }
-  assert.equal(count, 24); // Includes the detached D6 audit export read and the addUploadedClaims merge outcome.
+  assert.equal(count, 25); // Includes the detached D6 audit export read, the addUploadedClaims merge outcome and the consent-conflict decision.
 });
 
 test('noncloneable input is rejected before mutation/IO by every object-input command, without latching', () => isolated(async (store, file) => {

@@ -1267,3 +1267,62 @@ test('consent exposure: supplied cover counts at cover when no multiplier; unkno
   assert.equal(summary.exposure_unknown_count, 1, 'unknown-cover gap policies are counted separately, not as zero exposure');
   assert.equal(summary.total_exposure_at_gap, 500000, 'tile total is the sum of real covers at the gap only');
 });
+
+
+test('consent conflict: an open dispute is never a clean assessment; a recorded decision restores the facts', () => {
+  const base: ConsentPolicyInput = {
+    ...SYNTHETIC_CONSENT_POLICIES[0],
+    proposer_ne_assured: true, payer_ne_assured: false,
+    consent_record_exists: true, consent_via_independent_channel: true, independent_contact_on_file: true,
+    cover_amount: 100000, accidental_multiplier: 1,
+    cover_increase_12m: false, unrelated_lives_same_payer: 0, beneficiary_relationship: 'Spouse / Child',
+    duress_alert: null,
+  };
+  assert.equal(evaluateConsentPolicy(base).assessment_status, 'Assessed', 'fixture is otherwise complete and clean');
+
+  const duressOpen: ConsentPolicyInput = {
+    ...base,
+    conflict_review: {
+      status: 'open', detected_at: '2026-12-30T00:00:00.000Z', source: 'same_file_rows',
+      observations: [
+        { source: 'SYN-R1', claim_ref: 'SYN-R1', facts: { duress_alert: true } },
+        { source: 'SYN-R2', claim_ref: 'SYN-R2', facts: { duress_alert: false } },
+      ],
+      disputed_fields: ['duress_alert'],
+    },
+  };
+  const disputed = evaluateConsentPolicy(duressOpen);
+  assert.equal(disputed.open_conflict, true);
+  assert.equal(disputed.assessment_status, 'Not Fully Assessed', 'an open disagreement cannot read clean even when every other fact is supplied');
+  assert.equal(disputed.consent_gap_status, 'OK', 'a duress-only dispute does not invent a consent gap');
+  const summary = summarizeConsentAudit([base, duressOpen]);
+  assert.equal(summary.conflict_open_count, 1);
+  assert.equal(summary.exposure_unknown_count, 0, 'duress-only dispute leaves exposure determinate');
+
+  const consentOpen: ConsentPolicyInput = {
+    ...base, consent_record_exists: null,
+    conflict_review: {
+      status: 'open', detected_at: '2026-12-30T00:00:00.000Z', source: 'reimport',
+      observations: [
+        { source: 'On record', facts: { consent_record_exists: true } },
+        { source: 'SYN-R9', claim_ref: 'SYN-R9', facts: { consent_record_exists: false } },
+      ],
+      disputed_fields: ['consent_record_exists'],
+    },
+  };
+  assert.equal(evaluateConsentPolicy(consentOpen).consent_gap_status, 'NOT FULLY ASSESSED');
+  assert.equal(summarizeConsentAudit([consentOpen]).exposure_unknown_count, 1, 'exposure is unknown while the consent fact itself is in dispute');
+
+  const decided: ConsentPolicyInput = {
+    ...duressOpen, duress_alert: false,
+    conflict_review: {
+      ...duressOpen.conflict_review!,
+      status: 'resolved',
+      resolution: { values: { duress_alert: false }, decided_by: 'usr_decider', decided_by_role: 'head_of_forensics', decided_at: '2026-12-30T01:00:00.000Z', reason: 'signed form checked' },
+    },
+  };
+  const after = evaluateConsentPolicy(decided);
+  assert.equal(after.open_conflict, false);
+  assert.equal(after.assessment_status, 'Assessed', 'a recorded decision settles the facts');
+  assert.equal(summarizeConsentAudit([decided]).conflict_resolved_count, 1);
+});
