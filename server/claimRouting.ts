@@ -38,6 +38,7 @@ import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
 import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
 import { SCENARIOS, scenarioBook, scenarioInsuredName, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
+import { staffVolumeAudit } from '../src/lib/engine/routing/staffAudit';
 import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RouteLight, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
@@ -1373,6 +1374,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
         agent_pattern: claimFacts.agent_pattern?.value ?? null,
         living_person_signal: claimFacts.living_person_signal?.value ?? null,
         beneficiary_section: claimFacts.beneficiary_section?.value ?? null,
+        // Employer-group policy (TR4716 Sections G/H): the dashboard document pack requires them only then.
+        employer_policy: claimFacts.employer_policy?.value ?? null,
         declared_links_count: claimFacts.declared_links?.length ?? 0,
       } : null,
       openui: toOpenUiSpec(a, allowed, open?.review_id),
@@ -1667,7 +1670,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   r.get('/audit', serve((req, res) => {
     const w = who(req, res); if (!w) return;
     if (!can(w, ['view_audit_log'])) return err(res, 403, 'FORBIDDEN', 'Your role cannot read the routing audit.');
-    res.json({ synthetic: syn(), audit: space(deps.workspace()).audit.slice(-500) });
+    const s = space(deps.workspace());
+    const latestByRef = new Map<string, { completeness?: string }>();
+    for (const a of s.assessments) latestByRef.set(a.claim_ref, a);
+    res.json({ synthetic: syn(), audit: s.audit.slice(-500), staff_volume: staffVolumeAudit(s.reviews, latestByRef) });
   }));
 
   return r;

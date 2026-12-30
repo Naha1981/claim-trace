@@ -81,6 +81,8 @@ export interface RoutingDetail {
     agent_pattern?: boolean | null;
     living_person_signal?: boolean | null;
     beneficiary_section?: string | null;
+    /** Policy taken through an employer: claim-form Sections G/H are required documents only then. */
+    employer_policy?: boolean | null;
     declared_links_count?: number;
   } | null;
   history: { assessment_id: string; assessed_at: string; light: RouteLight; completeness: string; catalogue_version: number; inputs_sha256: string }[];

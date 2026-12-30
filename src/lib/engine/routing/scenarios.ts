@@ -169,8 +169,9 @@ export function scenarioBook(): PolicyBook {
 // insurer's own synthetic upload) are assessed on what their record holds, and
 // whatever is missing shows as missing.
 
-const SAMPLE_FIXTURE: Record<string, { product: string; death_type: DeathType }> = {
-  'SYN-CLM-001': { product: 'SYN-FUN-STD', death_type: 'natural' },
+const SAMPLE_FIXTURE: Record<string, { product: string; death_type: DeathType; email?: string; physical_address?: string; employer_policy?: boolean }> = {
+  // CLM-001 mirrors the sealed synthetic TR4716 pack: an individual (non-employer) policy, so Sections G/H do not apply.
+  'SYN-CLM-001': { product: 'SYN-FUN-STD', death_type: 'natural', email: 'sipho.mokoena@example.test', physical_address: '14 Example Street, Johannesburg, 2001', employer_policy: false },
   'SYN-CLM-002': { product: 'SYN-FUN-STD', death_type: 'natural' },
   'SYN-CLM-003': { product: 'SYN-FUN-STD', death_type: 'natural' },
   'SYN-CLM-004': { product: 'SYN-FUN-STD', death_type: 'natural' },
@@ -263,6 +264,18 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
     beneficiary_section: fromFile && src?.beneficiary_section
       ? rec(src.beneficiary_section.trim().toUpperCase(), `${ref}#beneficiary-nomination`)
       : undefined,
+    // Section A contact details: matched across policies when the file carries them; never invented.
+    email: fromFile
+      ? (src?.email ? rec(src.email.trim().toLowerCase(), `${ref}#claimant-contact`) : none())
+      : fx?.email ? rec(fx.email, `${ref}#claimant-contact`) : undefined,
+    physical_address: fromFile
+      ? (src?.physical_address ? rec(src.physical_address, `${ref}#section-a`) : none())
+      : fx?.physical_address ? rec(fx.physical_address, `${ref}#section-a`) : undefined,
+    certifier_province: fromFile && src?.doctor_province ? rec(src.doctor_province, `${ref}#medical-certificate`) : undefined,
+    death_province: fromFile && src?.death_province ? rec(src.death_province, `${ref}#death-notification`) : undefined,
+    employer_policy: fromFile
+      ? (src?.employer_policy !== undefined ? rec(src.employer_policy, `${ref}#policy-schedule`) : undefined)
+      : fx?.employer_policy !== undefined ? rec(fx.employer_policy, `${ref}#policy-schedule`) : undefined,
     declared_links: [],
     word_of_mouth_report: rec(wordOfMouth, `${ref}#death-notification`),
     registration_office_outlier: rec(c.dha_office_outlier, `${ref}#registration`),
@@ -291,7 +304,18 @@ export function markDoctorClusters(facts: RoutingFacts[]): RoutingFacts[] {
   return facts.map((f) => {
     const c = f.certifier_cluster;
     const d = c?.value;
-    if (!c || !d || (counts.get(d) ?? 0) > 1) return f;
+    if (!c || !d) return f;
+    const n = counts.get(d) ?? 0;
+    if (n > 1) {
+      // Clustered: record how large the cluster is, so the finding can say how concentrated one doctor is.
+      return {
+        ...f,
+        certifier_cluster_size: {
+          value: n, source: c.source,
+          ...(c.evidence_ref ? { evidence_ref: c.evidence_ref } : {}),
+        } as Fact<number>,
+      };
+    }
     return { ...f, certifier_cluster: { value: null, source: c.source, evidence_ref: c.evidence_ref } };
   });
 }
@@ -302,6 +326,7 @@ export function bookFromFacts(all: RoutingFacts[]): PolicyBook {
     policies: all.map((f) => ({
       policy_ref: f.policy_ref, claim_ref: f.claim_ref,
       bank_account: f.bank_account.value ?? undefined, phone: f.phone.value ?? undefined, beneficiary_id: f.beneficiary_id.value ?? undefined,
+      email: f.email?.value ?? undefined, physical_address: f.physical_address?.value ?? undefined,
       evidence_ref: `policy-book:${f.policy_ref}`,
     })),
   };

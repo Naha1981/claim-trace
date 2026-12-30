@@ -89,6 +89,9 @@ export const CANONICAL_COLUMNS = [
   'assessor_id',
   'approved_by',
   'beneficiary_section',
+  // Lawrence checks (TR4716): doctor practice geography and employer-group policies.
+  'doctor_province',
+  'employer_policy',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -225,6 +228,8 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   assessor_id: ['assessor', 'assessorid', 'assessorlogin', 'assessoruser', 'assessedby', 'assessedbyid'],
   approved_by: ['approvedby', 'approver', 'approvedbyuser', 'approvedbylogin', 'signoffby', 'signedoffby', 'approvedbyid'],
   beneficiary_section: ['beneficiarysection', 'section', 'nominationsection', 'bensection', 'beneficiarynominationsection'],
+  doctor_province: ['doctorprovince', 'certifierprovince', 'doctorpracticeprovince', 'certifyingdoctorprovince', 'medicalpractitionerprovince'],
+  employer_policy: ['employerpolicy', 'throughemployer', 'employergroup', 'employerscheme', 'grouppolicy', 'employer'],
 };
 
 const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');

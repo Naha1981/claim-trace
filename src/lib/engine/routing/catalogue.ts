@@ -115,11 +115,11 @@ const rule = (r: Omit<RuleDef, 'version' | 'effective_date' | 'approval' | 'bene
 
 export const DEFAULT_RULES: RuleDef[] = [
   rule({
-    rule_id: 'H-01', name: 'Shared bank account, phone or beneficiary across policies', kind: 'hard', enabled: true,
-    description: 'The same bank account, phone number or beneficiary appears on this claim and on another policy in the same insurer\'s book, with no verified relationship that explains it.',
+    rule_id: 'H-01', name: 'Shared bank account, phone, beneficiary, email or address across policies', kind: 'hard', enabled: true,
+    description: 'The same bank account, phone number, beneficiary, email address or physical address appears on this claim and on another policy in the same insurer\'s book, with no verified relationship that explains it. Email and address match only when the file carries them on both claims.',
     products: 'all',
     conditions: [
-      'The claim\'s bank account, phone or beneficiary matches one held on at least one other policy.',
+      'The claim\'s bank account, phone, beneficiary, email or address matches one held on at least one other policy.',
       'Each match is linked to a source record on both sides.',
       'No verified family, representative, funeral parlour or group-scheme relationship explains the match.',
     ],
@@ -193,9 +193,9 @@ export const DEFAULT_RULES: RuleDef[] = [
     exemptions: [], family: 'registration',
   }),
   rule({
-    rule_id: 'S-05', name: 'Shared certifying doctor', kind: 'soft', enabled: true,
-    description: 'The certifying doctor appears on a group of other claims.',
-    products: 'all', conditions: ['Certifier belongs to a cluster in the book.'],
+    rule_id: 'S-05', name: 'Shared certifying doctor or doctor-province mismatch', kind: 'soft', enabled: true,
+    description: 'The certifying doctor appears on a group of other claims, appears on many claims in the book, or practises in a different province from the province of death.',
+    products: 'all', conditions: ['Certifier belongs to a cluster in the book, or the doctor\'s practice province differs from the province of death.'],
     required_evidence: ['Medical certificate'], completeness_requirement: 'optional', completeness_facts: ['certifier_cluster'],
     exemptions: ['Doctor serving a large hospital or hospice'], family: 'providers',
   }),

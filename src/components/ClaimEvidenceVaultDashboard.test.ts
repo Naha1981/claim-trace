@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import type { CheckResult, RouteLight } from '../lib/engine/routing/types';
-import type { DetailWithTiming } from './ClaimEvidenceVaultDashboard';
+import { buildQualificationChecklist, type DetailWithTiming } from './ClaimEvidenceVaultDashboard';
 
 const dom = new JSDOM('<body></body>', { url: 'https://claimtrace.example.test/case-workspace' });
 const fakeFetch = async (url: string) => {
@@ -567,4 +567,30 @@ test('synthetic worked example: preloaded demo investigator finding reconciles a
   } finally {
     await v.unmount();
   }
+});
+
+test('PK-01 requires employer Sections G/H only for employer-group policies', () => {
+  const base = {
+    claimRef: 'SYN-X', light: 'amber' as const, insuredName: 'Test Person', policyRef: 'POL-X',
+    commencementDate: null, coverEffective: null, deathDate: '2026-11-20', deathType: 'natural',
+    bankMasked: '•••• 1234', phoneMasked: '•••• 5678', beneficiaryLabel: 'Beneficiary',
+    parlourLabel: null, certifierLabel: null,
+    checks: [], docs: [], vaultForClaim: [], missingItems: [], relatedPolicies: [],
+    forensicAlertCount: 0, forensicSummaryLine: '', inspectedFileCount: 0,
+    fuzzyCount: 0, narrativeCount: 0, inputsSha256: null,
+  };
+  const summary = (employer_policy: boolean | null) => ({
+    bank_account_masked: null, phone_masked: null, beneficiary_masked: null,
+    certifier_ref: null, parlour_name: null, employer_policy,
+  });
+  const employer = buildQualificationChecklist({ ...base, subjectSummary: summary(true) })[0];
+  assert.equal(employer.code, 'PK-01');
+  assert.equal(employer.verdictLabel, 'MISSING INFORMATION');
+  assert.match(employer.afterProof, /Sections G\/H/);
+
+  const individual = buildQualificationChecklist({ ...base, subjectSummary: summary(false) })[0];
+  assert.doesNotMatch(individual.afterProof, /Sections G\/H/);
+
+  const unknown = buildQualificationChecklist({ ...base, subjectSummary: summary(null) })[0];
+  assert.doesNotMatch(unknown.afterProof, /Sections G\/H/);
 });
