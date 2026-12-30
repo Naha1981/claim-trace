@@ -1344,8 +1344,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     };
     res.json({
       synthetic: syn(), claim: rowOf(a, singleIdx), assessment: a,
-      // Whether ClaimTrace created this row as sample data, read from the row itself.
-      sample: claimRow?.sample_book === true,
+      // Whether ClaimTrace created this row as sample data, read from provenance:
+      // the sample-book flag on the row, or the fictional scenario-book source of
+      // the assessment. Never inferred from the reference string.
+      sample: claimRow?.sample_book === true || a.source === 'scenario_book',
       // The claim's attached documents (Step 2, F3): what the document check reads.
       documents: claimDocuments(ref),
       evidence_index: evidenceIndexOf(ws, a),

@@ -16,6 +16,7 @@ import type { FuzzyCrossClaimLead } from '../lib/engine/fuzzyEntityMatch';
 import type { SimilarNarrativeLead } from '../lib/engine/narrativeSimilarity';
 import type { ClaimPreviewRecord, EvidenceItemRecord } from '../lib/engine/types';
 import type { CheckResult, RouteLight } from '../lib/engine/routing/types';
+import { compareFindings, ctFindingsFromChecks, demoInsurerFindingsFor, insurerFindingsFromReviews, CLEARING_ACTIONS, type ComparisonSummary } from '../lib/engine/investigatorComparison';
 
 export type ForensicPillarId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -63,11 +64,22 @@ export interface QualificationChecklistItem {
   afterProof: string;
   nextStep: string | null;
   verdictLabel:
+    // User-standardised judgement labels, recomputable from the stored catalogue check:
+    // FLAGGED (counted hard/soft), PASSED (ran clean), MISSING INFORMATION (info_missing),
+    // SOURCE UNAVAILABLE (simulated or unavailable — never a pass), SIMULATED – NOT COUNTED,
+    // EXEMPTION APPLIED, plus RED QUALIFIER / AMBER INCONSISTENCY / SAFEGUARD APPLIED names kept
+    // so the governance columns stay readable. PASS-equivalent labels are never used for
+    // simulated or unavailable checks.
     | 'RED QUALIFIER'
     | 'AMBER INCONSISTENCY'
     | 'SAFEGUARD APPLIED'
-    | 'MISSING / UNVERIFIED'
-    | 'CONSISTENT';
+    | 'MISSING INFORMATION'
+    | 'SOURCE UNAVAILABLE'
+    | 'SIMULATED – NOT COUNTED'
+    | 'EXEMPTION APPLIED'
+    | 'FLAGGED'
+    | 'NOT RUN'
+    | 'PASSED';
   verdictTone: 'is-red' | 'is-amber' | 'is-blue' | 'is-grey' | 'is-green';
   bucket: ChecklistBucket;
   pillar: ForensicPillarId;
@@ -143,83 +155,78 @@ function fmtTime(iso: string | null | undefined): string {
 
 function verdictFromRuleCheck(
   check: CheckResult | undefined,
-  fallbackConsistentText: string,
-  fallbackMissingText: string,
-): {
-  afterProof: string;
-  nextStep: string | null;
-  verdictLabel: QualificationChecklistItem['verdictLabel'];
-  verdictTone: QualificationChecklistItem['verdictTone'];
-  bucket: ChecklistBucket;
-} {
+  cleanDetail: string,
+  incompleteDetail: string,
+): { afterProof: string; nextStep: string | null; verdictLabel: QualificationChecklistItem['verdictLabel']; verdictTone: QualificationChecklistItem['verdictTone']; bucket: QualificationChecklistItem['bucket'] } {
   if (!check) {
     return {
-      afterProof: fallbackMissingText,
-      nextStep: 'Run assessment or attach required claim record.',
-      verdictLabel: 'MISSING / UNVERIFIED',
+      afterProof: incompleteDetail,
+      nextStep: 'Source record unavailable — cannot verify. Never treated as a pass.',
+      verdictLabel: 'SOURCE UNAVAILABLE',
       verdictTone: 'is-grey',
       bucket: 'gaps',
     };
   }
-  const detail = cleanUiText(check.detail);
-  const nextStep = check.required_verification ? cleanUiText(check.required_verification) : null;
-
+  // Simulated/unavailable states are never shown as a pass — they stay in the gap bucket.
+  if (check.simulated || check.status === 'source_unavailable') {
+    return {
+      afterProof: cleanDetail ? `${cleanUiText(check.detail)} (simulated in this environment — never counted as verified, never a pass).` : 'Simulated check only; no live verification performed.',
+      nextStep: 'Connect the live source before treating this check as assessed.',
+      verdictLabel: check.simulated ? 'SIMULATED – NOT COUNTED' : 'SOURCE UNAVAILABLE',
+      verdictTone: 'is-grey',
+      bucket: 'gaps',
+    };
+  }
   if (check.exemption_applied) {
     return {
-      afterProof: `${detail} Safeguard applied: ${cleanUiText(check.exemption_applied)}.`,
-      nextStep,
-      verdictLabel: 'SAFEGUARD APPLIED',
+      afterProof: cleanUiText(check.detail),
+      nextStep: 'Exemption applied by safeguard policy — no further action unless contrary evidence appears.',
+      verdictLabel: 'EXEMPTION APPLIED',
       verdictTone: 'is-blue',
       bucket: 'consistent',
     };
   }
-
-  if (check.status === 'done_flag') {
-    if (check.kind === 'hard' && check.counted) {
-      return {
-        afterProof: detail,
-        nextStep,
-        verdictLabel: 'RED QUALIFIER',
-        verdictTone: 'is-red',
-        bucket: 'flagged',
-      };
-    }
-    if (check.not_counted_reason) {
-      return {
-        afterProof: `${detail} (${cleanUiText(check.not_counted_reason)})`,
-        nextStep,
-        verdictLabel: check.kind === 'combination' ? 'MISSING / UNVERIFIED' : 'SAFEGUARD APPLIED',
-        verdictTone: check.kind === 'combination' ? 'is-grey' : 'is-blue',
-        bucket: check.kind === 'combination' ? 'gaps' : 'consistent',
-      };
-    }
+  if (check.status === 'done_no_flag') {
     return {
-      afterProof: detail,
-      nextStep,
-      verdictLabel: 'AMBER INCONSISTENCY',
-      verdictTone: 'is-amber',
-      bucket: 'flagged',
-    };
-  }
-
-  if (check.status === 'done_no_flag' && !check.simulated) {
-    return {
-      afterProof: detail || fallbackConsistentText,
+      afterProof: cleanDetail || cleanUiText(check.detail),
       nextStep: null,
-      verdictLabel: 'CONSISTENT',
+      verdictLabel: 'PASSED',
       verdictTone: 'is-green',
       bucket: 'consistent',
     };
   }
-
+  if (check.status === 'done_flag' && check.counted) {
+    return {
+      afterProof: cleanUiText(check.detail),
+      nextStep: check.required_verification ?? 'Human verification required before relying on this finding.',
+      verdictLabel: check.kind === 'hard' ? 'RED QUALIFIER' : 'AMBER INCONSISTENCY',
+      verdictTone: check.kind === 'hard' ? 'is-red' : 'is-amber',
+      bucket: 'flagged',
+    };
+  }
+  if (check.status === 'done_flag' && !check.counted) {
+    return {
+      afterProof: `${cleanUiText(check.detail)} ${check.not_counted_reason ? `(${cleanUiText(check.not_counted_reason)})` : '(flagged but not counted)'} — shown, never silently counted.` ,
+      nextStep: check.required_verification ?? 'Review the flag; it was not counted because it is absorbed by a stronger rule or a safeguard.',
+      verdictLabel: 'FLAGGED',
+      verdictTone: check.kind === 'hard' ? 'is-red' : 'is-amber',
+      bucket: 'flagged',
+    };
+  }
+  if (check.status === 'info_missing' || check.status === 'incomplete') {
+    return {
+      afterProof: cleanUiText(check.detail) || incompleteDetail,
+      nextStep: 'Obtain the missing information from the insurer record before assessing.',
+      verdictLabel: 'MISSING INFORMATION',
+      verdictTone: 'is-grey',
+      bucket: 'gaps',
+    };
+  }
+  // not_performed
   return {
-    afterProof: detail || fallbackMissingText,
-    nextStep:
-      nextStep ??
-      (check.missing && check.missing.length > 0
-        ? `Supply missing field(s): ${check.missing.join(', ')}.`
-        : null),
-    verdictLabel: 'MISSING / UNVERIFIED',
+    afterProof: incompleteDetail,
+    nextStep: 'Check could not run on this record — not assessed, never a pass.',
+    verdictLabel: 'NOT RUN',
     verdictTone: 'is-grey',
     bucket: 'gaps',
   };
@@ -308,8 +315,8 @@ export function buildQualificationChecklist(params: {
         : null,
     verdictLabel:
       missingItems.length > 0 || (docCount === 0 && checks.length === 0)
-        ? 'MISSING / UNVERIFIED'
-        : 'CONSISTENT',
+        ? 'MISSING INFORMATION'
+        : 'PASSED',
     verdictTone:
       missingItems.length > 0 || (docCount === 0 && checks.length === 0) ? 'is-grey' : 'is-green',
     bucket: missingItems.length > 0 || (docCount === 0 && checks.length === 0) ? 'gaps' : 'consistent',
@@ -372,8 +379,8 @@ export function buildQualificationChecklist(params: {
       forensicAlertCount > 0
         ? 'AMBER INCONSISTENCY'
         : inspectedFileCount > 0
-          ? 'CONSISTENT'
-          : 'MISSING / UNVERIFIED',
+          ? 'PASSED'
+          : 'MISSING INFORMATION',
     verdictTone: forensicAlertCount > 0 ? 'is-amber' : inspectedFileCount > 0 ? 'is-green' : 'is-grey',
     bucket: forensicAlertCount > 0 ? 'flagged' : inspectedFileCount > 0 ? 'consistent' : 'gaps',
     pillar: 3,
@@ -675,7 +682,7 @@ export function buildQualificationChecklist(params: {
       totalCorroboration > 0
         ? 'Open linked claims side by side to check whether shared family or broker wording explains the similarity.'
         : null,
-    verdictLabel: totalCorroboration > 0 ? 'AMBER INCONSISTENCY' : 'CONSISTENT',
+    verdictLabel: totalCorroboration > 0 ? 'AMBER INCONSISTENCY' : 'PASSED',
     verdictTone: totalCorroboration > 0 ? 'is-amber' : 'is-green',
     bucket: totalCorroboration > 0 ? 'flagged' : 'consistent',
     pillar: 8,
@@ -1201,6 +1208,28 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
     ],
   );
 
+  // Investigator-vs-ClaimTrace reconciliation — computed from recorded checks and
+  // recorded human review actions only. Demo findings appear solely on the
+  // labelled synthetic worked example (sample-gated inside the helper).
+  const comparison = useMemo<ComparisonSummary>(
+    () =>
+      compareFindings(
+        ctFindingsFromChecks(checks),
+        [
+          ...insurerFindingsFromReviews(detail?.reviews ?? [], checks),
+          ...demoInsurerFindingsFor(claimRef, detail?.sample === true),
+        ],
+      ),
+    [checks, detail, claimRef],
+  );
+  const insurerFindingsRecorded = useMemo(
+    () => [
+      ...insurerFindingsFromReviews(detail?.reviews ?? [], checks),
+      ...demoInsurerFindingsFor(claimRef, detail?.sample === true),
+    ],
+    [checks, detail, claimRef],
+  );
+
   const checklistFlagged = useMemo(
     () => checklistItems.filter((i) => i.bucket === 'flagged'),
     [checklistItems],
@@ -1258,53 +1287,64 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
     const sharedHard = checks.find((c) => c.rule_id === 'H-01');
     const sharedSoft = checks.find((c) => c.rule_id === 'S-08');
     const livingCheck = checks.find((c) => c.rule_id === 'H-03' || c.rule_id === 'S-07');
+    // A disconnected/simulated/missing source is Not Verified — never a Match.
+    const notVerified = (c: CheckResult | undefined) =>
+      !c || c.simulated || c.status === 'source_unavailable' || c.status === 'info_missing' || c.status === 'incomplete' || c.status === 'not_performed';
 
     return [
       {
         label: 'Insured / Deceased Record',
         value: insuredName,
+        source: 'Insurer claim record vs post-death/living-person checks (H-03, S-07)',
         status:
           livingCheck && (livingCheck.counted || livingCheck.status === 'done_flag')
-            ? { text: 'Activity flagged', tone: 'is-red' }
-            : { text: 'Recorded', tone: 'is-green' },
+            ? { text: 'Mismatch — activity flagged', tone: 'is-red' }
+            : notVerified(livingCheck)
+              ? { text: 'Not Verified', tone: 'is-grey' }
+              : { text: 'Match', tone: 'is-green' },
       },
       {
         label: 'Document Pack Dates & Fields',
+        source: 'Claim form vs death notification / intake pack fields (S-01, PK-01)',
         value:
           activeDoc?.discrepancy ??
           (summary.missingItems.length > 0
             ? `Missing: ${summary.missingItems.slice(0, 2).join(', ')}`
             : deathDate),
         status: activeDoc?.discrepancy
-          ? { text: 'Discrepancy', tone: 'is-red' }
+          ? { text: 'Mismatch — discrepancy', tone: 'is-red' }
           : summary.missingItems.length > 0
-            ? { text: 'Missing item', tone: 'is-amber' }
-            : { text: 'Consistent', tone: 'is-green' },
+            ? { text: 'Not Verified — item missing', tone: 'is-grey' }
+            : { text: 'Match', tone: 'is-green' },
       },
       {
         label: 'Cover Window vs Death Date',
+        source: 'Policy commencement & waiting-period terms vs date of death (H-02)',
         value: coverEffective ? `Cover ${coverEffective} → DOD ${deathDate}` : `Policy ${policyRef}`,
         status:
           waitingCheck && waitingCheck.counted
-            ? { text: 'Before cover', tone: 'is-red' }
-            : light === 'not_assessed'
-              ? { text: 'Pending dates', tone: 'is-grey' }
-              : { text: 'Checked', tone: 'is-green' },
+            ? { text: 'Mismatch — before cover', tone: 'is-red' }
+            : light === 'not_assessed' || notVerified(waitingCheck)
+              ? { text: 'Not Verified', tone: 'is-grey' }
+              : { text: 'Match', tone: 'is-green' },
       },
       {
         label: 'Cross-Book Bank & Contact',
+        source: 'Insurer policy book — shared account/phone/beneficiary sweep (H-01, S-08, S-09)',
         value:
           summary.relatedPolicies.length > 0
             ? `Shared with ${summary.relatedPolicies.slice(0, 2).join(', ')}`
             : bankMasked,
         status:
           sharedHard && sharedHard.counted
-            ? { text: 'Shared across book', tone: 'is-red' }
+            ? { text: 'Mismatch — shared across book', tone: 'is-red' }
             : sharedSoft?.exemption_applied
-              ? { text: 'Parlour safeguard', tone: 'is-blue' }
+              ? { text: 'Match — parlour safeguard', tone: 'is-blue' }
               : sharedSoft && sharedSoft.counted
-                ? { text: 'Review link', tone: 'is-amber' }
-                : { text: 'No cross-link', tone: 'is-green' },
+                ? { text: 'Flagged — review link', tone: 'is-amber' }
+                : notVerified(sharedHard) && notVerified(sharedSoft)
+                  ? { text: 'Not Verified', tone: 'is-grey' }
+                  : { text: 'Match', tone: 'is-green' },
       },
     ];
   }, [
@@ -1376,9 +1416,12 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
     const hardCount = checklistItems.filter((i) => i.verdictLabel === 'RED QUALIFIER').length;
     const amberCount = checklistItems.filter((i) => i.verdictLabel === 'AMBER INCONSISTENCY').length;
     const okCount = checklistItems.filter(
-      (i) => i.verdictLabel === 'CONSISTENT' || i.verdictLabel === 'SAFEGUARD APPLIED',
+      (i) =>
+        i.verdictLabel === 'PASSED' ||
+        i.verdictLabel === 'SAFEGUARD APPLIED' ||
+        i.verdictLabel === 'EXEMPTION APPLIED',
     ).length;
-    const gapCount = checklistItems.filter((i) => i.verdictLabel === 'MISSING / UNVERIFIED').length;
+    const gapCount = checklistItems.filter((i) => i.bucket === 'gaps').length;
     const total = Math.max(hardCount + amberCount + okCount + gapCount, 1);
     const items = [
       { label: 'Red qualifiers', count: hardCount, color: '#dc2626' },
@@ -1556,6 +1599,27 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
         <span>Original Documents &amp; 16-Item Qualification Proof</span>
       </div>
 
+      {detail?.sample === true && (
+        <div
+          style={{
+            border: '1.5px dashed #b45309',
+            background: '#fffbeb',
+            color: '#92400e',
+            borderRadius: 8,
+            padding: '8px 12px',
+            fontSize: 12.5,
+            lineHeight: 1.45,
+          }}
+          data-testid="cev-synthetic-banner"
+          role="note"
+        >
+          <strong>SYNTHETIC DATA – WORKED EXAMPLE.</strong> This claim, its documents and every name, date and amount on this
+          page are entirely fictional and preloaded for demonstration. The single investigator finding marked
+          “[fictional demo record]” is part of the worked example; on a live claim, investigator findings appear only
+          when a named reviewer actually records one.
+        </div>
+      )}
+
       {/* Block 1: Top Claim Identity + Traffic Light Qualification + Checklist Summary */}
       <section className="cev-top-card" data-testid="cev-header">
         <div className="cev-claim-identity">
@@ -1571,6 +1635,16 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               </span>
               <span>
                 <strong>Policy:</strong> {policyRef}
+              </span>
+              <span>
+                <strong>Submitted:</strong> Not recorded on this claim record
+              </span>
+              <span>
+                <strong>Human review:</strong>{' '}
+                {(() => {
+                  const actionCount = (detail?.reviews ?? []).reduce((n, r) => n + (r.actions?.length ?? 0), 0);
+                  return actionCount > 0 ? `${actionCount} recorded review action(s)` : 'None recorded yet';
+                })()}
               </span>
               <span>
                 <strong>Beneficiary:</strong> {beneficiaryLabel}
@@ -1726,7 +1800,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
           <div className="cev-ba-grid">
             {/* Column 1: BEFORE — Original Document (As Received) */}
             <div className="cev-ba-col" data-testid="cev-ba-original">
-              <h4>{localUpload ? 'BEFORE — Original Document (As Received)' : activeDocIsSealed ? 'BEFORE — Sealed Original (As Received)' : 'BEFORE — Claim Record (No Bytes Held)'}</h4>
+              <h4>Panel 1 — {localUpload ? 'Original Document (As Received)' : activeDocIsSealed ? 'Sealed Original, Unmodified' : 'Claim Record (No Original Bytes Held)'}</h4>
               <div className="cev-doc-sheet">
                 <div className="cev-doc-banner">
                   <span>
@@ -1783,7 +1857,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
 
             {/* Column 2: AFTER — Proof of What ClaimTrace Found */}
             <div className="cev-ba-col" data-testid="cev-ba-findings">
-              <h4>AFTER — What ClaimTrace Found</h4>
+              <h4>Panel 2 — ClaimTrace Extractions &amp; Findings</h4>
               <div style={{ marginBottom: 6 }}>
                 <span
                   className={`cev-tag ${
@@ -1833,26 +1907,50 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                   ))}
                 </ul>
               )}
-              <div className="cev-callout is-blue">
-                <strong>Evidentiary safeguard:</strong> ClaimTrace surfaces exact field and date disagreements as
-                review leads; a human verifies with the original source before any adverse decision.
-              </div>
-            </div>
+              {/* Numbered non-destructive findings — click one to highlight it on the original (Panel 3 overlay below in this column) */}
+              {comparison.rows.filter((r) => r.ct).length > 0 ? (
+                <ol className="cev-numbered-findings" data-testid="cev-numbered-findings" style={{ margin: '8px 0 0', paddingLeft: 0, listStyle: 'none' }}>
+                  {comparison.rows.filter((r) => r.ct).map((r, idx) => {
+                    const item = checklistItems.find((c) => c.code === r.code);
+                    return (
+                      <li key={r.key}>
+                        <button
+                          type="button"
+                          className="cev-finding-row"
+                          data-testid={`cev-finding-${r.code}`}
+                          onClick={() => { if (item) { setChecklistFilter('all'); handleFocusChecklistProof(item); } }}
+                          title="Highlight this finding on the original and open its checklist row"
+                        >
+                          <span className="cev-finding-num" aria-hidden="true">{idx + 1}</span>
+                          <span>
+                            <strong>{r.code} — {cleanUiText(r.label)}</strong>
+                            <small style={{ display: 'block', color: '#475569' }}>{cleanUiText(r.ct?.detail ?? '')}</small>
+                            {item && <small style={{ display: 'block', color: '#475569' }}>{item.beforeProof}</small>}
+                            <small style={{ display: 'block', color: '#475569' }}>Compared against: {docComparedAgainst}</small>
+                            {r.ct?.nextStep && <small style={{ display: 'block', color: '#991b1b' }}>Next step: {cleanUiText(r.ct.nextStep)}</small>}
+                            <small style={{ display: 'block', color: '#64748b' }}>
+                              Evidence: {r.ct?.evidenceRefs.length ? r.ct.evidenceRefs.join(', ') : 'none recorded'} · Status: {item?.verdictLabel ?? 'FLAGGED'}
+                            </small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#334155' }} data-testid="cev-no-findings">
+                  No ClaimTrace finding flagged on this claim{light === 'not_assessed' ? ' — a required check could not run, so this claim is NOT ASSESSED rather than passed' : ''}.
+                </p>
+              )}
 
-            {/* Column 3: Read-Only Highlight Overlay on Original */}
-            <div className="cev-ba-col" data-testid="cev-ba-overlay">
-              <h4>Read-Only Highlight on Original</h4>
-              <div className="cev-doc-sheet">
+              {/* Non-destructive highlight overlay — separate display layer, original bytes untouched */}
+              <div className="cev-doc-sheet" style={{ marginTop: 8 }} data-testid="cev-highlight-overlay">
                 <div className="cev-doc-banner">
-                  <span>SEPARATE OVERLAY</span>
+                  <span>HIGHLIGHT OVERLAY</span>
                   <span>ORIGINAL UNTOUCHED</span>
                 </div>
                 <div className="cev-doc-field">
-                  <span>Subject</span>
-                  <strong>{insuredName}</strong>
-                </div>
-                <div className="cev-doc-field">
-                  <span>Highlighted Field / Proof</span>
+                  <span>Highlighted Finding</span>
                   <div className={hasVisualAlert ? 'cev-doc-highlight-box' : undefined}>
                     <strong>
                       {focusedCheck
@@ -1867,34 +1965,142 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                     </strong>
                   </div>
                 </div>
-                {commencementDate && (
-                  <div className="cev-doc-field">
-                    <span>Policy Commencement</span>
-                    <strong>{commencementDate}</strong>
-                  </div>
-                )}
+                <div style={{ fontSize: 11, color: '#475569', padding: '4px 2px 0' }}>
+                  Numbered boxes are drawn on a separate display layer over the original. They never modify, re-save or re-encode the source bytes.
+                </div>
               </div>
-              <div className="cev-file-caption">
-                Overlay is drawn on a separate display layer and never modifies a source file.
+
+              <div className="cev-callout is-blue">
+                <strong>Evidentiary safeguard:</strong> ClaimTrace surfaces exact field and date disagreements as
+                review leads; a human verifies with the original source before any adverse decision.
               </div>
             </div>
 
-            {/* Column 4: Field-by-Field Comparison Result */}
-            <div className="cev-ba-col" data-testid="cev-ba-comparison">
-              <h4>Field-by-Field Comparison</h4>
-              <ul className="cev-comp-list">
-                {comparisonRows.map((row) => (
-                  <li key={row.label}>
-                    <div>
-                      <strong style={{ display: 'block', color: '#0f172a' }}>{row.label}</strong>
-                      <span style={{ color: '#475569', fontSize: 11 }}>{row.value}</span>
-                    </div>
-                    <span className={`cev-tag ${row.status.tone}`}>{row.status.text}</span>
-                  </li>
-                ))}
-              </ul>
+            {/* Panel 3: Insurer Investigator Findings — recorded only, never invented */}
+            <div className="cev-ba-col" data-testid="cev-panel-investigator">
+              <h4>Panel 3 — Insurer Investigator Findings</h4>
+              {insurerFindingsRecorded.length === 0 ? (
+                <div className="cev-not-supplied" data-testid="cev-investigator-not-supplied" role="note">
+                  <strong>INVESTIGATOR FINDINGS NOT SUPPLIED – COMPARISON NOT AVAILABLE</strong>
+                  <span>
+                    No insurer investigator finding is recorded on this claim. Panel 4 therefore cannot show
+                    “found by both”, “ClaimTrace only” or “insurer only” — those counts are never estimated from silence.
+                  </span>
+                </div>
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'grid', gap: 6 }} data-testid="cev-investigator-findings">
+                  {insurerFindingsRecorded.map((f, i) => {
+                    const item = checklistItems.find((c) => c.code === f.code);
+                    const clearing = CLEARING_ACTIONS.has(f.action);
+                    return (
+                      <li key={`${f.key}-${i}`}>
+                        <button
+                          type="button"
+                          className="cev-finding-row"
+                          data-testid={`cev-insurer-finding-${f.code}`}
+                          onClick={() => { if (item) { setChecklistFilter('all'); handleFocusChecklistProof(item); } }}
+                          title={item ? 'Open the matching ClaimTrace check' : 'Recorded investigator finding with no matching ClaimTrace check'}
+                        >
+                          <span>
+                            <strong>{f.code} — {cleanUiText(f.label)}{f.demo ? ' [fictional demo record]' : ''}</strong>
+                            <small style={{ display: 'block', color: '#334155' }}>{cleanUiText(f.detail)}</small>
+                            <small style={{ display: 'block', color: '#64748b' }}>
+                              {f.by} · {f.byRole} · {fmtTime(f.at)}{clearing ? ' · clearing action — counted as a disagreement in Panel 4' : ''}
+                            </small>
+                            <small style={{ display: 'block', color: '#64748b' }}>
+                              Evidence cited: {f.evidenceRefs.length ? f.evidenceRefs.join(', ') : 'none recorded'}
+                            </small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className="cev-file-caption">
+                Only findings a named insurer reviewer actually recorded (with reason and timestamp) appear here.
+                {detail?.sample === true ? ' The single SYN-TL-02 finding above is a fictional preloaded record for this worked example.' : ''}
+              </div>
+            </div>
+
+            {/* Panel 4: Reconciliation — five outcomes computed from the linked records above */}
+            <div className="cev-ba-col" data-testid="cev-panel-reconcile">
+              <h4>Panel 4 — Reconciliation</h4>
+              {!comparison.compared ? (
+                <div className="cev-not-supplied" data-testid="cev-reconcile-not-compared" role="note">
+                  <strong>NOT COMPARED</strong>
+                  <span>Without recorded insurer findings there is nothing to reconcile against yet. ClaimTrace findings above remain unverified by the insurer investigation.</span>
+                </div>
+              ) : (
+                <>
+                  <dl className="cev-reconcile-totals" data-testid="cev-reconcile-totals">
+                    <div><dt>Insurer findings recorded</dt><dd>{comparison.rows.filter((r) => r.insurer).length}</dd></div>
+                    <div><dt>ClaimTrace findings</dt><dd>{comparison.rows.filter((r) => r.ct).length}</dd></div>
+                    <div><dt>Found by both</dt><dd>{comparison.both}</dd></div>
+                    <div><dt>ClaimTrace only</dt><dd>{comparison.ctOnly}</dd></div>
+                    <div><dt>Insurer only</dt><dd>{comparison.insurerOnly}</dd></div>
+                    <div><dt>Disagreements</dt><dd>{comparison.disagreements}</dd></div>
+                    <div><dt>Awaiting human verification</dt><dd>{comparison.awaitingVerification}</dd></div>
+                  </dl>
+                  <ul style={{ margin: '6px 0 0', paddingLeft: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
+                    {comparison.rows.map((r) => {
+                      const item = checklistItems.find((c) => c.code === r.code);
+                      return (
+                        <li key={r.key}>
+                          <button
+                            type="button"
+                            className="cev-finding-row"
+                            data-testid={`cev-reconcile-${r.code}`}
+                            onClick={() => { if (item) { setChecklistFilter('all'); handleFocusChecklistProof(item); } }}
+                            title="Open the underlying evidence for this outcome"
+                          >
+                            <span>
+                              <strong>{r.code}</strong>{' '}
+                              <span className={`cev-tag ${r.outcome === 'BOTH FOUND' ? 'is-green' : r.outcome === 'DISAGREEMENT' ? 'is-red' : r.outcome === 'NOT COMPARED' ? 'is-grey' : 'is-amber'}`}>{r.outcome}</span>
+                              <small style={{ display: 'block', color: '#64748b' }}>
+                                {r.ct ? `ClaimTrace: ${cleanUiText(r.ct.detail)}` : 'ClaimTrace: no finding'}
+                                {' · '}
+                                {r.insurer ? `Insurer: ${cleanUiText(r.insurer.detail)}` : 'Insurer: no finding recorded'}
+                              </small>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
+        </section>
+
+        {/* Field-by-field comparison — submitted vs comparison source, Match / Mismatch / Not Verified */}
+        <section className="cev-panel" data-testid="cev-field-comparison" aria-labelledby="cev-field-title">
+          <div className="cev-panel-head">
+            <h3 className="cev-panel-title" id="cev-field-title">Field-by-Field Comparison</h3>
+          </div>
+          <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#475569' }}>
+            Each field shows the submitted insurer-record value, the source it was compared against, and the result.
+            “Not Verified” is used wherever no verified comparison source exists — a disconnected source is never shown as a match.
+          </p>
+          <table className="cev-field-table" data-testid="cev-field-table">
+            <thead>
+              <tr><th>Field</th><th>Submitted (insurer record)</th><th>Compared against</th><th>Result</th></tr>
+            </thead>
+            <tbody>
+              {comparisonRows.map((row) => (
+                <tr key={row.label}>
+                  <td><strong>{row.label}</strong></td>
+                  <td>{row.value}</td>
+                  <td>{row.source}</td>
+                  <td><span className={`cev-tag ${row.status.tone}`}>{row.status.text}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p style={{ margin: '8px 0 0', fontSize: 11.5, color: '#64748b' }}>
+            The full sixteen-check ledger below gives, for every check, the submitted value, what it was compared against, the exact difference, the evidence reference and the required next step.
+          </p>
         </section>
 
         {/* Companion Card: 16-Item Qualification Breakdown */}
@@ -2020,7 +2226,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               onClick={() => setChecklistFilter('flagged')}
               data-testid="cev-checklist-filter-flagged"
             >
-              Flagged / Inconsistent ({checklistFlagged.length})
+              Red qualifiers + Amber inconsistencies ({checklistFlagged.length})
             </button>
             <button
               type="button"
@@ -2046,7 +2252,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               onClick={() => setChecklistFilter('consistent')}
               data-testid="cev-checklist-filter-consistent"
             >
-              Consistent / Safeguarded ({checklistConsistent.length})
+              Consistent–safeguards / Passed ({checklistConsistent.length})
             </button>
           </div>
         </div>
@@ -2149,6 +2355,7 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
                   {/* Column 4: Verdict Pill + Focus Proof Button */}
                   <div className="cev-checklist-verdict-col">
                     <span className={`cev-tag ${item.verdictTone}`}>{item.verdictLabel}</span>
+                    <span style={{ fontSize: 10.5, color: '#64748b' }}>Assessed {fmtTime(detail?.assessment.assessed_at)}</span>
                     <button
                       type="button"
                       className="cev-btn-outline"
@@ -2497,8 +2704,8 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               <span>{fmtTime(claimRow?.submitted_at ?? detail?.claim.assessed_at)}</span>
             </div>
             <div className="cev-step">
-              <strong>{hasSealedOriginals ? '2. Sealed' : '2. Recorded'}</strong>
-              <span>{hasSealedOriginals ? `${sealedDocs.length} sealed original(s) SHA-256 hashed` : 'No file bytes hashed — no sealed original on file'}</span>
+              <strong>{hasSealedOriginals ? '2. Sealed Originals' : '2. Recorded — No Bytes Held'}</strong>
+              <span>{hasSealedOriginals ? `${sealedDocs.length} sealed original(s) SHA-256 hashed` : 'No file bytes hashed — record-level comparison only'}</span>
             </div>
             <div className="cev-step">
               <strong>3. Checked</strong>
@@ -2585,7 +2792,12 @@ export const ClaimEvidenceVaultDashboard: React.FC<ClaimEvidenceVaultDashboardPr
               ) : (
                 inspectableDocs.map((d) => (
                   <li key={d.id}>
-                    <strong>{d.title}</strong> — <code>{shortHash(d.sha256)}</code>
+                    <strong>{d.title}</strong> —{' '}
+                    {d.origin === 'vault' ? (
+                      <>sealed original SHA-256 <code>{shortHash(d.sha256)}</code></>
+                    ) : (
+                      <>claim-record reference <code>{shortHash(d.sha256)}</code> (fingerprint of the stored reference — no original bytes held, so no file hash is claimed)</>
+                    )}
                   </li>
                 ))
               )}

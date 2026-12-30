@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Printer, AlertOctagon, AlertTriangle, CheckCircl
 import { formatDateTime, formatZar } from '../../utils/format';
 import { fetchRoutingDetail, type RoutingDetail } from '../../lib/routing/useClaimRouting';
 import { reportFrom, type ClaimReport } from '../../lib/routing/triage';
+import type { ReportDecisionEntry } from '../../lib/routing/triage';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { SampleTag } from '../claims/SampleBookCard';
@@ -85,6 +86,14 @@ function firstSentence(text: string, max = 180): string {
   const one = (text || '').replace(/\s+/g, ' ').trim();
   const cut = /^(.+?[.!?])(\s|$)/.exec(one)?.[1] ?? one;
   return cut.length > max ? `${cut.slice(0, max - 1).trimEnd()}…` : cut;
+}
+
+/** Verification status appended to each check row: simulated is never a pass; unavailable is never verified. */
+function verificationNote(c: ClaimReport['checks'][number]): string {
+  if (c.simulated) return ' · SIMULATED – NOT COUNTED';
+  if (c.status === 'source_unavailable') return ' · SOURCE UNAVAILABLE – NOT VERIFIED';
+  if (c.status === 'info_missing' || c.status === 'incomplete' || c.status === 'not_performed') return ' · MISSING INFORMATION';
+  return '';
 }
 
 /** The one line that says what put this claim on this light. */
@@ -201,6 +210,8 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence 
         <div><dt>Rules that produced it</dt><dd data-testid="report-rule-ids">{r.flags.length ? r.flags.map((f) => f.ruleId).join(', ') : 'No approved rule flagged this claim.'}</dd></div>
         <div><dt>Rule catalogue</dt><dd>{r.catalogueId} v{r.catalogueVersion}</dd></div>
         <div><dt>Assessed</dt><dd>{formatDateTime(r.assessedAt)}</dd></div>
+        <div><dt>Submitted</dt><dd data-testid="report-submitted">{r.submittedAt ? formatDateTime(r.submittedAt) : 'Not recorded on this claim record.'}</dd></div>
+        <div><dt>Human review</dt><dd data-testid="report-human-review">{r.decisions.length > 0 ? `${r.decisions.length} recorded review action(s) — see the decision trail below.` : 'No human review action recorded yet.'}</dd></div>
         <div><dt>Inputs fingerprint</dt><dd><code className="cr-code" data-testid="report-fingerprint">{r.fingerprint}</code><br /><small>One SHA-256 over the facts, the policy-book entries and the catalogue version this assessment used. If any of them changes, this value changes.</small></dd></div>
       </dl>
 
@@ -257,7 +268,7 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence 
           <tbody>{r.checks.map((c) => (
             <tr key={c.ruleId} data-status={c.status}>
               <td><b>{c.ruleId}</b> {c.ruleName}{c.counted ? '' : <small> (found, not counted)</small>}</td>
-              <td>{c.statusWord}{c.simulated ? ' · simulated, not verified' : ''}{c.exemption ? ` · exemption: ${c.exemption}` : ''}</td>
+              <td>{c.statusWord}{c.simulated ? ' · simulated, not verified' : ''}{c.exemption ? ` · exemption applied: ${c.exemption}` : ''}{verificationNote(c)}</td>
               <td>{c.detail}{c.notCountedReason ? ` ${c.notCountedReason}` : ''}</td>
             </tr>
           ))}</tbody>
@@ -283,8 +294,61 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence 
         <p className="cr-sub">{r.paymentNote}</p>
       </section>
 
+      <section className="cr-section" aria-labelledby="cr-compare">
+        <h2 id="cr-compare" className="cr-h2">Investigator comparison — what each side found</h2>
+        {!r.comparison.compared ? (
+          <p className="cr-callout" data-testid="report-not-compared">
+            INVESTIGATOR FINDINGS NOT SUPPLIED – COMPARISON NOT AVAILABLE. No insurer investigator finding is recorded on this claim, so ClaimTrace cannot show what was found by both sides, what only ClaimTrace found, or what only the insurer found. These counts are never estimated.
+          </p>
+        ) : (
+          <>
+            <dl className="cr-facts" data-testid="report-comparison-totals">
+              <div><dt>Insurer investigator findings recorded</dt><dd>{r.comparison.rows.filter((x) => x.insurer).length}</dd></div>
+              <div><dt>ClaimTrace findings</dt><dd>{r.comparison.rows.filter((x) => x.ct).length}</dd></div>
+              <div><dt>Found by both</dt><dd>{r.comparison.both}</dd></div>
+              <div><dt>ClaimTrace only</dt><dd>{r.comparison.ctOnly}</dd></div>
+              <div><dt>Insurer only</dt><dd>{r.comparison.insurerOnly}</dd></div>
+              <div><dt>Disagreements</dt><dd>{r.comparison.disagreements}</dd></div>
+              <div><dt>Awaiting human verification</dt><dd>{r.comparison.awaitingVerification}</dd></div>
+            </dl>
+            <table className="cr-table" data-testid="report-comparison">
+              <thead><tr><th>Check</th><th>Outcome</th><th>ClaimTrace finding</th><th>Insurer investigator finding</th></tr></thead>
+              <tbody>{r.comparison.rows.map((x) => (
+                <tr key={x.key} data-outcome={x.outcome}>
+                  <td><b>{x.code}</b> {x.label}</td>
+                  <td>{x.outcome}</td>
+                  <td>{x.ct ? x.ct.detail : '—'}</td>
+                  <td>{x.insurer ? `${x.insurer.detail} (${x.insurer.by} · ${x.insurer.byRole} · ${formatDateTime(x.insurer.at)})${x.insurer.demo ? ' [fictional demo record]' : ''}` : '—'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </>
+        )}
+      </section>
+
+      <section className="cr-section" aria-labelledby="cr-custody">
+        <h2 id="cr-custody" className="cr-h2">What the originals support — and what they do not</h2>
+        <p className="cr-detail" data-testid="report-hash-integrity">
+          A matching SHA-256 proves the stored record has not changed since it was fingerprinted. It proves integrity of the file ClaimTrace holds; it does not prove the document's contents are truthful or authentic. Submitted values and extracted values below come from the insurer's claim record and its evidence references — they are compared field by field, not read off a document image ClaimTrace holds.
+        </p>
+        <p className="cr-sub">
+          Every check above shows its submitted value, the value it was compared against, and the exact point of difference, with the evidence reference it rests on. Evidence references are part of the sealed assessment fingerprint ({r.fingerprint.slice(0, 16)}…).
+        </p>
+      </section>
+
       <section className="cr-section" aria-labelledby="cr-decision">
         <h2 id="cr-decision" className="cr-h2">The decision</h2>
+        {r.decisions.length > 0 && (
+          <ol className="cr-flags" data-testid="report-human-decisions">
+            {r.decisions.map((d: ReportDecisionEntry, i: number) => (
+              <li key={i} className="cr-flag">
+                <h3 className="cr-h3">{d.action.replace(/_/g, ' ')} <span className="cr-kind">{d.by} · {d.byRole} · {formatDateTime(d.at)}</span></h3>
+                <p className="cr-detail">{d.reason}</p>
+                <p className="cr-sub">Evidence cited: {d.evidenceRefs.length ? d.evidenceRefs.join(', ') : 'none recorded'} · Confirmed irregularity: {d.confirmedIrregularity === null ? 'not recorded' : d.confirmedIrregularity ? 'yes' : 'no'}{d.reviewId ? ` · Review ${d.reviewId}` : ''}</p>
+              </li>
+            ))}
+          </ol>
+        )}
         {r.decision.decided ? (
           <dl className="cr-facts" data-testid="report-decision">
             <div><dt>Decided by</dt><dd>{r.decision.who} ({r.decision.role})</dd></div>

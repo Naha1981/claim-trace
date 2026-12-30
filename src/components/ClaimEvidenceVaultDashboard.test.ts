@@ -462,7 +462,7 @@ test('no sealed original: dashboard never claims SHA-256 file custody or an insp
     const pillar3 = v.container.querySelector('[data-testid="cev-pillar-3"]')?.textContent ?? '';
     assert.match(pillar3, /1 Flag/, 'Authenticity pillar flags the recorded discrepancy, without claiming a byte inspection');
     const item3 = v.container.querySelector('[data-testid="cev-checklist-item-3"]')?.textContent ?? '';
-    assert.match(item3, /MISSING \/ UNVERIFIED/, 'DF-01 is unverified, not consistent, when no bytes were inspected');
+    assert.match(item3, /MISSING INFORMATION/, 'DF-01 is unverified, not passed, when no bytes were inspected');
   } finally {
     await v.unmount();
   }
@@ -514,6 +514,56 @@ test('sealed original on file: SHA-256 custody is claimed only for the sealed va
     assert.match(text, /Preserved original document SHA-256 custody without modifying source bytes/, 'custody claim backed by a sealed record');
     const pillar3 = v.container.querySelector('[data-testid="cev-pillar-3"]')?.textContent ?? '';
     assert.match(pillar3, /Not inspected/, 'no byte inspection is claimed until the server inspection payload for the sealed file is loaded');
+  } finally {
+    await v.unmount();
+  }
+});
+
+test('no recorded investigator finding: Panels 3-4 show NOT SUPPLIED / NOT COMPARED, never invented findings', async () => {
+  const detail = makeDetail('CLM-LIVE-9', 'amber', [
+    makeCheck({
+      rule_id: 'S-01',
+      rule_name: 'Document discrepancy on pack',
+      kind: 'soft',
+      family: 'document',
+      status: 'done_flag',
+      counted: true,
+      detail: 'Date of death on the claim form differs by one day from the death notification.',
+    }),
+  ]);
+  const v = await renderDashboard(detail);
+  try {
+    const text = v.container.textContent ?? '';
+    assert.match(text, /INVESTIGATOR FINDINGS NOT SUPPLIED – COMPARISON NOT AVAILABLE/, 'honest not-supplied banner');
+    assert.ok(v.container.querySelector('[data-testid="cev-investigator-not-supplied"]'), 'banner testid present');
+    assert.ok(v.container.querySelector('[data-testid="cev-reconcile-not-compared"]'), 'not-compared state present');
+    assert.doesNotMatch(text, /Found by both/, 'no fabricated both-found counts');
+    assert.doesNotMatch(text, /fictional demo record/, 'demo findings never appear on a live claim');
+  } finally {
+    await v.unmount();
+  }
+});
+
+test('synthetic worked example: preloaded demo investigator finding reconciles as BOTH FOUND on S-01', async () => {
+  const detail = makeDetail('SYN-TL-02', 'amber', [
+    makeCheck({
+      rule_id: 'S-01',
+      rule_name: 'Document discrepancy on pack',
+      kind: 'soft',
+      family: 'document',
+      status: 'done_flag',
+      counted: true,
+      detail: 'Date of death on the claim form differs by one day from the death notification.',
+    }),
+  ], { sample: true });
+  const v = await renderDashboard(detail);
+  try {
+    const text = v.container.textContent ?? '';
+    assert.ok(v.container.querySelector('[data-testid="cev-synthetic-banner"]'), 'synthetic worked-example banner shown');
+    assert.match(text, /SYNTHETIC DATA – WORKED EXAMPLE/, 'labelled synthetic');
+    assert.match(text, /\[fictional demo record\]/, 'demo investigator finding labelled');
+    assert.match(text, /BOTH FOUND/, 'reconciles S-01 as found by both');
+    assert.ok(v.container.querySelector('[data-testid="cev-reconcile-totals"]'), 'reconciliation totals present');
   } finally {
     await v.unmount();
   }
