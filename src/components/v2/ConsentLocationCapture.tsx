@@ -214,6 +214,7 @@ export function ConsentLocationCapture({ policy, evidenceItems, activeRole, onRe
           <p className="v2-eyebrow">Consent Assurance · GEO-01</p>
           <h3 id={`consent-location-${policy.policy_id}`}>Residential location corroboration</h3>
           <p className="v2-muted v2-small">Compare a camera photo and device-reported GPS with the insurer's address reference. This checks proximity, not the legal parcel boundary.</p>
+          <p className="v2-muted v2-small">The person being insured is holding this device and agrees to this outdoor photograph and the processing of its location for this policy. This acknowledgement is for the capture process only; it is not the policy's informed-consent record.</p>
         </div>
         <span className="v2-tag">{statusLabel}</span>
       </div>

@@ -149,7 +149,6 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '013_audit_append_only.sql',
   '016_claims_routing_source.sql',
   '017_claims_sample_book.sql',
-  '018_consent_geospatial.sql',
 ];
 
 export class NahaShieldStore {
@@ -915,7 +914,7 @@ export class NahaShieldStore {
         exact_coordinates_withheld: true,
       },
     });
-    return {
+    return cloneCommandData({
       policy_id: policy.policy_id,
       status: params.status,
       distance_m: params.distance_m,
@@ -923,7 +922,7 @@ export class NahaShieldStore {
       captured_at: params.captured_at,
       evidence_id: params.evidence_id,
       photo_sha256: params.photo_sha256,
-    };
+    });
   }
 
   /** Return a policy's private address point only to trusted server-side handlers. */
@@ -991,7 +990,7 @@ export class NahaShieldStore {
       object_id: policy.policy_id,
       details: { address_reference_updated: true, source, accuracy_m: Math.round(params.accuracy_m), verified_at: verifiedAt, address_and_exact_coordinates_withheld: true },
     });
-    return { policy_id: policy.policy_id, reference_set: true, accuracy_m: params.accuracy_m, source, verified_at: verifiedAt };
+    return cloneCommandData({ policy_id: policy.policy_id, reference_set: true, accuracy_m: params.accuracy_m, source, verified_at: verifiedAt });
   }
 
   getSnapshot(): AppStateSnapshot & {
@@ -1021,6 +1020,8 @@ export class NahaShieldStore {
         assured_address_longitude: _lon,
         assured_residential_address: _address,
         assured_address_accuracy_m: _accuracy,
+        assured_address_source: _addressSource,
+        assured_address_verified_at: _addressVerifiedAt,
         consent_location_last_latitude: _captureLat,
         consent_location_last_longitude: _captureLon,
         ...safePolicy
