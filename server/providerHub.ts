@@ -27,11 +27,10 @@ import {
   contractProblems, indicatorsFor, isProviderKind, syntheticAnswer, type Indicator, type ProviderKind,
 } from '../src/lib/providers/catalogue';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
-import { syntheticData } from './dataMode';
+import { insurerData, syntheticData } from './dataMode';
 import { authUserOf, SAMPLE_ROLE_TENANT } from './auth';
 import { canViewIntegrationStatus } from '../src/lib/auth/settingsAccess';
 import { personKey } from './userRateLimit';
-import { insurerData } from './dataMode';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
 export type Effective = 'off' | 'synthetic' | 'live' | 'blocked';
