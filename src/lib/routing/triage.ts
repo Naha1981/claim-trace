@@ -13,6 +13,7 @@ import type { CheckStatus, RouteLight } from '../engine/routing/types';
 import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../engine/routing/display';
 import { explanationFor } from '../engine/routing/explanations';
 import type { RoutingOverview, RoutingRow, RoutingDetail, RoutingReview } from './useClaimRouting';
+import { compareFindings, ctFindingsFromChecks, demoInsurerFindingsFor, insurerFindingsFromReviews, type ComparisonSummary } from '../engine/investigatorComparison';
 import { formatZar } from '../../utils/format';
 
 /** Red first: the claims a person must see before payout. */
@@ -175,6 +176,26 @@ export interface ClaimReport {
   paymentNote: string;
   /** True only when ClaimTrace itself created this claim as sample data. */
   sample: boolean;
+  submittedAt: string | null;
+  /**
+   * Insurer-investigator vs ClaimTrace reconciliation computed from the recorded
+   * checks and review actions. `compared: false` means no insurer finding is
+   * recorded, so nothing has been compared yet.
+   */
+  comparison: ComparisonSummary;
+  /** Recorded human review actions on this claim, newest first — rendered in the dossier's decision section. */
+  decisions: ReportDecisionEntry[];
+}
+
+export interface ReportDecisionEntry {
+  action: string;
+  by: string;
+  byRole: string;
+  reason: string;
+  evidenceRefs: string[];
+  at: string;
+  reviewId: string | null;
+  confirmedIrregularity: boolean | null;
 }
 
 const SOURCE_OF = (ref: string): string => {
@@ -258,6 +279,28 @@ export function reportFrom(detail: RoutingDetail): ClaimReport {
     .filter((c) => c.status === 'info_missing' || c.status === 'source_unavailable' || c.status === 'incomplete' || c.status === 'not_performed')
     .map((c) => ({ ruleId: c.rule_id, ruleName: c.rule_name, statusWord: CHECK_STATUS_WORD[c.status], detail: c.detail }));
 
+  const isSample = detail.sample === true;
+  const ctFindings = ctFindingsFromChecks(a.checks);
+  const insurerFindings = [
+    ...insurerFindingsFromReviews(detail.reviews ?? [], a.checks),
+    ...demoInsurerFindingsFor(a.claim_ref, isSample),
+  ];
+  const comparison = compareFindings(ctFindings, insurerFindings);
+  const decisions: ReportDecisionEntry[] = (detail.reviews ?? [])
+    .flatMap((r) =>
+      (r.actions ?? []).map((act) => ({
+        action: act.action,
+        by: act.by,
+        byRole: act.by_role,
+        reason: act.reason,
+        evidenceRefs: act.evidence_refs ?? [],
+        at: act.at,
+        reviewId: r.review_id ?? null,
+        confirmedIrregularity: act.confirmed_irregularity ?? null,
+      })),
+    )
+    .sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+
   const payment = detail.payment;
   return {
     claimRef: a.claim_ref,
@@ -279,7 +322,10 @@ export function reportFrom(detail: RoutingDetail): ClaimReport {
     notChecked,
     unverified: a.checks.filter((c) => c.simulated).map((c) => `${c.rule_id} ${c.rule_name}`),
     decision: decisionFrom(detail.reviews),
-    sample: detail.sample === true,
+    sample: isSample,
+    submittedAt: null, // the routing record carries no submission timestamp; never invent one
+    comparison,
+    decisions,
     paymentNote: payment ? `The insurer recorded its payment on ${payment.paid_at}. ClaimTrace never pays and never changes this date.` : 'The insurer has not recorded a payment for this claim.',
   };
 }

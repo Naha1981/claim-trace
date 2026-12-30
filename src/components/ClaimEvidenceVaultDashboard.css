@@ -187,11 +187,11 @@
   flex-wrap: wrap;
 }
 
-.cev-vault-bar h2 {
+html[data-theme] .cev-vault-bar h2 {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 .cev-vault-bar p {
@@ -817,4 +817,90 @@ html[data-theme='dark'] .cev-proof-delta-line strong {
   .cev-checklist-rule-explainer {
     grid-template-columns: 1fr;
   }
+}
+
+/* --- Investigation proof upgrade: four-panel band, NOT SUPPLIED banner, numbered findings --- */
+.cev-not-supplied {
+  display: grid;
+  gap: 4px;
+  border: 1.5px dashed #b45309;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cev-not-supplied strong {
+  letter-spacing: 0.02em;
+}
+.cev-finding-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.cev-finding-row:hover {
+  border-color: #94a3b8;
+  background: #ffffff;
+}
+.cev-finding-row:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 1px;
+}
+.cev-finding-num {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b3121b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.cev-reconcile-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.cev-reconcile-totals dt {
+  color: #475569;
+}
+.cev-reconcile-totals dd {
+  margin: 0;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: right;
+}
+.cev-field-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.cev-field-table th,
+.cev-field-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 7px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.cev-field-table th {
+  color: #475569;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }

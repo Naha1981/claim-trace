@@ -72,8 +72,10 @@ test('Per-claim Evidence Vault forensic dashboard works for RED, AMBER, GREEN, a
     await expect(page.getByTestId('cev-ba-original')).toBeVisible();
     await expect(page.getByTestId('cev-ba-findings')).toBeVisible();
     await expect(page.getByTestId('cev-doc-proof-delta')).toBeVisible();
-    await expect(page.getByTestId('cev-ba-overlay')).toBeVisible();
-    await expect(page.getByTestId('cev-ba-comparison')).toBeVisible();
+    await expect(page.getByTestId('cev-highlight-overlay')).toBeVisible();
+    await expect(page.getByTestId('cev-panel-investigator')).toBeVisible();
+    await expect(page.getByTestId('cev-panel-reconcile')).toBeVisible();
+    await expect(page.getByTestId('cev-field-comparison')).toBeVisible();
     await expect(page.getByTestId('cev-qualification-checklist')).toBeVisible();
     await expect(page.getByTestId('cev-checklist-item-1')).toBeVisible();
     await expect(page.getByTestId('cev-checklist-item-16')).toBeVisible();

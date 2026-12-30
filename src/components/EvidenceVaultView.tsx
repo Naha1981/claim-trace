@@ -435,6 +435,26 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                 </select>
               </div>
             </div>
+            {preview && allowedClaimRefs.some((r) => r.startsWith('SYN-')) && (
+              <div className="rounded border border-amber-500/60 bg-amber-950/40 px-3 py-2.5 space-y-1.5" data-testid="vault-synthetic-example" role="note">
+                <p className="text-sm font-semibold text-amber-200">SYNTHETIC DATA – WORKED EXAMPLE</p>
+                <p className="text-xs text-amber-100/80">
+                  Entirely fictional records, preloaded for visitors — no sign-in needed and no real insurer data is reachable from this page.
+                  Open the worked example to see the original record, ClaimTrace extractions, recorded investigator findings and the reconciliation, across all 8 categories and 16 checks.
+                </p>
+                <button
+                  type="button"
+                  data-testid="vault-open-synthetic-example"
+                  onClick={() => {
+                    const worked = allowedClaimRefs.find((r) => r === 'SYN-TL-02') ?? allowedClaimRefs.find((r) => r.startsWith('SYN-TL-'));
+                    if (worked) setSelectedClaim(worked);
+                  }}
+                  className="rounded border border-amber-400 bg-amber-500/20 hover:bg-amber-500/30 px-3 py-1.5 text-xs font-semibold text-amber-100"
+                >
+                  Open the synthetic worked example →
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               {allowedClaimRefs.slice(0, 8).map((ref) => (
                 <button
