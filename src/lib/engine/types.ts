@@ -303,6 +303,12 @@ export interface ClaimRoutingSource {
   death_province?: string;
   /** Policy taken through an employer: claim-form Sections G/H then apply. */
   employer_policy?: boolean;
+  /** Parlour invoice reference from the file (master reference row 11). */
+  parlour_invoice_ref?: string;
+  /** Sum assured in rand as written on the file (row 15: claim amount compared against it). */
+  sum_assured_zar?: string;
+  /** Only interim DHA-1577 proof on file, final death certificate not yet matched (row 27). */
+  interim_death_certificate?: boolean;
 }
 
 export interface ClaimPreviewRecord {

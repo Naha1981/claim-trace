@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assessClaim } from './assess';
 import { defaultCatalogue } from './catalogue';
-import { SCENARIOS, scenarioBook, factsFromPreview, markDoctorClusters } from './scenarios';
+import { SCENARIOS, scenarioBook, factsFromPreview, markDoctorClusters, markInvoiceDuplicates } from './scenarios';
 import { staffVolumeAudit } from './staffAudit';
 import type { BookPolicy, Fact, RoutingFacts } from './types';
 import type { ClaimPreviewRecord } from '../types';
@@ -159,4 +159,48 @@ test('staff-volume audit flags a person clearing many incomplete claims, and onl
   assert.equal(amy.flagged, false);
   assert.deepEqual(report.flagged.map((u) => u.user_id), ['joe']);
   assert.equal(report.users.some((u) => u.user_id === 'bob'), false);
+});
+
+// ---- Master reference rows 5/11/15/27: ID check digit, invoice duplicates,
+// sum-assured ceiling, interim death certificate -----------------------------
+
+test('a claim amount above the sum assured flags S-01', () => {
+  const facts = { ...baseFacts(), sum_assured_cents: rec(2_000_000, 'r-sched'), document_inconsistencies: undefined, documents_supplied: undefined };
+  const a = assessClaim(facts, scenarioBook(), cat);
+  const s01 = check(a, 'S-01');
+  assert.equal(s01.status, 'done_flag');
+  assert.match(s01.detail, /sum assured/);
+});
+
+test('the same parlour invoice reference on two claims marks both; a unique reference is untouched', () => {
+  const mk = (ref: string, inv: string) => ({
+    ...baseFacts(), claim_ref: ref, parlour_invoice_ref: rec(inv, 'r-invoice'),
+  });
+  const marked = markInvoiceDuplicates([mk('SYN-TL-01', 'INV-77'), mk('SYN-TL-02', 'INV-77'), mk('SYN-TL-03', 'INV-99')]);
+  const summaries = (i: number) => (marked[i].document_inconsistencies?.value ?? []).map((d) => d.summary).join(' ');
+  assert.match(summaries(0), /INV-77/);
+  assert.match(summaries(1), /INV-77/);
+  assert.doesNotMatch(summaries(2), /INV-99/);
+  const a = assessClaim(marked[0], scenarioBook(), cat);
+  assert.equal(check(a, 'S-01').status, 'done_flag');
+  assert.match(check(a, 'S-01').detail, /INV-77/);
+});
+
+test('factsFromPreview carries invoice ref, sum assured and the interim flag', () => {
+  const row: ClaimPreviewRecord = {
+    claim_id: 'CLM-FILE-2', policy_ref: 'POL-FILE-2', deceased_alias: 'File Person',
+    submitted_at: '2026-12-01T00:00:00.000Z', death_to_reg_days: 2, inception_to_death_days: 900,
+    bi1663_box24_word_of_mouth: false, living_person_signal: false, dha_office_outlier: false,
+    certifier_cluster_id: null, parlour_name: '', voluntary_parlour_elected: false,
+    avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: 25000,
+    has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
+    routing_source: {
+      product_code: 'SYN-FUN-STD', parlour_invoice_ref: 'INV-55',
+      sum_assured_zar: '180000', interim_death_certificate: true,
+    },
+  };
+  const f = factsFromPreview(row);
+  assert.equal(f.parlour_invoice_ref?.value, 'INV-55');
+  assert.equal(f.sum_assured_cents?.value, 18_000_000);
+  assert.equal(f.interim_death_certificate?.value, true);
 });

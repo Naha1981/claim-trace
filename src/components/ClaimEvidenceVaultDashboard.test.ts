@@ -594,3 +594,21 @@ test('PK-01 requires employer Sections G/H only for employer-group policies', ()
   const unknown = buildQualificationChecklist({ ...base, subjectSummary: summary(null) })[0];
   assert.doesNotMatch(unknown.afterProof, /Sections G\/H/);
 });
+
+test('PK-01 treats interim DHA-1577 proof as a missing final death certificate', () => {
+  const items = buildQualificationChecklist({
+    claimRef: 'SYN-Y', light: 'amber' as const, insuredName: 'Test Person', policyRef: 'POL-Y',
+    commencementDate: null, coverEffective: null, deathDate: '2026-11-20', deathType: 'natural',
+    bankMasked: '•••• 1234', phoneMasked: '•••• 5678', beneficiaryLabel: 'Beneficiary',
+    parlourLabel: null, certifierLabel: null,
+    subjectSummary: {
+      bank_account_masked: null, phone_masked: null, beneficiary_masked: null,
+      certifier_ref: null, parlour_name: null, employer_policy: false, interim_death_certificate: true,
+    },
+    checks: [], docs: [], vaultForClaim: [], missingItems: [], relatedPolicies: [],
+    forensicAlertCount: 0, forensicSummaryLine: '', inspectedFileCount: 0,
+    fuzzyCount: 0, narrativeCount: 0, inputsSha256: null,
+  });
+  assert.equal(items[0].code, 'PK-01');
+  assert.match(items[0].afterProof, /interim DHA-1577/);
+});

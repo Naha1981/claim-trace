@@ -37,7 +37,7 @@ import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
 import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
-import { SCENARIOS, scenarioBook, scenarioInsuredName, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
+import { SCENARIOS, scenarioBook, scenarioInsuredName, factsFromPreview, bookFromFacts, markDoctorClusters, markInvoiceDuplicates } from '../src/lib/engine/routing/scenarios';
 import { staffVolumeAudit } from '../src/lib/engine/routing/staffAudit';
 import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RouteLight, RoutingFacts } from '../src/lib/engine/routing/types';
@@ -472,7 +472,7 @@ function withDocumentFacts(f: RoutingFacts): RoutingFacts {
 }
 
 function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Universe {
-  const facts = markDoctorClusters(claims.map(factsFromPreview)).map(withDocumentFacts);
+  const facts = markInvoiceDuplicates(markDoctorClusters(claims.map(factsFromPreview)).map(withDocumentFacts));
   const book = bookFromFacts(facts);
   const sbook = scenarioBook();
   return [
@@ -675,7 +675,7 @@ function assessSampleBookNow(ws: string, claims: ClaimPreviewRecord[], withScena
   const stamp = claimsStamp(claims, withScenarios, String(s.catalogue.version));
   if (s.assess_watermark?.stamp === stamp) return;
   const l = lookupsOf(s);
-  const enriched = markDoctorClusters(claims.map((c) => factsFromPreview(c))).map((f) => withDocumentFacts(f));
+  const enriched = markInvoiceDuplicates(markDoctorClusters(claims.map((c) => factsFromPreview(c))).map((f) => withDocumentFacts(f)));
   const book = bookFromFacts(enriched);
   for (const f of enriched) assessOne(s, l, ws, f, book, 'claim_book', at);
   for (const u of universe([], withScenarios)) {
@@ -1376,6 +1376,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
         beneficiary_section: claimFacts.beneficiary_section?.value ?? null,
         // Employer-group policy (TR4716 Sections G/H): the dashboard document pack requires them only then.
         employer_policy: claimFacts.employer_policy?.value ?? null,
+        interim_death_certificate: claimFacts.interim_death_certificate?.value ?? null,
         declared_links_count: claimFacts.declared_links?.length ?? 0,
       } : null,
       openui: toOpenUiSpec(a, allowed, open?.review_id),

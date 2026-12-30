@@ -115,6 +115,12 @@ export interface RoutingFacts {
   certifier_cluster_size?: Fact<number>;
   /** Policy taken through an employer: claim-form Sections G/H are then required documents. */
   employer_policy?: Fact<boolean>;
+  /** Funeral parlour invoice reference (duplicates across the book are marked before assessment). */
+  parlour_invoice_ref?: Fact<string>;
+  /** Sum assured in cents from the policy schedule (claim amount compared against it by S-01). */
+  sum_assured_cents?: Fact<number>;
+  /** Only interim DHA-1577 proof on file; the final death certificate has not been matched yet. */
+  interim_death_certificate?: Fact<boolean>;
 }
 
 export interface PolicyBook {

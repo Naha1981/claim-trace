@@ -83,6 +83,8 @@ export interface RoutingDetail {
     beneficiary_section?: string | null;
     /** Policy taken through an employer: claim-form Sections G/H are required documents only then. */
     employer_policy?: boolean | null;
+    /** Only interim DHA-1577 proof on file; the final death certificate has not been matched. */
+    interim_death_certificate?: boolean | null;
     declared_links_count?: number;
   } | null;
   history: { assessment_id: string; assessed_at: string; light: RouteLight; completeness: string; catalogue_version: number; inputs_sha256: string }[];

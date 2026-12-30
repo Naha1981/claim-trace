@@ -263,7 +263,24 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
   switch (r.rule_id) {
     case 'S-01': {
       const res = base(r); const fact = f.document_inconsistencies;
+      // Record-fact inconsistency, independent of attached documents (master reference row 15):
+      // a claim amount above the sum assured on the policy schedule. (ID check digits are an
+      // import-time data lead, never a traffic-light downgrade — see the imported-workspace spec.)
+      const extras: Array<{ summary: string; evidence_ref: string }> = [];
+      if (usable(f.sum_assured_cents) && f.amount_cents > Number(f.sum_assured_cents!.value)) {
+        extras.push({
+          summary: 'Claim amount exceeds the sum assured on the policy schedule.',
+          evidence_ref: f.sum_assured_cents!.evidence_ref ?? `claims_preview:${f.claim_ref}#policy-schedule`,
+        });
+      }
       if (!fact) {
+        if (extras.length) {
+          res.status = 'done_flag';
+          res.detail = `${extras.length} document inconsistenc${extras.length === 1 ? 'y' : 'ies'}: ${extras.map((d) => d.summary).join('; ')}.`;
+          res.evidence = extras.map((d) => ({ ref: d.evidence_ref, label: d.summary }));
+          res.required_verification = 'Compare the documents with the originals after payment; most inconsistencies are capture errors.';
+          return res;
+        }
         // Nothing was compared. Which of the two situations this is decides whether
         // the claim can be assessed at all, so it is said, never passed over.
         const docs = f.documents_supplied;
@@ -278,7 +295,7 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
         return res;
       }
       if (simulatedOrGone(fact)) { res.status = 'source_unavailable'; res.simulated = fact.source === 'simulated'; res.detail = 'Document check source unavailable or simulated; never counted.'; return res; }
-      const list = fact.value ?? [];
+      const list = [...(fact.value ?? []), ...extras];
       res.status = list.length ? 'done_flag' : 'done_no_flag';
       res.detail = list.length ? `${list.length} document inconsistenc${list.length === 1 ? 'y' : 'ies'}: ${list.map((d) => d.summary).join('; ')}.` : 'The documents on file agree with each other.';
       res.evidence = list.map((d) => ({ ref: d.evidence_ref, label: d.summary }));
