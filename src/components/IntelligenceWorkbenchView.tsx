@@ -137,10 +137,10 @@ function ResultChart({ result }: { result: AskResult }) {
   );
 }
 
-function levelClass(level?: string): string {
-  if (level === 'Confirmed') return 'background:#127A3A;color:#fff';
-  if (level === 'Assumption') return 'background:#FFB000;color:#1F2937';
-  return 'background:#6B7280;color:#fff';
+function levelStyle(level?: string): React.CSSProperties {
+  if (level === 'Confirmed') return { background: '#127A3A', color: '#fff' };
+  if (level === 'Assumption') return { background: '#FFB000', color: '#1F2937' };
+  return { background: '#6B7280', color: '#fff' };
 }
 
 export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole?: RoleId; navigate?: (route: NavRoute) => void }) {
@@ -281,7 +281,7 @@ export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole
               <section className="v2-card v2-pad mt-4" aria-label="Analysis result">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <h2 className="m-0">{result.title ?? 'Analysis result'}</h2>
-                  <span className={`v2-tag ${levelClass(result.explanation_level)}`}>{result.explanation_level ?? 'Confirmed'}</span>
+                  <span className="v2-tag" style={levelStyle(result.explanation_level)}>{result.explanation_level ?? 'Confirmed'}</span>
                 </div>
                 <p className="mt-2">{result.explanation}</p>
                 <p className="v2-muted v2-small mt-2">

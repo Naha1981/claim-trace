@@ -392,7 +392,7 @@
     "src/components/InlineNavLink.tsx": "c8697aee821a518c85057b523429be2d59c2d3d4fda531232a4b8d11d573623e",
     "src/components/InsuranceTeamChat.tsx": "54bfbc11b002259a23c7c35d4970a2af8a909c7602f850f24c4b0863f5e79fb5",
     "src/components/IntakeView.tsx": "3b0a526bc47b412e7736a6b2ecd1def2d28b10323725aa0195f470e770345471",
-    "src/components/IntelligenceWorkbenchView.tsx": "a2563cad4a2373db2cea01360360351e4306a0e4d87a9619b5251dbe57f7652a",
+    "src/components/IntelligenceWorkbenchView.tsx": "0d45cb353ae318b2d9a73fd846e8f0f7b6c0d6ed3a35765a6e23d7767591556e",
     "src/components/InvestigationSurface.tsx": "3782f44087bb5427236f31833136de1c1faf0239fc46dc3aa7c13b54abb62b07",
     "src/components/InvestigatorView.tsx": "706d5205e5c2c41ece386f769a6ce149e7338e0361549183339d1e4220c08175",
     "src/components/KpiSummaryWidget.tsx": "5bc6a0b670f03eaed877406b66dd8be2c4ebd3f976617537c564a77bfb0fd522",
