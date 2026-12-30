@@ -135,7 +135,7 @@ export function consentModel(policies: readonly ConsentPolicyInput[]): ConsentMo
   const rank = (r: ConsentRow) => (r.duress ? 0 : r.tier === 'Escalated' ? 1 : r.gap === 'CONSENT GAP' ? 2 : r.gap === 'CHANNEL NOT INDEPENDENT' ? 3 : 4);
   const rows = list.map((p) => {
     const o = evaluateConsentPolicy(p);
-    return { policy_id: p.policy_id, product: p.product_type, tier: String(o.consent_tier), gap: String(o.consent_gap_status), contact: String(o.contact_independence_status), exposure: o.exposure_at_gap, duress: p.duress_alert, reasons: [...o.escalation_reasons] };
+    return { policy_id: p.policy_id, product: p.product_type, tier: String(o.consent_tier), gap: String(o.consent_gap_status), contact: String(o.contact_independence_status), exposure: o.exposure_at_gap, duress: p.duress_alert === true, reasons: [...o.escalation_reasons] };
   }).sort((a, b) => rank(a) - rank(b) || b.exposure - a.exposure || a.policy_id.localeCompare(b.policy_id));
   return {
     total: s.total_policies, third_party: s.third_party_count, gaps: s.consent_gap_count, channel_not_independent: s.unverified_channel_count,

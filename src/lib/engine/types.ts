@@ -170,19 +170,24 @@ export interface ConsentPolicyInput {
   proposer_alias: string;
   assured_alias: string;
   payer_alias: string;
-  proposer_ne_assured: boolean;
-  payer_ne_assured: boolean;
-  cover_amount: number;
-  accidental_multiplier: number;
-  cover_increase_12m: boolean;
-  unrelated_lives_same_payer: number;
-  beneficiary_relationship: BeneficiaryRelationship;
-  independent_contact_on_file: boolean;
+  // Three-state facts: null means the source did not supply this fact
+  // (unknown) — never an assumed yes or no. Engines must classify only on
+  // explicit values and report anything else as Not Fully Assessed.
+  proposer_ne_assured: boolean | null;
+  payer_ne_assured: boolean | null;
+  cover_amount: number | null;
+  accidental_multiplier: number | null;
+  cover_increase_12m: boolean | null;
+  unrelated_lives_same_payer: number | null;
+  beneficiary_relationship: BeneficiaryRelationship | null;
+  independent_contact_on_file: boolean | null;
   contact_source: string;
-  consent_record_exists: boolean;
-  consent_via_independent_channel: boolean;
-  preferred_language: ConsentLanguage;
-  duress_alert: boolean;
+  consent_record_exists: boolean | null;
+  consent_via_independent_channel: boolean | null;
+  preferred_language: ConsentLanguage | null;
+  duress_alert: boolean | null;
+  /** Claim amount on the importing row, kept as provenance only. Never cover: cover_amount stays null unless the file supplied a sum assured. */
+  import_claim_amount?: number | null;
   cert_hash?: string | null;
   /** Private server-side reference coordinates; never returned by the public bootstrap. */
   assured_residential_address?: string | null;
@@ -208,12 +213,15 @@ export interface ConsentPolicyInput {
 
 export interface ConsentPolicyEvaluation {
   third_party: boolean;
+  /** Assessed only when every fact the classification needs was supplied; otherwise Grey. */
+  assessment_status: 'Assessed' | 'Not Fully Assessed';
   contact_independence_status:
     | 'n/a'
     | 'Independent contact on file'
-    | 'Contact Independence Unverified — Escalate';
+    | 'Contact Independence Unverified — Escalate'
+    | 'Independent contact unknown — Not fully assessed';
   consent_tier: 'n/a' | 'Standard' | 'Escalated';
-  consent_gap_status: 'OK' | 'CONSENT GAP' | 'CHANNEL NOT INDEPENDENT';
+  consent_gap_status: 'OK' | 'CONSENT GAP' | 'CHANNEL NOT INDEPENDENT' | 'NOT FULLY ASSESSED';
   exposure_at_gap: number;
   escalation_reasons: string[];
 }

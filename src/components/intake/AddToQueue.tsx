@@ -22,6 +22,9 @@ export type QueueResult = StoreFileResult & {
   data_leads?: Array<{ id: string; rule: string; status: string; detail: string; innocent: string; next_step: string }>;
   /** Maker-checker aggregation over approved_by/assessor_id (AB1). Segregated for Internal Audit review. */
   assessor_leads?: Array<{ id: string; rule: string; status: string; detail: string; innocent: string; next_step: string }>;
+  consent_policies_stored?: number;
+  /** Policies whose rows disagreed on consent facts: no policy created, sent for human review. */
+  consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>;
 };
 
 /** Plain message from a failed response: the server's own sentence when it has one. */

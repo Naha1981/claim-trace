@@ -149,6 +149,7 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '013_audit_append_only.sql',
   '016_claims_routing_source.sql',
   '017_claims_sample_book.sql',
+  '020_consent_facts_nullable.sql',
 ];
 
 export class NahaShieldStore {
@@ -524,8 +525,8 @@ export class NahaShieldStore {
             proposer_ne_assured, payer_ne_assured, cover_amount, accidental_multiplier,
             cover_increase_12m, unrelated_lives_same_payer, beneficiary_relationship,
             independent_contact_on_file, contact_source, consent_record_exists,
-            consent_via_independent_channel, preferred_language, duress_alert, cert_hash
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+            consent_via_independent_channel, preferred_language, duress_alert, cert_hash, import_claim_amount
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
           ON CONFLICT (policy_id) DO NOTHING`,
           [
             p.policy_id,
@@ -548,6 +549,7 @@ export class NahaShieldStore {
             p.preferred_language,
             p.duress_alert,
             p.cert_hash ?? null,
+            p.import_claim_amount ?? null,
           ],
         );
       }
@@ -702,19 +704,20 @@ export class NahaShieldStore {
       proposer_alias: r.proposer_alias,
       assured_alias: r.assured_alias,
       payer_alias: r.payer_alias,
-      proposer_ne_assured: Boolean(r.proposer_ne_assured),
-      payer_ne_assured: Boolean(r.payer_ne_assured),
-      cover_amount: Number(r.cover_amount),
-      accidental_multiplier: Number(r.accidental_multiplier),
-      cover_increase_12m: Boolean(r.cover_increase_12m),
-      unrelated_lives_same_payer: Number(r.unrelated_lives_same_payer),
-      beneficiary_relationship: r.beneficiary_relationship,
-      independent_contact_on_file: Boolean(r.independent_contact_on_file),
+      proposer_ne_assured: r.proposer_ne_assured === null || r.proposer_ne_assured === undefined ? null : Boolean(r.proposer_ne_assured),
+      payer_ne_assured: r.payer_ne_assured === null || r.payer_ne_assured === undefined ? null : Boolean(r.payer_ne_assured),
+      cover_amount: r.cover_amount === null || r.cover_amount === undefined ? null : Number(r.cover_amount),
+      accidental_multiplier: r.accidental_multiplier === null || r.accidental_multiplier === undefined ? null : Number(r.accidental_multiplier),
+      cover_increase_12m: r.cover_increase_12m === null || r.cover_increase_12m === undefined ? null : Boolean(r.cover_increase_12m),
+      unrelated_lives_same_payer: r.unrelated_lives_same_payer === null || r.unrelated_lives_same_payer === undefined ? null : Number(r.unrelated_lives_same_payer),
+      beneficiary_relationship: r.beneficiary_relationship ?? null,
+      independent_contact_on_file: r.independent_contact_on_file === null || r.independent_contact_on_file === undefined ? null : Boolean(r.independent_contact_on_file),
       contact_source: r.contact_source,
-      consent_record_exists: Boolean(r.consent_record_exists),
-      consent_via_independent_channel: Boolean(r.consent_via_independent_channel),
-      preferred_language: r.preferred_language,
-      duress_alert: Boolean(r.duress_alert),
+      consent_record_exists: r.consent_record_exists === null || r.consent_record_exists === undefined ? null : Boolean(r.consent_record_exists),
+      consent_via_independent_channel: r.consent_via_independent_channel === null || r.consent_via_independent_channel === undefined ? null : Boolean(r.consent_via_independent_channel),
+      preferred_language: r.preferred_language ?? null,
+      duress_alert: r.duress_alert === null || r.duress_alert === undefined ? null : Boolean(r.duress_alert),
+      import_claim_amount: r.import_claim_amount === null || r.import_claim_amount === undefined ? null : Number(r.import_claim_amount),
       cert_hash: r.cert_hash,
       assured_residential_address: r.assured_residential_address ?? null,
       assured_address_latitude: r.assured_address_latitude === null || r.assured_address_latitude === undefined ? null : Number(r.assured_address_latitude),
@@ -1680,7 +1683,7 @@ export class NahaShieldStore {
     return cloneCommandData(present.length);
   }
 
-  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
     this.assertUsable();
     params = cloneCommandData(params);
     if (this.pool) {
@@ -1729,15 +1732,15 @@ export class NahaShieldStore {
               proposer_ne_assured, payer_ne_assured, cover_amount, accidental_multiplier,
               cover_increase_12m, unrelated_lives_same_payer, beneficiary_relationship,
               independent_contact_on_file, contact_source, consent_record_exists,
-              consent_via_independent_channel, preferred_language, duress_alert, cert_hash
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+              consent_via_independent_channel, preferred_language, duress_alert, cert_hash, import_claim_amount
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
             ON CONFLICT (policy_id) DO NOTHING`,
             [
               p.policy_id, DEFAULT_ORG_ID, p.product_type, p.proposer_alias, p.assured_alias, p.payer_alias,
               p.proposer_ne_assured, p.payer_ne_assured, p.cover_amount, p.accidental_multiplier,
               p.cover_increase_12m, p.unrelated_lives_same_payer, p.beneficiary_relationship,
               p.independent_contact_on_file, p.contact_source, p.consent_record_exists,
-              p.consent_via_independent_channel, p.preferred_language, p.duress_alert, p.cert_hash ?? null,
+              p.consent_via_independent_channel, p.preferred_language, p.duress_alert, p.cert_hash ?? null, p.import_claim_amount ?? null,
             ],
           );
         }
@@ -1754,7 +1757,7 @@ export class NahaShieldStore {
       this.state.consent_policies = [...params.consent_policies.filter((p) => !haveConsent.has(p.policy_id)), ...this.state.consent_policies];
     }
     await this.persistLocal();
-    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}) } });
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}) } });
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {

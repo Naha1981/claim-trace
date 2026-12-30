@@ -1190,3 +1190,27 @@ test('Step 7: shown expected recovery never exceeds the payout', () => {
     assert.ok(cappedExpectedRecovery(t.nrv_high, c.original_payout) <= c.original_payout, `${c.case_id} shown high within payout`);
   }
 });
+
+test('consent: unknown facts are Not Fully Assessed, never assumed first-party or OK', () => {
+  const base = { ...SYNTHETIC_CONSENT_POLICIES[0] };
+  const unknownRel = evaluateConsentPolicy({ ...base, proposer_ne_assured: null, payer_ne_assured: null, consent_record_exists: true, consent_via_independent_channel: true, independent_contact_on_file: true });
+  assert.equal(unknownRel.third_party, false);
+  assert.equal(unknownRel.assessment_status, 'Not Fully Assessed');
+  assert.equal(unknownRel.consent_gap_status, 'NOT FULLY ASSESSED', 'missing relationship is never first-party OK');
+  assert.equal(unknownRel.exposure_at_gap, 0);
+
+  const blankRecord = evaluateConsentPolicy({ ...base, proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: null, consent_via_independent_channel: true, independent_contact_on_file: true });
+  assert.equal(blankRecord.consent_gap_status, 'NOT FULLY ASSESSED', 'blank record is unknown, not missing consent');
+
+  const explicitNo = evaluateConsentPolicy({ ...base, proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false, cover_amount: 100000, accidental_multiplier: 1 });
+  assert.equal(explicitNo.consent_gap_status, 'CONSENT GAP', 'explicit No stays a gap, distinct from unknown');
+  assert.equal(explicitNo.assessment_status, 'Assessed');
+  assert.equal(explicitNo.exposure_at_gap, 100000);
+
+  const contactNotChannel = evaluateConsentPolicy({ ...base, proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: true, consent_via_independent_channel: null, independent_contact_on_file: true });
+  assert.equal(contactNotChannel.consent_gap_status, 'NOT FULLY ASSESSED', 'an independent contact does not prove an independent consent channel');
+
+  const noCover = evaluateConsentPolicy({ ...base, proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: false, consent_via_independent_channel: false, independent_contact_on_file: false, cover_amount: null, accidental_multiplier: null, import_claim_amount: 80000 });
+  assert.equal(noCover.consent_gap_status, 'CONSENT GAP');
+  assert.equal(noCover.exposure_at_gap, 0, 'missing sum assured is not confirmed exposure');
+});

@@ -51,7 +51,50 @@ test('consent facts on an uploaded row become a consent policy beside the claim'
   assert.equal(p.payer_ne_assured, false);
   assert.equal(p.consent_record_exists, false);
   assert.equal(p.independent_contact_on_file, false);
-  assert.equal(p.consent_via_independent_channel, false, 'channel follows the independent-contact fact when the file has no channel column');
+  assert.equal(p.consent_via_independent_channel, null, 'channel stays unknown when the file has no channel column — contact never implies channel');
+  assert.equal(p.beneficiary_relationship, null, 'relationship was not supplied: never invented');
+  assert.equal(p.duress_alert, null);
+  assert.equal(p.preferred_language, null);
+  assert.equal(p.import_claim_amount, 100000, 'claim amount kept as provenance, not cover');
   assert.equal(p.cover_amount, 150000, 'cover is the sum assured when the file carries it');
   assert.equal(p.assured_alias, 'Fictional Assured');
+});
+
+test('blank consent facts stay unknown (null), never assumed yes or no', () => {
+  const rows: Array<Record<string, string>> = [
+    { claim_ref: 'SYN-UP-U1', policy_ref: 'POL-U1', amount_zar: '60000', proposer_ne_assured: 'true', payer_ne_assured: '', consent_record_exists: '', independent_contact_on_file: 'yes', consent_via_independent_channel: '' },
+  ];
+  const r = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z');
+  assert.equal(r.consentPolicies.length, 1);
+  const p = r.consentPolicies[0];
+  assert.equal(p.proposer_ne_assured, true);
+  assert.equal(p.payer_ne_assured, null, 'blank payer fact stays unknown');
+  assert.equal(p.consent_record_exists, null, 'blank record fact stays unknown, not missing consent');
+  assert.equal(p.independent_contact_on_file, true);
+  assert.equal(p.consent_via_independent_channel, null, 'independent contact never implies an independent channel');
+  assert.equal(p.cover_amount, null, 'no sum assured in file: cover stays unknown, claim amount is provenance only');
+  assert.equal(p.import_claim_amount, 60000);
+  assert.equal(p.beneficiary_relationship, null);
+  assert.equal(p.duress_alert, null);
+  assert.equal(p.preferred_language, null);
+  assert.equal(p.accidental_multiplier, null);
+  assert.equal(p.cover_increase_12m, null);
+  assert.equal(p.unrelated_lives_same_payer, null);
+});
+
+test('rows that disagree on a policy consent fact create no policy and are flagged for review', () => {
+  const rows: Array<Record<string, string>> = [
+    { claim_ref: 'SYN-UP-X1', policy_ref: 'POL-X', amount_zar: '70000', payer_ne_assured: 'true' },
+    { claim_ref: 'SYN-UP-X2', policy_ref: 'POL-X', amount_zar: '70000', payer_ne_assured: 'false' },
+    { claim_ref: 'SYN-UP-X3', policy_ref: 'POL-Y', amount_zar: '70000', payer_ne_assured: '' },
+    { claim_ref: 'SYN-UP-X4', policy_ref: 'POL-Y', amount_zar: '70000', payer_ne_assured: 'true' },
+  ];
+  const r = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z');
+  assert.equal(r.consentPolicies.length, 1, 'only the agreeing policy is created');
+  assert.equal(r.consentPolicies[0].policy_id, 'POL-Y');
+  assert.equal(r.consentPolicies[0].payer_ne_assured, true, 'a later explicit fact fills an earlier unknown');
+  assert.equal(r.consentConflicts.length, 1);
+  assert.equal(r.consentConflicts[0].policy_id, 'POL-X');
+  assert.deepEqual(r.consentConflicts[0].fields, ['payer_ne_assured']);
+  assert.deepEqual(r.consentConflicts[0].claim_refs, ['SYN-UP-X1', 'SYN-UP-X2']);
 });

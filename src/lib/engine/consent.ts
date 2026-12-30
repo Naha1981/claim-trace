@@ -10,25 +10,43 @@ import { round2 } from './num';
 export function evaluateConsentPolicy(
   input: ConsentPolicyInput,
 ): ConsentPolicyEvaluation {
-  const third_party = input.proposer_ne_assured || input.payer_ne_assured;
+  // Three-state facts: a missing fact is null (unknown), never an assumed
+  // yes or no. Only explicit values may classify a policy; anything else is
+  // Not Fully Assessed rather than first-party/OK by default.
+  const third_party = input.proposer_ne_assured === true || input.payer_ne_assured === true;
+  const relationship_unknown =
+    !third_party && (input.proposer_ne_assured === null || input.payer_ne_assured === null);
+  const facts_incomplete =
+    relationship_unknown ||
+    (third_party &&
+      (input.consent_record_exists === null ||
+        input.independent_contact_on_file === null ||
+        (input.consent_record_exists === true && input.consent_via_independent_channel === null)));
+  const assessment_status: ConsentPolicyEvaluation['assessment_status'] = facts_incomplete
+    ? 'Not Fully Assessed'
+    : 'Assessed';
 
-  const contact_independence_status: ConsentPolicyEvaluation['contact_independence_status'] =
-    !third_party
-      ? 'n/a'
-      : input.independent_contact_on_file
-        ? 'Independent contact on file'
-        : 'Contact Independence Unverified — Escalate';
+  const contact_independence_status: ConsentPolicyEvaluation['contact_independence_status'] = !third_party
+    ? relationship_unknown
+      ? 'Independent contact unknown — Not fully assessed'
+      : 'n/a'
+    : input.independent_contact_on_file === true
+      ? 'Independent contact on file'
+      : input.independent_contact_on_file === false
+        ? 'Contact Independence Unverified — Escalate'
+        : 'Independent contact unknown — Not fully assessed';
 
   const escalation_reasons: string[] = [];
-  if (input.proposer_ne_assured && input.payer_ne_assured) {
+  if (input.proposer_ne_assured === true && input.payer_ne_assured === true) {
     escalation_reasons.push('Proposer ≠ Assured ≠ Payer');
   }
-  if (input.cover_increase_12m) {
+  if (input.cover_increase_12m === true) {
     escalation_reasons.push('Cover spike within 12 months');
   }
   if (
+    input.unrelated_lives_same_payer !== null &&
     input.unrelated_lives_same_payer >=
-    DEFAULT_ORG_RULES.unrelated_lives_escalation_threshold
+      DEFAULT_ORG_RULES.unrelated_lives_escalation_threshold
   ) {
     escalation_reasons.push(
       `Same payer funding ≥${DEFAULT_ORG_RULES.unrelated_lives_escalation_threshold} unrelated lives`,
@@ -44,22 +62,33 @@ export function evaluateConsentPolicy(
       ? 'Escalated'
       : 'Standard';
 
-  let consent_gap_status: ConsentPolicyEvaluation['consent_gap_status'] = 'OK';
-  if (third_party) {
-    if (!input.consent_record_exists) {
-      consent_gap_status = 'CONSENT GAP';
-    } else if (!input.consent_via_independent_channel) {
-      consent_gap_status = 'CHANNEL NOT INDEPENDENT';
-    }
+  let consent_gap_status: ConsentPolicyEvaluation['consent_gap_status'];
+  if (!third_party) {
+    consent_gap_status = relationship_unknown ? 'NOT FULLY ASSESSED' : 'OK';
+  } else if (input.consent_record_exists === false) {
+    consent_gap_status = 'CONSENT GAP';
+  } else if (input.consent_record_exists === null) {
+    consent_gap_status = 'NOT FULLY ASSESSED';
+  } else if (input.consent_via_independent_channel === false) {
+    consent_gap_status = 'CHANNEL NOT INDEPENDENT';
+  } else if (input.consent_via_independent_channel === null) {
+    consent_gap_status = 'NOT FULLY ASSESSED';
+  } else {
+    consent_gap_status = 'OK';
   }
 
+  // Confirmed exposure only: a determinate gap, a supplied cover amount and a
+  // supplied multiplier. Unknown cover is never the claim amount in disguise.
   const exposure_at_gap =
-    consent_gap_status !== 'OK'
+    (consent_gap_status === 'CONSENT GAP' || consent_gap_status === 'CHANNEL NOT INDEPENDENT') &&
+    input.cover_amount !== null &&
+    input.accidental_multiplier !== null
       ? round2(input.cover_amount * Math.max(input.accidental_multiplier, 1))
       : 0;
 
   return {
     third_party,
+    assessment_status,
     contact_independence_status,
     consent_tier,
     consent_gap_status,
@@ -76,6 +105,7 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
   let escalated_count = 0;
   let duress_count = 0;
   let total_exposure_at_gap = 0;
+  let not_fully_assessed_count = 0;
 
   for (const p of policies) {
     const out = evaluateConsentPolicy(p);
@@ -91,6 +121,7 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
       unverified_contact_count += 1;
     }
     if (out.consent_tier === 'Escalated') escalated_count += 1;
+    if (out.assessment_status === 'Not Fully Assessed') not_fully_assessed_count += 1;
     if (p.duress_alert) duress_count += 1;
     total_exposure_at_gap += out.exposure_at_gap;
   }
@@ -103,6 +134,7 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
     unverified_contact_count,
     escalated_count,
     duress_count,
+    not_fully_assessed_count,
     total_exposure_at_gap: round2(total_exposure_at_gap),
   };
 }
