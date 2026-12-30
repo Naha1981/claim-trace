@@ -35,3 +35,23 @@ test('an uploaded claim keeps the name from the file, says when there is none, a
   assert.equal(plainStatus(r.claims[0].status), 'Added from your file');
   assert.doesNotMatch(plainStatus(r.claims[0].status), /sample/i);
 });
+
+test('consent facts on an uploaded row become a consent policy beside the claim', () => {
+  const rows: Array<Record<string, string>> = [
+    { claim_ref: 'SYN-UP-C1', policy_ref: 'POL-C1', insured_name: 'Fictional Assured', amount_zar: '100000', sum_assured_zar: '150000', proposer_ne_assured: 'true', payer_ne_assured: 'no', consent_record_exists: 'false', independent_contact_on_file: '0', consent_via_independent_channel: '' },
+    { claim_ref: 'SYN-UP-C2', policy_ref: 'POL-C1', amount_zar: '90000', proposer_ne_assured: 'yes' },
+    { claim_ref: 'SYN-UP-C3', amount_zar: '5000' },
+  ];
+  const r = rowsToRecords(rows, new Set(), '2026-12-24T08:00:00Z');
+  assert.equal(r.claims.length, 3);
+  assert.equal(r.consentPolicies.length, 1, 'one policy per policy reference, and only for rows carrying consent facts');
+  const p = r.consentPolicies[0];
+  assert.equal(p.policy_id, 'POL-C1');
+  assert.equal(p.proposer_ne_assured, true);
+  assert.equal(p.payer_ne_assured, false);
+  assert.equal(p.consent_record_exists, false);
+  assert.equal(p.independent_contact_on_file, false);
+  assert.equal(p.consent_via_independent_channel, false, 'channel follows the independent-contact fact when the file has no channel column');
+  assert.equal(p.cover_amount, 150000, 'cover is the sum assured when the file carries it');
+  assert.equal(p.assured_alias, 'Fictional Assured');
+});

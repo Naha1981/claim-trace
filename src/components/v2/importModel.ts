@@ -14,6 +14,9 @@ export const FIELD_LABEL: Partial<Record<CanonicalColumn, string>> = {
   account_holder: 'Account holder', bank_branch_code: 'Branch code', claimant_relationship: 'Claimant relationship', informant: 'Informant',
   prior_policy_end_date: 'Prior policy end date', continuity_verified: 'Continuity verified',
   assessor_id: 'Assessor ID', approved_by: 'Approved by', beneficiary_section: 'Beneficiary section',
+  proposer_ne_assured: 'Proposer is not the life assured', payer_ne_assured: 'Payer is not the life assured',
+  consent_record_exists: 'Consent record exists', independent_contact_on_file: 'Independent contact on file',
+  consent_via_independent_channel: 'Consent via independent channel',
 };
 export const fieldLabel = (c: CanonicalColumn) => FIELD_LABEL[c] ?? c.replace(/_zar$/, ' (R)').replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase());
 export const ALL_FIELDS: readonly CanonicalColumn[] = CANONICAL_COLUMNS;

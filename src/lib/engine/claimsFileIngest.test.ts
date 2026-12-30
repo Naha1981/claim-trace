@@ -213,3 +213,19 @@ test('an imported ID number that fails its check digit becomes a capture lead on
   assert.equal(leads.filter((l) => l.status === 'clear').length, 1, 'the valid number clears');
   assert.doesNotMatch(JSON.stringify(leads), /live (DHA|Home Affairs) (confirmed|verified)/i);
 });
+
+test('consent columns map to consent fields, never to a phone number', () => {
+  const m = mapHeaders(['Claim No', 'proposer_ne_assured', 'payer_ne_assured', 'consent_record_exists', 'independent_contact_on_file', 'Consent via independent channel']);
+  assert.equal(m.matched.proposer_ne_assured, 'proposer_ne_assured');
+  assert.equal(m.matched.payer_ne_assured, 'payer_ne_assured');
+  assert.equal(m.matched.consent_record_exists, 'consent_record_exists');
+  assert.equal(m.matched.independent_contact_on_file, 'independent_contact_on_file');
+  assert.equal(m.matched.consent_via_independent_channel, 'Consent via independent channel');
+  assert.equal(m.matched.phone, undefined, 'a consent column is never guessed as a phone number');
+});
+
+test('a loose contact heading is left unmapped rather than guessed as a phone number', () => {
+  const m = mapHeaders(['Claim No', 'Emergency contact']);
+  assert.equal(m.matched.phone, undefined);
+  assert.ok(m.unmapped.includes('Emergency contact'));
+});

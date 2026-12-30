@@ -93,6 +93,14 @@ export const CANONICAL_COLUMNS = [
   'doctor_province',
   'employer_policy',
   'interim_death_certificate',
+  // Consent facts (M2): who took out or pays for the cover against the life
+  // assured, and whether consent and an independent contact are on file. A
+  // file without them simply creates no consent policies on import.
+  'proposer_ne_assured',
+  'payer_ne_assured',
+  'consent_record_exists',
+  'independent_contact_on_file',
+  'consent_via_independent_channel',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -232,6 +240,13 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   doctor_province: ['doctorprovince', 'certifierprovince', 'doctorpracticeprovince', 'certifyingdoctorprovince', 'medicalpractitionerprovince'],
   employer_policy: ['employerpolicy', 'throughemployer', 'employergroup', 'employerscheme', 'grouppolicy', 'employer'],
   interim_death_certificate: ['interimdeathcertificate', 'interimcertificate', 'dha1577', 'interimproof'],
+  // Consent facts match by exact heading only, never by loose contains rules:
+  // independent_contact_on_file must never be guessed as a phone number.
+  proposer_ne_assured: ['proposerneassured', 'proposerisnotthelifeassured', 'proposerisnotassured', 'proposerisnottheassured'],
+  payer_ne_assured: ['payerneassured', 'payerisnotthelifeassured', 'payerisnotassured', 'payerisnottheassured'],
+  consent_record_exists: ['consentrecord', 'consentrecordexists', 'consentonsrecord', 'consentformexists'],
+  independent_contact_on_file: ['independentcontact', 'independentcontactonfile', 'independentcontactexists', 'hasindependentcontact'],
+  consent_via_independent_channel: ['consentviaindependentchannel', 'consentindependentchannel', 'consentchannelindependent'],
 };
 
 const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -264,7 +279,8 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/insured|deceased|lifeassured/, 'insured_name'],
   [/holder|owner/, 'policyholder_id'],
   [/account|bank/, 'bank_account'],
-  [/phone|cell|mobile|contact/, 'phone'],
+  // No bare "contact": independent_contact_on_file is a consent fact, not a phone number.
+  [/phone|cell|mobile/, 'phone'],
   [/hash|certificate|document/, 'document_hash'],
   [/parlour|parlor|undertaker|funeral/, 'funeral_parlour'],
   [/doctor|physician|practitioner/, 'doctor'],

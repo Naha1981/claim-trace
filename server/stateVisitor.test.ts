@@ -129,7 +129,7 @@ test('F22: the opted-in sample payload keeps only synthetic rows — uploaded/in
       row({ entry_id: 'SYN-001', case_ref: 'CLM-SYN-9001' }),
       row({ entry_id: 'UPL-QA-CLM-001', case_ref: 'QA-CLM-001' }),
     ],
-    consent_policies: [row({ policy_id: 'demo-policy' })],
+    consent_policies: [row({ policy_id: 'SYN-POL-001' }), row({ policy_id: 'IMP-CLM-9' })],
     claims_preview: [
       row({ claim_id: 'SYN-CLM-002' }),
       row({ claim_id: 'SAMPLE-01', sample_book: true }),
@@ -182,6 +182,7 @@ test('F22: the opted-in sample payload keeps only synthetic rows — uploaded/in
   assert.deepEqual(out.decisions.map((d) => d.target_ref), ['SYN-RC-004']);
   assert.deepEqual(out.agent_runs.map((r) => r.claim_id), ['SYN-CLM-002']);
   assert.deepEqual(out.agent_proposals.map((p) => p.claim_id), ['SYN-CLM-002']);
+  assert.deepEqual(((out as unknown as { consent_policies: Array<{ policy_id: string }> }).consent_policies).map((p) => p.policy_id), ['SYN-POL-001'], 'visitor sample mirrors the synthetic consent book, never uploaded rows');
   assert.deepEqual(Object.keys(out.approval_workflows), ['SYN-001'], 'workflows only for kept ledger rows');
   assert.deepEqual(out.users, []);
   assert.deepEqual(out.audit_log, [], 'no intake/audit trail opens through the cookie');
@@ -191,5 +192,6 @@ test('F22: the opted-in sample payload keeps only synthetic rows — uploaded/in
   assert.equal(out.tamper_simulated, false);
   assert.deepEqual(out.vault_verification, { valid: false }, 'filtered evidence never claims the full chain verified');
   assert.equal(out.org_name, 'Demo Funeral (Sample)', 'the demo org itself still names the walkthrough');
+  assert.equal(JSON.stringify(out).includes('IMP-CLM-9'), false, 'an imported consent policy never opens through the sample cookie');
   assert.equal(JSON.stringify(out).includes('QA-CLM-001'), false, 'no uploaded reference anywhere in the sample reply');
 });
