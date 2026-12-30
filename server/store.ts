@@ -1862,7 +1862,7 @@ export class NahaShieldStore {
     }
     await this.persistLocal();
     await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}), ...(mergeOutcome.consent_conflicts.length ? { consent_merge_conflicts: mergeOutcome.consent_conflicts.length, consent_conflict_details: mergeOutcome.consent_conflicts } : {}), ...(mergeOutcome.consent_filled.length ? { consent_fields_filled: mergeOutcome.consent_filled } : {}) } });
-    return mergeOutcome;
+    return cloneCommandData(mergeOutcome);
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
