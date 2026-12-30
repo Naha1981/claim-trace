@@ -4,13 +4,14 @@ import type {
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
-import { aiModel, attributionModel, auditActionRows, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
+import { aiModel, attributionModel, auditActionRows, auditDetailText, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
 import { summarizeConsentAudit } from '../../lib/engine/consent';
 import { CONSENT_FILTER_KEYS, CONSENT_KPI_LABELS, consentConflictView, consentDetailFacts, consentExposureUnknown, consentKpiMatches, consentKpiValue, consentScreenRows, formatConsentFactValue, type ConsentKpiKey } from '../../lib/routing/consentScreen';
 import { apiFetch } from '../../utils/format';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
 import { ConsentLocationCapture } from './ConsentLocationCapture';
+import { RemoveImportedPolicyPanel } from '../claims/RemoveImportedRecords';
 
 // UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls. (The AI
 // workforce landing is its own surface now — see AiWorkforceLead at the bottom of this file.)
@@ -395,6 +396,7 @@ export function ConsentPolicyDetail({
         ))}
       </ul>
       <ConsentConflictPanel policy={policy} activeRole={activeRole} onRefresh={onRefresh} demo={demo} />
+      <RemoveImportedPolicyPanel policy={policy} activeRole={activeRole} onRemoved={onRefresh} />
       {out.escalation_reasons.length > 0 ? (
         <p className="v2-muted v2-small">Escalated because: {out.escalation_reasons.join('; ')}.</p>
       ) : null}
@@ -597,7 +599,7 @@ export function AuditLead({ log }: { log: AuditLogRecord[] }) {
           <>
             <div className="v2-table-wrap">
               <table className="v2-table">
-                <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">What</th><th scope="col">On</th></tr></thead>
+                <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">What</th><th scope="col">On</th><th scope="col">Details</th></tr></thead>
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.audit_id}>
@@ -606,6 +608,7 @@ export function AuditLead({ log }: { log: AuditLogRecord[] }) {
                       <td>{String(r.actor_role || 'Unknown').replace(/_/g, ' ')}</td>
                       <td>{auditWords(r.action)}{preview && <span className="v2-tag">Fictional</span>}</td>
                       <td>{slashSafe(r.object_id || '—')}</td>
+                      <td data-testid="v2-aud-detail">{auditDetailText(r) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

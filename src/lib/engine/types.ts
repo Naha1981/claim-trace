@@ -384,6 +384,8 @@ export interface ClaimRoutingSource {
   sum_assured_zar?: string;
   /** Only interim DHA-1577 proof on file, final death certificate not yet matched (row 27). */
   interim_death_certificate?: boolean;
+  /** Name of the file this claim arrived in (or 'typed-in claim'); stamped at import so a later removal can name its source. */
+  source_file?: string;
 }
 
 export interface ClaimPreviewRecord {

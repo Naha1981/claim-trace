@@ -59,6 +59,8 @@ export interface StoreLike {
     decisions?: Array<{ target_ref: string }>; evidence_items?: Array<{ case_ref: string }>; recovery_cases?: Array<{ claim_ref: string }>;
   };
   addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: ConsentConflictRecord[]; actor_role: string; actor_id: string; file_name: string }): Promise<ConsentMergeOutcome | undefined>;
+  /** Withdraw imported records (claim and/or its consent policy) with a reason; snapshots go to the audit log. */
+  removeImportedRecords?(p: { claim_id?: string; policy_id?: string; remove_policy?: boolean; reason: string; actor_role: string; actor_id: string }): Promise<{ removed_claims: string[]; policy_ref: string | null; policy_removed: boolean; policy_kept_note?: string }>;
   /** Remove claims by reference from this workspace: the sample book, or one claim a person added (`who` is then recorded). */
   removeClaims?(refs: string[], removedBy?: string, removedByRole?: string): Promise<number>;
 }
@@ -307,6 +309,8 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     const store = getStore();
     const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
     const { claims, ledger, skipped, results, consentPolicies, consentConflicts } = rowsToRecords(rows, existing, new Date().toISOString(), status, consentMapped);
+    // Provenance: which file each claim arrived in, so a later removal can name its source.
+    for (const c of claims) c.routing_source = { ...(c.routing_source ?? {}), source_file: fileName };
     const mergeOutcome = claims.length
       ? await store.addUploadedClaims({ claims, ledger, ...(consentPolicies.length ? { consent_policies: consentPolicies } : {}), ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), actor_role: user.role, actor_id: user.user_id, file_name: fileName })
       : undefined;
@@ -486,6 +490,47 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       if (removeHooks) await removeHooks.forget(ref);
       res.json({ ok: true, removed, claim_ref: ref, note: `${ref} was removed from your claims queue. The removal is in the audit log.` });
     } catch (e) { next(e); }
+  });
+
+  // Withdraw an imported claim and/or the consent policy it created (owner, 30 Dec 2026: a wrong
+  // import must be undoable by the insurer themselves). This is the insurer-data counterpart of the
+  // sample-only DELETE above: same guards (sign-in, a role that may add claims, own workspace only,
+  // never a sample-book row, never a claim someone has worked on), plus a required reason. The
+  // removal is recorded in the audit log under the person's own name and role with the claim and
+  // policy references, the source file, the reason, and snapshots of what stood before — the rows
+  // stop counting everywhere, the history stays readable.
+  r.post('/claims/remove-imported', limiter, async (req, res) => {
+    const user = uploader(req, res, loginOn); if (!user) return;
+    const store = getStore();
+    if (!store.removeImportedRecords) return res.status(503).json({ error: 'This server cannot remove imported records. Nothing was removed.', code: 'REMOVE_UNAVAILABLE' });
+    const claimId = String(req.body?.claim_id ?? '').trim().slice(0, 64);
+    const policyId = String(req.body?.policy_id ?? '').trim().slice(0, 80);
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 500);
+    if (reason.length < 4) return res.status(400).json({ error: 'A reason for the removal is required — a few words on why this record is being taken out. Nothing was removed.', code: 'REASON_REQUIRED' });
+    if ((!claimId && !policyId) || (claimId && policyId)) return res.status(400).json({ error: 'Remove by claim or by policy, not both at once. Nothing was removed.', code: 'AMBIGUOUS_TARGET' });
+    // Route-level work check: actions and payments on a claim's route live outside the
+    // store snapshot the command checks, so refuse here first when the hooks know of any.
+    if (removeHooks) {
+      const snap = store.getSnapshot();
+      const targets = claimId ? [claimId] : snap.claims_preview.filter((c) => c.policy_ref === policyId).map((c) => c.claim_id);
+      for (const ref of targets) {
+        if (await removeHooks.workDone(ref)) return res.status(409).json({ error: `${ref} has a recorded action or payment on its route. It stays on file so that record is kept. Nothing was removed.`, code: 'CLAIM_HAS_RECORDED_WORK' });
+      }
+    }
+    try {
+      const result = await store.removeImportedRecords({
+        claim_id: claimId || undefined,
+        policy_id: policyId || undefined,
+        remove_policy: req.body?.remove_policy === true,
+        reason,
+        actor_role: user.role,
+        actor_id: user.user_id,
+      });
+      if (removeHooks) for (const ref of result.removed_claims) await removeHooks.forget(ref);
+      res.json({ ok: true, ...result, note: 'Removed. The removal — with its reason and what stood on the record before — is in the audit log.' });
+    } catch (e) {
+      res.status(400).json({ error: e instanceof Error ? e.message : 'The record could not be removed. Nothing was removed.' });
+    }
   });
   return r;
 }

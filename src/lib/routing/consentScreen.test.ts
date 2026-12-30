@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ConsentPolicyInput } from '../engine/types';
+import type { ConsentPolicyInput, RoleId } from '../engine/types';
 import { evaluateConsentPolicy, summarizeConsentAudit } from '../engine/consent';
 import { ConsentLead, ConsentPolicyDetail } from '../../components/v2/SectionScreens';
 import {
@@ -366,4 +366,31 @@ test('conflict view lists the distinct asserted values a decider may choose betw
 test('open conflicts sort above consent gaps: they need a person first', () => {
   const rows = consentScreenRows([policy({ policy_id: 'POL-GAP' }), conflicted()]);
   assert.equal(rows[0].policy.policy_id, 'POL-CONFLICT');
+});
+
+test('imported policy detail offers removal to a signed-in importer, and not to anyone else', () => {
+  const g = globalThis as unknown as { localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } };
+  const session = (role: string) => ({
+    getItem: () => JSON.stringify({ token: 't', userId: 'usr_1', email: 'a@b.c', name: 'A Person', role, expiresAt: Date.now() + 3_600_000 }),
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  });
+  const imported = policy({ policy_id: 'POL-IMP-9', contact_source: 'Claims file import' });
+  try {
+    g.localStorage = session('insurer_admin');
+    const shown = renderToStaticMarkup(React.createElement(ConsentPolicyDetail, { policy: imported, out: evaluateConsentPolicy(imported), activeRole: 'insurer_admin' as RoleId }));
+    assert.match(shown, /remove-imported-policy/);
+    assert.match(shown, /Remove this imported policy/);
+
+    g.localStorage = session('assessor');
+    const hidden = renderToStaticMarkup(React.createElement(ConsentPolicyDetail, { policy: imported, out: evaluateConsentPolicy(imported), activeRole: 'assessor' as RoleId }));
+    assert.doesNotMatch(hidden, /remove-imported-policy/);
+
+    g.localStorage = session('insurer_admin');
+    const sample = policy({ policy_id: 'POL-S-9', contact_source: 'CRM Primary' });
+    const sampleHtml = renderToStaticMarkup(React.createElement(ConsentPolicyDetail, { policy: sample, out: evaluateConsentPolicy(sample), activeRole: 'insurer_admin' as RoleId }));
+    assert.doesNotMatch(sampleHtml, /remove-imported-policy/);
+  } finally {
+    delete g.localStorage;
+  }
 });

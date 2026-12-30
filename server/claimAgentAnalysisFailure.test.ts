@@ -47,10 +47,10 @@ test('result detachment failure after analysis and audit publication also latche
   assert((store as any).state.audit_log.some((a: any) => a.action==='CLAIM_AGENT_ANALYSIS_RUN'));
   assert.throws(() => store.getSnapshot(),/STORE_UNAVAILABLE/);
 }));
-test('all 32 public methods and private persistence backstop refuse after failed analysis before arguments or IO', t => isolated(async (store,file) => {
+test('all 33 public methods and private persistence backstop refuse after failed analysis before arguments or IO', t => isolated(async (store,file) => {
   await failAudit(t,store); const source = ts.createSourceFile('store.ts',fs.readFileSync('server/store.ts','utf8'),ts.ScriptTarget.Latest,true);
   const cls = source.statements.find(n => ts.isClassDeclaration(n) && n.name?.text==='NahaShieldStore') as ts.ClassDeclaration;
-  const methods = cls.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && !m.modifiers?.some(x => x.kind===ts.SyntaxKind.PrivateKeyword || x.kind===ts.SyntaxKind.ProtectedKeyword)); assert.equal(methods.length,32); // 31st: auditForExport (D6, guarded detached read); 32nd: resolveConsentConflict; GEO-01 consent methods included
+  const methods = cls.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && !m.modifiers?.some(x => x.kind===ts.SyntaxKind.PrivateKeyword || x.kind===ts.SyntaxKind.ProtectedKeyword)); assert.equal(methods.length,33); // 31st: auditForExport (D6, guarded detached read); 32nd: resolveConsentConflict; 33rd: removeImportedRecords; GEO-01 consent methods included
   const bytes = fs.readFileSync(file,'utf8'); const memory = JSON.stringify((store as any).state);
   for (const m of methods) await assert.rejects(async () => { await (store as any)[m.name.getText(source)](undefined); },/STORE_UNAVAILABLE/);
   assert.throws(() => (store as any).persistLocal(),/STORE_UNAVAILABLE/);
