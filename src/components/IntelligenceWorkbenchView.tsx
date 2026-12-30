@@ -7,9 +7,9 @@ import type { RoleId } from '../lib/engine/types';
  * ClaimTrace Intelligence Workbench (Phase 1 — Lumen pilot).
  *
  * Conversational analytics over the authorised synthetic demo dataset,
- * executed by the isolated Lumen service (lumen-service/) through the
- * ClaimTrace proxy (/api/lumen), which enforces RBAC, tenant isolation and
- * audit logging. Read-only: this page cannot change claims, evidence,
+ * executed in-process by the ClaimTrace server (server/lumenEngine.ts)
+ * behind the /api/lumen routes, which enforce RBAC, tenant isolation and
+ * audit logging. No second service is involved. Read-only: this page cannot change claims, evidence,
  * classifications or money. Every answer shows the generated SQL, the
  * dataset stamp and an explanation labelled Confirmed / Assumption /
  * Not found. Financial measures are never combined into one figure.
@@ -160,7 +160,7 @@ export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole
         const status = await statusRes.json().catch(() => ({}));
         if (!live) return;
         if (statusRes.status === 403) { setState('denied'); setNotice(status.error ?? 'Your role cannot use portfolio analytics.'); return; }
-        if (!status.enabled) { setState('unavailable'); setNotice('The intelligence service is not configured on this server yet. The rest of ClaimTrace is unaffected.'); return; }
+        if (!status.enabled) { setState('unavailable'); setNotice(status.error ?? 'The Intelligence Workbench is unavailable on this server. The rest of ClaimTrace is unaffected.'); return; }
         setState('ready');
         try {
           const pRes = await fetch('/api/lumen/prompts', { method: 'POST', headers: { ...authHeader(), 'content-type': 'application/json' }, body: '{}' });
@@ -170,7 +170,7 @@ export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole
           }
         } catch { /* built-in prompt library stays */ }
       } catch {
-        if (live) { setState('unavailable'); setNotice('The intelligence service could not be reached. The rest of ClaimTrace is unaffected.'); }
+        if (live) { setState('unavailable'); setNotice('The Intelligence Workbench could not be reached. The rest of ClaimTrace is unaffected.'); }
       }
     })();
     return () => { live = false; };
@@ -192,14 +192,14 @@ export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole
       const body = await res.json().catch(() => ({}));
       if (res.status === 403) { setState('denied'); setNotice(body.error ?? 'Your role cannot use portfolio analytics.'); return; }
       if (!res.ok) {
-        if (body.code === 'LUMEN_UNAVAILABLE' || body.code === 'LUMEN_NOT_CONFIGURED') setState('unavailable');
+        if (body.code === 'ANALYSIS_FAILED') setState('unavailable');
         setError(body.error ?? `The question could not be answered (status ${res.status}).`);
         return;
       }
       setResult(body as AskResult);
     } catch {
       setState('unavailable');
-      setError('The intelligence service could not be reached. ClaimTrace itself is unaffected.');
+      setError('The analysis could not be completed right now. ClaimTrace itself is unaffected.');
     } finally {
       setRunning(false);
     }
@@ -216,7 +216,7 @@ export function IntelligenceWorkbenchView({ activeRole, navigate }: { activeRole
         {activeRole ? <> Signed in as {String(activeRole).replace(/_/g, ' ')}.</> : null}
       </p>
 
-      {state === 'checking' && <p role="status" className="v2-note mt-4">Checking the intelligence service…</p>}
+      {state === 'checking' && <p role="status" className="v2-note mt-4">Checking the Intelligence Workbench…</p>}
       {state === 'unavailable' && <p role="alert" className="v2-error mt-4">{notice}</p>}
       {state === 'denied' && (
         <section className="v2-card v2-pad mt-4" aria-label="Access restricted">

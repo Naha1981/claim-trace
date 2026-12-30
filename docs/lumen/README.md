@@ -1,14 +1,19 @@
-# ClaimTrace Intelligence Workbench — Lumen integration (Phase 1 pilot)
+# ClaimTrace Intelligence Workbench (Phase 1 pilot)
 
-**Status:** Phase 1 complete on branch `feat/lumen-intelligence-workbench` (not merged).
-Synthetic demonstration data only. Genuine HoloViz Lumen 1.4.1 — no mock chat interface.
+**Status:** Phase 1 on branch `feat/lumen-intelligence-workbench` (not merged).
+Synthetic demonstration data only. The analysis runs **in-process** inside the
+existing ClaimTrace Node server — there is no second service to deploy, configure
+or pay for. (An earlier revision ran an isolated Python/Lumen service behind an
+HMAC-signed proxy; Task B ported it in-process with golden-answer parity — same
+seeded snapshot, same answers — and retired the Python service.)
 
 ## What it is
 
 An interactive analytical workspace inside ClaimTrace's Portfolio Intelligence
 section (`/workbench`, "Intelligence Workbench" in `src/navigation.ts`). Users ask
-natural-language questions; a deterministic compiler generates SQL; Lumen's
-`DuckDBSource` executes it against an approved snapshot; the UI shows the SQL,
+natural-language questions; a deterministic compiler turns supported question
+forms into analytical queries; the in-process engine executes the equivalent
+aggregation over the approved synthetic snapshot; the UI shows the generated SQL,
 a data-driven chart, a table, and a labelled explanation (Confirmed / Assumption /
 Not found). Results link back to the Relationship Map, Risk Radar and Portfolio
 Intelligence. Contextual entry points exist on Portfolio Intelligence (`/leakage`),
@@ -27,16 +32,15 @@ Browser (WorkbenchView)
             • RBAC gate: analytics_workbench (executive = summary-only)
             • insurer mode → refused (synthetic pilot only)
             • tenant/user/role from verified sign-in only
-            • HMAC assertion (aud claimtrace-lumen, exp 90s) + audit log entry
-            • └─ POST /v1/ask ──► lumen-service/app.py (127.0.0.1:5006)
-                                   • verifies assertion, dataset = synthetic-demo
-                                   • compiler.py: question → SQL (templates only)
-                                   • Lumen DuckDBSource.execute(sql) on snapshot
-                                   • returns rows, SQL, chart spec, explanation
+            • audit log entry per question (WORKBENCH_ASK)
+            • └─ server/lumenEngine.ts (in-process)
+                  • lumenCompiler.ts: question → query (templates only)
+                  • executes the aggregation over lumenSnapshot.ts data
+                  • returns rows, SQL, chart spec, explanation
 ```
 
-- **Read-only:** the Python service has no write path to ClaimTrace; the proxy
-  only forwards questions and returns analysis results.
+- **Read-only:** the engine touches only the in-memory synthetic snapshot; it has
+  no write path to ClaimTrace data and never reads the insurer database.
 - **No external AI model:** question understanding is a deterministic compiler
   over supported forms. Unsupported questions return an honest "not supported"
   with the supported list. A local-model provider can be added later behind
@@ -45,45 +49,40 @@ Browser (WorkbenchView)
   (`BNK-…`, `INS-…`, `PHN-…`). No raw IDs, bank accounts, phone numbers, names
   or evidence bytes enter the analytical context. Executive (summary) answers
   have claim references stripped server-side.
-- **Failure isolation:** if the service is unreachable, the Workbench shows an
-  unavailable state; the rest of ClaimTrace is unaffected.
+- **Failure isolation:** an analysis failure returns a generic error and an
+  unavailable state in the Workbench; the rest of ClaimTrace is unaffected.
 
 ## Running it
 
-```bash
-# 1. Python service (isolated; never installed into the Node app)
-cd lumen-service
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-CLAIMTRACE_LUMEN_SERVICE_SECRET='choose-a-24+-char-secret' .venv/bin/python app.py
+Just run ClaimTrace as usual — no extra service, secret or environment variable:
 
-# 2. ClaimTrace (same secret; URL defaults to http://127.0.0.1:5006)
-CLAIMTRACE_LUMEN_SERVICE_SECRET='choose-a-24+-char-secret' npm run dev
+```bash
+npm run dev   # or the normal production start; /workbench is live in synthetic mode
 ```
 
-Python tests: `cd lumen-service && CLAIMTRACE_LUMEN_SERVICE_SECRET=test-secret-0123456789 .venv/bin/python -m unittest test_service -v`
-Node tests: `npm test` (see `server/lumenWorkbench.test.ts`).
+In insurer mode the Workbench refuses with `WORKBENCH_SYNTHETIC_ONLY` by design:
+real insurer datasets require separate approval (Phase 3+).
 
-## Environment
-
-| Variable | Meaning |
-|---|---|
-| `CLAIMTRACE_LUMEN_SERVICE_SECRET` | Shared HMAC secret (Node proxy + Python service). Unset/short → Workbench reports "not configured". |
-| `CLAIMTRACE_LUMEN_URL` | Python service base URL (default `http://127.0.0.1:5006`). |
-| `LUMEN_SERVICE_HOST` / `LUMEN_SERVICE_PORT` | Python bind address (default loopback only — do not expose publicly). |
+Tests: `npm test` (`server/lumenEngine.test.ts` pins golden answers captured from
+the retired Python service; `server/lumenWorkbench.test.ts` pins the route
+contract — RBAC, summary stripping, audit logging).
 
 ## Snapshot
 
-`lumen-service/snapshot.py` builds a deterministic synthetic dataset (seeded):
-540 claims over 2026-07…2026-12 with traffic-light outcomes, findings across the
-16 qualification checks, evidence completeness by document type, and the four
-financial measures kept separate (exposure / verified / recovered / costs, in
-integer cents). One banking token is shared across several insured persons so
-the banking-pattern worked example is real in the data.
+`server/lumenSnapshot.ts` builds a deterministic synthetic dataset (seeded,
+CPython-compatible MT19937 — bit-for-bit the dataset the retired Python service
+served): 540 claims over 2026-07…2026-12 with traffic-light outcomes, findings
+across the 16 qualification checks, evidence completeness by document type, and
+the four financial measures kept separate (exposure / verified / recovered /
+costs, in integer cents). One banking token (`BNK-51ED02AA`) is shared across
+several insured persons so the banking-pattern worked example is real in the
+data. Snapshot fingerprint: `2aaddfa91a80`.
 
 ## Phase status vs the build brief
 
-- **Phase 1 (done):** isolated Python/Lumen service, signed communication,
-  synthetic read-only datasets, verified genuine queries/visualisations.
+- **Phase 1 (done):** in-process analytical engine (ported from the isolated
+  Python/Lumen service with golden parity), RBAC-gated routes, synthetic
+  read-only datasets, verified genuine queries/visualisations.
 - **Phase 2 (pilot slice done):** Workbench page in Portfolio Intelligence with
   prompt library, SQL transparency, tables/charts, and entry points from
   Portfolio Intelligence, Risk Radar, Relationship Map, Evidence Vault and
