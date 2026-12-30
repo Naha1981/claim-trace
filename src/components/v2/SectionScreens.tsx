@@ -357,17 +357,24 @@ export function ConsentLead({
                   {filtered.map(({ policy, out }) => (
                     <React.Fragment key={policy.policy_id}>
                       <tr data-testid="v2-con-row" className={openId === policy.policy_id ? 'is-open' : undefined}>
-                        <td>{policy.policy_id}{policy.duress_alert ? <span className="v2-tag is-risk">Duress alert</span> : null}</td>
+                        <td>{policy.policy_id}{policy.duress_alert === true ? <span className="v2-tag is-risk">Duress alert</span> : policy.duress_alert === null ? <span className="v2-tag">Duress unknown</span> : null}</td>
                         <td>{policy.product_type}</td>
                         <td>
-                          <HonestStatus state={out.consent_gap_status === 'CONSENT GAP' ? 'missing' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'review' : out.consent_gap_status === 'NOT FULLY ASSESSED' ? 'not_checked' : 'pass'} compact />{' '}
-                          {out.consent_gap_status === 'CONSENT GAP' ? 'No consent on record' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : out.consent_gap_status === 'NOT FULLY ASSESSED' ? 'Not fully assessed' : 'Consent on record'}
+                          {/* Overall assessment first: an incomplete assessment is Grey even when the
+                              consent result itself is confirmed; the confirmed result shows beneath. */}
+                          <HonestStatus state={out.assessment_status === 'Not Fully Assessed' ? 'not_checked' : out.consent_gap_status === 'CONSENT GAP' ? 'missing' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'review' : 'pass'} compact />{' '}
+                          {out.assessment_status === 'Not Fully Assessed'
+                            ? 'Not fully assessed'
+                            : out.consent_gap_status === 'CONSENT GAP' ? 'No consent on record' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : 'Consent on record'}
+                          {out.assessment_status === 'Not Fully Assessed' && out.consent_gap_status === 'CONSENT GAP' ? <div className="v2-muted v2-small">Confirmed: No consent on record</div> : null}
+                          {out.assessment_status === 'Not Fully Assessed' && out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? <div className="v2-muted v2-small">Confirmed: Channel not independent</div> : null}
+                          {out.assessment_status === 'Not Fully Assessed' && out.consent_gap_status === 'OK' ? <div className="v2-muted v2-small">Confirmed: Consent on record</div> : null}
                         </td>
                         <td>
                           {out.contact_independence_status}
                           <div className="v2-muted v2-small">Source: {policy.contact_source}</div>
                         </td>
-                        <td className="v2-num">{zar(out.exposure_at_gap)}</td>
+                        <td className="v2-num">{out.exposure_at_gap > 0 ? zar(out.exposure_at_gap) : (out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT') && policy.cover_amount === null ? 'Unknown' : zar(0)}</td>
                         <td>
                           <button
                             type="button"

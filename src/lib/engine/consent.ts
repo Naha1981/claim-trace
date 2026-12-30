@@ -56,11 +56,26 @@ export function evaluateConsentPolicy(
     escalation_reasons.push('Non-immediate beneficiary');
   }
 
+  // Tier completeness is its own axis: Standard may only be awarded when every
+  // escalation-rule input was supplied. A known trigger still escalates (a
+  // confirmed finding is never hidden), but an absent trigger with missing
+  // inputs is Not Fully Assessed, not Standard-by-default.
+  const tier_inputs_incomplete =
+    input.proposer_ne_assured === null ||
+    input.payer_ne_assured === null ||
+    input.cover_increase_12m === null ||
+    input.unrelated_lives_same_payer === null ||
+    input.beneficiary_relationship === null;
+  const tier_assessment_status: ConsentPolicyEvaluation['tier_assessment_status'] = tier_inputs_incomplete
+    ? 'Not Fully Assessed'
+    : 'Assessed';
   const consent_tier: ConsentPolicyEvaluation['consent_tier'] = !third_party
     ? 'n/a'
     : escalation_reasons.length > 0
       ? 'Escalated'
-      : 'Standard';
+      : tier_inputs_incomplete
+        ? 'Not Fully Assessed'
+        : 'Standard';
 
   let consent_gap_status: ConsentPolicyEvaluation['consent_gap_status'];
   if (!third_party) {
@@ -77,13 +92,15 @@ export function evaluateConsentPolicy(
     consent_gap_status = 'OK';
   }
 
-  // Confirmed exposure only: a determinate gap, a supplied cover amount and a
-  // supplied multiplier. Unknown cover is never the claim amount in disguise.
+  // Confirmed exposure: a determinate gap with a supplied cover amount. The
+  // accidental multiplier applies when supplied; without one the exposure is
+  // the cover itself. Unknown cover contributes nothing and is reported as
+  // unknown (see exposure_unknown), never as R0-clean. The claim amount is
+  // never cover.
+  const determinate_gap = consent_gap_status === 'CONSENT GAP' || consent_gap_status === 'CHANNEL NOT INDEPENDENT';
   const exposure_at_gap =
-    (consent_gap_status === 'CONSENT GAP' || consent_gap_status === 'CHANNEL NOT INDEPENDENT') &&
-    input.cover_amount !== null &&
-    input.accidental_multiplier !== null
-      ? round2(input.cover_amount * Math.max(input.accidental_multiplier, 1))
+    determinate_gap && input.cover_amount !== null
+      ? round2(input.cover_amount * Math.max(input.accidental_multiplier ?? 1, 1))
       : 0;
 
   return {
@@ -91,6 +108,7 @@ export function evaluateConsentPolicy(
     assessment_status,
     contact_independence_status,
     consent_tier,
+    tier_assessment_status,
     consent_gap_status,
     exposure_at_gap,
     escalation_reasons,
@@ -106,6 +124,7 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
   let duress_count = 0;
   let total_exposure_at_gap = 0;
   let not_fully_assessed_count = 0;
+  let exposure_unknown_count = 0;
 
   for (const p of policies) {
     const out = evaluateConsentPolicy(p);
@@ -124,6 +143,12 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
     if (out.assessment_status === 'Not Fully Assessed') not_fully_assessed_count += 1;
     if (p.duress_alert) duress_count += 1;
     total_exposure_at_gap += out.exposure_at_gap;
+    if (
+      (out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT') &&
+      p.cover_amount === null
+    ) {
+      exposure_unknown_count += 1;
+    }
   }
 
   return {
@@ -135,6 +160,7 @@ export function summarizeConsentAudit(policies: ConsentPolicyInput[]) {
     escalated_count,
     duress_count,
     not_fully_assessed_count,
+    exposure_unknown_count,
     total_exposure_at_gap: round2(total_exposure_at_gap),
   };
 }

@@ -48,6 +48,7 @@ const outputs: Record<string, (store: NahaShieldStore) => Promise<unknown>> = {
   simulateTamperAttack: s => s.simulateTamperAttack(actor.actor_role, actor.actor_id),
   restoreValidChain: async s => { await s.simulateTamperAttack(actor.actor_role, actor.actor_id); return s.restoreValidChain(actor.actor_role, actor.actor_id); },
   applyConsentSimulation: s => s.applyConsentSimulation({ ...actor, policy_id: s.getSnapshot().consent_policies[0].policy_id, outcome: 'confirm', independent_contact_on_file: true, language: s.getSnapshot().consent_policies[0].preferred_language }),
+  addUploadedClaims: s => { const first = s.getSnapshot().consent_policies[0]; return s.addUploadedClaims({ claims: [{ ...s.getSnapshot().claims_preview[0], claim_id: 'SYN-UPLOAD-OUT', policy_ref: first.policy_id }], ledger: [], consent_policies: [{ ...first, consent_record_exists: !first.consent_record_exists }], actor_role: actor.actor_role, actor_id: actor.actor_id, file_name: 'synthetic.csv' }); },
   recordConsentLocationCapture: s => s.recordConsentLocationCapture({ policy_id: s.getSnapshot().consent_policies[0].policy_id, latitude: -26.2041, longitude: 28.0473, accuracy_m: 12, status: 'consistent', distance_m: 40, photo_sha256: 'a'.repeat(64), evidence_id: 'EVD-0001', captured_at: '2026-12-01T08:00:00.000Z', actor_role: actor.actor_role, actor_id: actor.actor_id }),
   setConsentAddressReference: s => s.setConsentAddressReference({ policy_id: s.getSnapshot().consent_policies[0].policy_id, address: 'Synthetic test street address', latitude: -26.2041, longitude: 28.0473, accuracy_m: 10, source: 'Synthetic test source', actor_role: actor.actor_role, actor_id: actor.actor_id }),
   updateAnomalyThreshold: s => s.updateAnomalyThreshold(52, actor.actor_role, actor.actor_id),
@@ -82,7 +83,7 @@ for (const [name, build] of Object.entries(inputs)) test(`${name} takes ownershi
 test('every public command with a result is exercised by the output ownership inventory', () => {
   const source = ts.createSourceFile('store.ts', fs.readFileSync('server/store.ts', 'utf8'), ts.ScriptTarget.Latest, true);
   const cls = source.statements.find(n => ts.isClassDeclaration(n) && n.name?.text === 'NahaShieldStore') as ts.ClassDeclaration;
-  const names = cls.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && m.modifiers?.some(x => x.kind === ts.SyntaxKind.AsyncKeyword) === true && !m.modifiers?.some(x => x.kind === ts.SyntaxKind.PrivateKeyword) && !['init', 'pingStore', 'addUploadedClaims'].includes(m.name.getText(source))).map(m => m.name.getText(source));
+  const names = cls.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && m.modifiers?.some(x => x.kind === ts.SyntaxKind.AsyncKeyword) === true && !m.modifiers?.some(x => x.kind === ts.SyntaxKind.PrivateKeyword) && !['init', 'pingStore'].includes(m.name.getText(source))).map(m => m.name.getText(source));
   assert.deepEqual(Object.keys(outputs).sort(), names.sort());
 });
 
@@ -116,7 +117,7 @@ test('all command result returns have a detached graph boundary', () => {
     if (!ts.isReturnStatement(statement) || !statement.expression) continue;
     assert(ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'cloneCommandData', method.name.getText(source)); count++;
   }
-  assert.equal(count, 23); // Includes the detached D6 audit export read.
+  assert.equal(count, 24); // Includes the detached D6 audit export read and the addUploadedClaims merge outcome.
 });
 
 test('noncloneable input is rejected before mutation/IO by every object-input command, without latching', () => isolated(async (store, file) => {

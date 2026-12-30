@@ -919,7 +919,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 303,
+      "line_at_review": 370,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -927,7 +927,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 282,
+      "line_at_review": 349,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -935,7 +935,7 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return Promise.resolve();",
-      "line_at_review": 814,
+      "line_at_review": 881,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
@@ -943,7 +943,7 @@
       "id": "P10-R04",
       "source_path": "server/store.ts",
       "source_anchor": "automatic reseeding refused",
-      "line_at_review": 334,
+      "line_at_review": 401,
       "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch.",
       "resolved": false
     },
@@ -1127,7 +1127,7 @@
     "server/recoveryApi.ts": "c94b6532d056e926f3d411646aa270efe52d2ac53c72f2efca4e63e67e6eeafc",
     "server/savingsLedger.ts": "7f215684c27945b0e8bea5df2275a10a1936e5f31149a5a52aad2ed8f697d2e1",
     "server/scheduler.ts": "ff088f97ab5aab24f3f4686b50ccfd4539107cb1a6209592b06afd3647716f7b",
-    "server/store.ts": "39b7136538739667ed02dc166dc048bb0ff8a916567221e2c5902b2732679108",
+    "server/store.ts": "b701d251bc73d357a0bfcafb626b66d265fc8de7b29e7af7557c127761df83f4",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "71497196f32c0de7912932c5f436c3f8d82360ca3bf2740e215c8a2bcf58a465",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",

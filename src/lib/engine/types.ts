@@ -220,7 +220,9 @@ export interface ConsentPolicyEvaluation {
     | 'Independent contact on file'
     | 'Contact Independence Unverified — Escalate'
     | 'Independent contact unknown — Not fully assessed';
-  consent_tier: 'n/a' | 'Standard' | 'Escalated';
+  consent_tier: 'n/a' | 'Standard' | 'Escalated' | 'Not Fully Assessed';
+  /** Tier inputs complete? A Standard/Escalated tier needs every escalation-rule input supplied. */
+  tier_assessment_status: 'Assessed' | 'Not Fully Assessed';
   consent_gap_status: 'OK' | 'CONSENT GAP' | 'CHANNEL NOT INDEPENDENT' | 'NOT FULLY ASSESSED';
   exposure_at_gap: number;
   escalation_reasons: string[];

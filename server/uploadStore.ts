@@ -35,13 +35,30 @@ const MAX_RAW = 10 * 1024 * 1024;
 /** One line per row of the file, for the results table on the Intake screen. */
 export type RowResult = { row: number | null; claim_ref: string; status: 'saved' | 'skipped'; reason: string };
 
+export interface ConsentConflictRecord {
+  policy_id: string;
+  claim_refs: string[];
+  fields: string[];
+  /** Cross-upload conflicts carry both values so a reviewer can investigate from the audit trail. */
+  existing?: Record<string, unknown>;
+  incoming?: Record<string, unknown>;
+}
+
+export interface ConsentMergeOutcome {
+  consent_conflicts: ConsentConflictRecord[];
+  consent_filled: Array<{ policy_id: string; fields: string[] }>;
+}
+
+/** The canonical consent-fact columns: supplying any of them (even blank) means the file carries consent evidence. */
+export const CONSENT_FACT_COLUMNS = ['proposer_ne_assured', 'payer_ne_assured', 'consent_record_exists', 'independent_contact_on_file', 'consent_via_independent_channel'] as const;
+
 export interface StoreLike {
   getSnapshot(): {
     claims_preview: ClaimPreviewRecord[]; ledger_entries: LedgerEntryInput[];
     /** Work a person recorded on a claim. A claim with any of it is never removed by hand. */
     decisions?: Array<{ target_ref: string }>; evidence_items?: Array<{ case_ref: string }>; recovery_cases?: Array<{ claim_ref: string }>;
   };
-  addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
+  addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: ConsentConflictRecord[]; actor_role: string; actor_id: string; file_name: string }): Promise<ConsentMergeOutcome | undefined>;
   /** Remove claims by reference from this workspace: the sample book, or one claim a person added (`who` is then recorded). */
   removeClaims?(refs: string[], removedBy?: string, removedByRole?: string): Promise<number>;
 }
@@ -60,7 +77,12 @@ export const isAddedByPerson = (c: ClaimPreviewRecord) => c.status === FILE_STAT
 export const FILE_STATUS = 'UPLOADED_SAMPLE';
 export const CONNECTOR_STATUS = 'ADDED_FROM_CONNECTOR';
 
-export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string, status: string = FILE_STATUS) {
+export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string, status: string = FILE_STATUS, consentColumnsMapped?: boolean) {
+  // Consent columns supplied by the file (from the confirmed mapping/header), even when every cell
+  // is blank, create Grey policies with unknown facts. No consent columns mapped: no consent
+  // policies at all. Routes pass the mapping explicitly (ingested rows always carry every
+  // canonical key, so key presence cannot distinguish mapped from unmapped there); direct
+  // callers without a mapping fall back to key presence on the row itself.
   const claims: ClaimPreviewRecord[] = [];
   const consentByPolicy = new Map<string, {
     facts: {
@@ -145,7 +167,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     const recordExists = fact(r.consent_record_exists);
     const indepContact = fact(r.independent_contact_on_file);
     const channel = fact(r.consent_via_independent_channel);
-    if (proposerNe !== null || payerNe !== null || recordExists !== null || indepContact !== null || channel !== null) {
+    const rowConsentMapped = consentColumnsMapped ?? CONSENT_FACT_COLUMNS.some((k) => k in r);
+    if (rowConsentMapped || proposerNe !== null || payerNe !== null || recordExists !== null || indepContact !== null || channel !== null) {
       const policyId = (r.policy_ref || '').trim().slice(0, 64) || `IMP-${ref}`.slice(0, 64);
       if (policyId) {
         const coverNow = parseZarAmount(String(r.sum_assured_zar ?? '').trim());
@@ -250,11 +273,13 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
   const r = express.Router();
   // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
   const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
-  const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>, status: string = FILE_STATUS) => {
+  const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>, status: string = FILE_STATUS, consentMapped = false) => {
     const store = getStore();
     const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
-    const { claims, ledger, skipped, results, consentPolicies, consentConflicts } = rowsToRecords(rows, existing, new Date().toISOString(), status);
-    if (claims.length) await store.addUploadedClaims({ claims, ledger, ...(consentPolicies.length ? { consent_policies: consentPolicies } : {}), ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), actor_role: user.role, actor_id: user.user_id, file_name: fileName });
+    const { claims, ledger, skipped, results, consentPolicies, consentConflicts } = rowsToRecords(rows, existing, new Date().toISOString(), status, consentMapped);
+    const mergeOutcome = claims.length
+      ? await store.addUploadedClaims({ claims, ledger, ...(consentPolicies.length ? { consent_policies: consentPolicies } : {}), ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), actor_role: user.role, actor_id: user.user_id, file_name: fileName })
+      : undefined;
     // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
     // that have no snapshot yet. The first snapshot of a claim is never replaced.
     let intake: FreezeResult | null = null;
@@ -263,12 +288,13 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.user_id, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
       catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
     }
-    return { claims, skipped, results, intake, consentPolicies, consentConflicts };
+    return { claims, skipped, results, intake, consentPolicies, consentConflicts, mergeOutcome };
   };
   // The answer after a save, the same for a file and a connector pull: one line per row with its reason.
   type Saved = Awaited<ReturnType<typeof save>>;
   const savedPayload = (fileName: string, rawBySourceRow: Map<string, Record<string, string>>, report: IngestReport, saved: Saved) => {
     const { claims, skipped, results, intake, consentPolicies, consentConflicts } = saved;
+    const allConsentConflicts = [...consentConflicts, ...(saved.mergeOutcome?.consent_conflicts ?? [])];
     const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
     // Rows the reader could not use at all are listed too, so every row of the file has a line.
     // Step 3: a rejected row's own reason (and claim reference, when it has one)
@@ -276,7 +302,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     // not as a generic unreadable row.
     const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: x.claim_ref ?? '', status: 'skipped', reason: x.reason }));
     const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
-    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, consent_policies_stored: consentPolicies.length, ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
+    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, consent_policies_stored: consentPolicies.length, ...(allConsentConflicts.length ? { consent_conflicts: allConsentConflicts } : {}), ...(saved.mergeOutcome?.consent_filled.length ? { consent_policies_updated: saved.mergeOutcome.consent_filled.length, consent_fields_filled: saved.mergeOutcome.consent_filled } : {}), skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
   };
 
   r.post('/store-file', limiter, rawBody, async (req, res) => {
@@ -342,7 +368,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `${fileName} has ${rows.length.toLocaleString('en-ZA')} claim rows. One upload can add up to ${MAX_STORED_ROWS.toLocaleString('en-ZA')}. Split the file into smaller files and upload each one. Nothing was added.`, code: 'TOO_MANY_ROWS', rows_found: rows.length, max_rows: MAX_STORED_ROWS, ...mapping });
       if (!report.columns_mapped.some((c) => c.to === 'claim_ref')) return res.status(422).json({ error: `No claim reference column was found in ${fileName}, so no claim can be added. Name a column "claim_ref" or "Claim number". Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN', ...mapping });
       if (!rows.length && !(report.rejected_rows ?? []).length) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS', ...mapping });
-      res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows)));
+      res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows, FILE_STATUS, report.columns_mapped.some((c) => (CONSENT_FACT_COLUMNS as readonly string[]).includes(c.to)))));
     } catch (e) {
       const msg = String((e as Error).message ?? '');
       if (/needs a header row and at least one claim row/.test(msg)) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS' });
@@ -380,7 +406,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     // The connector's mapped rows are the raw record here: a pull has no file columns of its own.
     const headers = [...new Set(rows.flatMap((x) => Object.keys(x)))];
     const rawBySourceRow = new Map(rows.map((x) => [x.source_row, x]));
-    res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows, CONNECTOR_STATUS)));
+    res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows, CONNECTOR_STATUS, report.columns_mapped.some((c) => (CONSENT_FACT_COLUMNS as readonly string[]).includes(c.to)))));
   });
 
   // One claim typed in by hand. Same checks and the same storage path as a file row.
@@ -398,7 +424,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     if (raw.claim_date && !/^\d{4}-\d{2}-\d{2}$/.test(raw.claim_date)) return res.status(400).json({ error: 'Write the claim date as YYYY-MM-DD.', code: 'DATE_INVALID' });
     const headers = Object.keys(raw);
     const ingested = ingestClaimRows(headers, [raw], 'typed-in claim', [1]);
-    const { claims, results } = await save(user, 'typed-in claim', headers, new Map([['1', raw]]), ingested.rows);
+    const { claims, results } = await save(user, 'typed-in claim', headers, new Map([['1', raw]]), ingested.rows, FILE_STATUS, ingested.report.columns_mapped.some((c) => (CONSENT_FACT_COLUMNS as readonly string[]).includes(c.to)));
     const line = results[0] ?? { row: 1, claim_ref: raw.claim_ref, status: 'skipped' as const, reason: 'No readable claim details.' };
     if (!claims.length) return res.status(line.reason === ALREADY ? 409 : 400).json({ error: `${raw.claim_ref}: ${line.reason}`, code: line.reason === ALREADY ? 'ALREADY_IN_QUEUE' : 'CLAIM_REJECTED', rows: [line] });
     res.status(201).json({ ok: true, stored: 1, rows: [line], claim_ref: claims[0].claim_id, amount_zar: claims[0].claim_amount });
