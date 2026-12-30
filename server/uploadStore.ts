@@ -96,6 +96,9 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       dha_office: cell(r.dha_office), informant: cell(r.informant), doctor: cell(r.doctor),
       funeral_parlour: cell(r.funeral_parlour), document_ref: cell(r.document_hash) ?? cell(r.document_ref),
       beneficiary_section: cell(r.beneficiary_section),
+      email: cell(r.email), physical_address: cell(r.address),
+      doctor_province: cell(r.doctor_province), death_province: cell(r.death_province),
+      employer_policy: (() => { const v = cell(r.employer_policy); return v === undefined ? undefined : /^(1|true|yes|y)$/i.test(v); })(),
     };
     const carried = Object.values(routing_source).some((v) => v !== undefined);
     claims.push({

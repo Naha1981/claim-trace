@@ -295,6 +295,14 @@ export interface ClaimRoutingSource {
   document_ref?: string;
   /** Beneficiary nomination section from the file ('C' or 'D' for a funeral-parlour scheme payout). */
   beneficiary_section?: string;
+  /** Section A claimant contact details from the file, matched across policies by the shared-details rules. */
+  email?: string;
+  physical_address?: string;
+  /** Certifying doctor's practice province, and the province of death (S-05 geography check). */
+  doctor_province?: string;
+  death_province?: string;
+  /** Policy taken through an employer: claim-form Sections G/H then apply. */
+  employer_policy?: boolean;
 }
 
 export interface ClaimPreviewRecord {

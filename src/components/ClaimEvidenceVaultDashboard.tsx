@@ -291,6 +291,17 @@ export function buildQualificationChecklist(params: {
   const discrepantDocs = docs.filter((d) => Boolean(d.discrepancy));
   const citePack = docs[0]?.evidence_ref ?? (inputsSha256 ? `inputs:${shortHash(inputsSha256)}` : `claim:${claimRef}`);
 
+  // Employer-group policies (claim-form Sections G/H): the employer details and
+  // declaration are required pack items only when the policy was taken through an
+  // employer. Individual policies never require them.
+  const employerDocMissing: string[] = [];
+  if (subjectSummary?.employer_policy === true) {
+    const hasEmployerDoc = [...docs.map((d) => d.title ?? ''), ...vaultForClaim.map((d) => d.title ?? '')]
+      .some((t) => /employer/i.test(t));
+    if (!hasEmployerDoc) employerDocMissing.push('Employer details & declaration (claim form Sections G/H)');
+  }
+  const pkMissing = [...new Set([...missingItems, ...employerDocMissing])];
+
   // 1. PK-01: Submitted Document Pack & Required Intake Fields
   const item1: QualificationChecklistItem = {
     index: 1,
@@ -304,22 +315,22 @@ export function buildQualificationChecklist(params: {
         : `0 attached document files on ${claimRef}; intake row carries policy ${policyRef}.`,
     beforeCitation: citePack,
     afterProof:
-      missingItems.length > 0
-        ? `Incomplete required pack/fields detected: ${missingItems.join(', ')}. ClaimTrace refuses to mark incomplete claims Green.`
+      pkMissing.length > 0
+        ? `Incomplete required pack/fields detected: ${pkMissing.join(', ')}. ClaimTrace refuses to mark incomplete claims Green.`
         : docCount > 0
           ? `All required routing fields and ${docCount} supporting file record(s) present for deterministic comparison.`
           : 'Core policy fields present on intake record; no attached document scans uploaded yet.',
     nextStep:
-      missingItems.length > 0
-        ? `Obtain missing item(s) before final routing: ${missingItems.join(', ')}.`
+      pkMissing.length > 0
+        ? `Obtain missing item(s) before final routing: ${pkMissing.join(', ')}.`
         : null,
     verdictLabel:
-      missingItems.length > 0 || (docCount === 0 && checks.length === 0)
+      pkMissing.length > 0 || (docCount === 0 && checks.length === 0)
         ? 'MISSING INFORMATION'
         : 'PASSED',
     verdictTone:
-      missingItems.length > 0 || (docCount === 0 && checks.length === 0) ? 'is-grey' : 'is-green',
-    bucket: missingItems.length > 0 || (docCount === 0 && checks.length === 0) ? 'gaps' : 'consistent',
+      pkMissing.length > 0 || (docCount === 0 && checks.length === 0) ? 'is-grey' : 'is-green',
+    bucket: pkMissing.length > 0 || (docCount === 0 && checks.length === 0) ? 'gaps' : 'consistent',
     pillar: 1,
   };
 
@@ -413,17 +424,17 @@ export function buildQualificationChecklist(params: {
     pillar: 2,
   };
 
-  // 5. H-01: Cross-Policy Shared Bank Account, Phone or Beneficiary
+  // 5. H-01: Cross-Policy Shared Bank Account, Phone, Beneficiary, Email or Address
   const h01 = findCheck('H-01');
   const h01v = verdictFromRuleCheck(
     h01,
-    'No unexplained shared bank account, claimant phone, or beneficiary across other policies in the book.',
+    'No unexplained shared bank account, claimant phone, beneficiary, email or address across other policies in the book.',
     'Payout bank, phone, or policy book reference missing — cross-policy check incomplete.',
   );
   const item5: QualificationChecklistItem = {
     index: 5,
     code: 'H-01',
-    title: 'Cross-Policy Shared Bank Account, Phone or Beneficiary',
+    title: 'Cross-Policy Shared Bank Account, Phone, Beneficiary, Email or Address',
     qualifiesLabel: 'Hard qualifier — qualifies RED pre-payout hold on unexplained cross-policy match',
     beforeTitle: 'Submitted Payout Mandate & Contact Details',
     beforeProof: `Bank ${bankMasked} · Phone ${phoneMasked} · Beneficiary ${beneficiaryLabel}${

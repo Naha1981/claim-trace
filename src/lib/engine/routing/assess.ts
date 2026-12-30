@@ -25,6 +25,7 @@ const simulatedOrGone = (f: Fact<unknown> | undefined) => !!f && (f.source === '
 const normBank = (v: string) => v.replace(/\D/g, '');
 const normPhone = (v: string) => { const d = v.replace(/\D/g, ''); return d.startsWith('27') && d.length === 11 ? `0${d.slice(2)}` : d; };
 const normText = (v: string) => v.trim().toLowerCase().replace(/\s+/g, ' ');
+const normAddress = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 export function addMonths(iso: string, months: number): string | null {
@@ -47,14 +48,16 @@ function base(r: RuleDef): CheckResult {
 }
 
 const factLabel: Record<string, string> = {
-  bank_account: 'bank account', phone: 'phone number', beneficiary_id: 'beneficiary', commencement_date: 'commencement date',
+  bank_account: 'bank account', phone: 'phone number', beneficiary_id: 'beneficiary', email: 'email address', physical_address: 'physical address', commencement_date: 'commencement date',
   cover_effective_date: 'cover effective date', death_date: 'date of death', death_type: 'type of death (natural or unnatural)',
   reinstatement_date: 'lapse and reinstatement history', waiting_period_exception: 'waiting-period exceptions on file',
 };
 
 // ---- H-01 and S-08: shared bank account, phone or beneficiary --------------
-export type Shared = { field: 'bank_account' | 'phone' | 'beneficiary_id'; policy: BookPolicy };
-const SHARED_KEYS: Array<['bank_account' | 'phone' | 'beneficiary_id', (v: string) => string]> = [['bank_account', normBank], ['phone', normPhone], ['beneficiary_id', normText]];
+export type Shared = { field: 'bank_account' | 'phone' | 'beneficiary_id' | 'email' | 'physical_address'; policy: BookPolicy };
+// bank_account, phone and beneficiary_id are the required shared fields; email and physical address
+// (claim-form Section A) match across policies when present on both sides and never block a check.
+const SHARED_KEYS: Array<[Shared['field'], (v: string) => string]> = [['bank_account', normBank], ['phone', normPhone], ['beneficiary_id', normText], ['email', normText], ['physical_address', normAddress]];
 
 // Speed (17 Dec 2026 load test): every claim used to walk the whole policy book, so the claim-routing
 // overview took 2 s on a 5,000-claim book and 5.4 s once bank accounts and phones were on it, growing
@@ -66,7 +69,7 @@ const bookIndexes = new WeakMap<PolicyBook, BookIndex>();
 function indexOf(book: PolicyBook): BookIndex {
   const known = bookIndexes.get(book);
   if (known && known.policies === book.policies && known.length === book.policies.length) return known;
-  const byValue = { bank_account: new Map<string, BookPolicy[]>(), phone: new Map<string, BookPolicy[]>(), beneficiary_id: new Map<string, BookPolicy[]>() };
+  const byValue: Record<Shared['field'], Map<string, BookPolicy[]>> = { bank_account: new Map(), phone: new Map(), beneficiary_id: new Map(), email: new Map(), physical_address: new Map() };
   const positions = new Map<string, number[]>();
   book.policies.forEach((p, i) => {
     const at = positions.get(p.policy_ref); if (at) at.push(i); else positions.set(p.policy_ref, [i]);
@@ -93,7 +96,7 @@ export function sharedMatches(f: RoutingFacts, book: PolicyBook): Shared[] {
   const idx = indexOf(book);
   for (const [field, norm] of SHARED_KEYS) {
     const fact = f[field];
-    if (!usable(fact)) continue;
+    if (!fact || !usable(fact)) continue;
     const mine = norm(String(fact.value));
     if (!mine) continue;
     for (const p of idx.byValue[field].get(mine) ?? []) if (p.policy_ref !== f.policy_ref) out.push({ field, policy: p });
@@ -146,8 +149,8 @@ function evalShared(r: RuleDef, f: RoutingFacts, book: PolicyBook, mode: 'hard' 
   const label = (m: Shared) => `${factLabel[m.field]} also on policy ${m.policy.policy_ref}`;
   if (hits.length) {
     // Source-linked both sides: the claim's own value and every matching policy must point to a record.
-    const ownRefs = [...new Set(hits.map((m) => f[m.field].evidence_ref).filter(Boolean))] as string[];
-    const unlinked = hits.filter((m) => !f[m.field].evidence_ref || !m.policy.evidence_ref);
+    const ownRefs = [...new Set(hits.map((m) => f[m.field]?.evidence_ref).filter(Boolean))] as string[];
+    const unlinked = hits.filter((m) => !f[m.field]?.evidence_ref || !m.policy.evidence_ref);
     res.related_policies = [...new Set(hits.map((m) => m.policy.policy_ref))];
     res.evidence = [
       ...ownRefs.map((ref) => ({ ref, label: `This claim's record (${f.claim_ref})` })),
@@ -190,7 +193,7 @@ function evalShared(r: RuleDef, f: RoutingFacts, book: PolicyBook, mode: 'hard' 
   }
   res.status = 'done_no_flag';
   res.detail = mode === 'hard'
-    ? (res.exemption_applied ? `Shared details found, explained by a ${res.exemption_applied}. Nothing flagged.` : 'No bank account, phone or beneficiary on this claim appears on another policy in the insurer\'s book.')
+    ? (res.exemption_applied ? `Shared details found, explained by a ${res.exemption_applied}. Nothing flagged.` : 'No bank account, phone, beneficiary, email or address on this claim appears on another policy in the insurer\'s book.')
     : 'No shared details with a relationship still to confirm.';
   return res;
 }
@@ -298,7 +301,26 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
     case 'S-05': {
       const fact = f.certifier_cluster;
       const asBool: Fact<boolean> | undefined = fact ? { value: fact.value === null ? (fact.source === 'insurer_record' ? false : null) : true, source: fact.source, evidence_ref: fact.evidence_ref } : undefined;
-      return evalBool(r, asBool, `The certifying doctor belongs to cluster ${fact?.value ?? ''} in the book.`, 'Certifying doctor not shared with a cluster of claims.', 'Confirm the certificate with the practice.');
+      const clustered = evalBool(r, asBool, `The certifying doctor belongs to cluster ${fact?.value ?? ''} in the book.`, 'Certifying doctor not shared with a cluster of claims.', 'Confirm the certificate with the practice.');
+      // Geography (TR4716 medical cross-check): a certifying doctor whose practice province is far
+      // from the province of death is an anomaly on its own, cluster or not. Both provinces must be
+      // usable insurer records; a missing province never flags.
+      const docProv = f.certifier_province; const deathProv = f.death_province;
+      const provUsable = (x?: Fact<string>) => Boolean(x?.value?.trim()) && (x!.source === 'insurer_record' || x!.source === 'live_verification');
+      if (provUsable(docProv) && provUsable(deathProv) && normText(String(docProv!.value)) !== normText(String(deathProv!.value))) {
+        const res = base(r);
+        res.status = 'done_flag';
+        res.detail = `The certifying doctor's practice province (${String(docProv!.value).trim()}) differs from the province of death (${String(deathProv!.value).trim()}).`;
+        res.required_verification = 'Confirm the certificate with the practice and the registering office; a doctor far from the place of death needs an innocent explanation.';
+        res.evidence = [docProv, deathProv].filter((x) => x!.evidence_ref).map((x) => ({ ref: x!.evidence_ref!, label: 'Insurer record' }));
+        if (fact?.evidence_ref && fact.value) res.evidence.push({ ref: fact.evidence_ref, label: 'Medical certificate' });
+        return res;
+      }
+      if (clustered.status === 'done_flag') {
+        const size = f.certifier_cluster_size?.value;
+        if (size && size > 1) clustered.detail += ` The doctor appears on ${size} claims in the book.`;
+      }
+      return clustered;
     }
     case 'S-06': return evalBool(r, f.agent_pattern, 'The selling agent shows an unusual pattern of early claims or lapses.', 'No agent pattern.', 'Look at the agent\'s recent book after payment.');
     case 'S-07': return evalBool(r, f.living_person_signal, 'A record suggests the person may still be active after the date of death.', 'No living-person signal.', 'Check the activity record; family members often use a shared account.');

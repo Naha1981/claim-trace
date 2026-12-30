@@ -31,7 +31,7 @@ export const CLOSING_LINE = 'A repeated account is a lead for a person to review
 export const STATEMENT_MAX_AGE_MONTHS = 3;
 export const MASKING_NOTE = 'Full account numbers are hidden for every role in this version. Only the last four characters are shown.';
 
-const FIELD_WORD: Record<Shared['field'], string> = { bank_account: 'bank account', phone: 'phone number', beneficiary_id: 'beneficiary' };
+const FIELD_WORD: Record<Shared['field'], string> = { bank_account: 'bank account', phone: 'phone number', beneficiary_id: 'beneficiary', email: 'email address', physical_address: 'physical address' };
 const LINK_WORD: Record<string, string> = { family: 'family', representative: 'representative or executor', funeral_parlour: 'funeral parlour', group_scheme: 'group or society scheme' };
 
 /** "•••• 1234": the last four letters or digits only. Never the full value. */

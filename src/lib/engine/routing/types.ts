@@ -60,6 +60,9 @@ export interface BookPolicy {
   bank_account?: string;
   phone?: string;
   beneficiary_id?: string;
+  /** Section A contact details held on the policy, for cross-policy matching. */
+  email?: string;
+  physical_address?: string;
   household?: string;
   evidence_ref: string;
 }
@@ -102,6 +105,16 @@ export interface RoutingFacts {
   bank_verification?: Fact<'matched' | 'mismatch' | 'unverified'>;
   /** Beneficiary nomination section on file ('C'/'D'): a funeral-parlour scheme payout. Absent means the file did not say. */
   beneficiary_section?: Fact<string>;
+  /** Section A claimant contact details. Optional soft facts: matched across policies when present on both sides; absence never blocks a check. */
+  email?: Fact<string>;
+  physical_address?: Fact<string>;
+  /** Certifying doctor's practice province and province of death (S-05 geography). */
+  certifier_province?: Fact<string>;
+  death_province?: Fact<string>;
+  /** How many claims in the book share this certifying doctor, set by the cluster marking pass. */
+  certifier_cluster_size?: Fact<number>;
+  /** Policy taken through an employer: claim-form Sections G/H are then required documents. */
+  employer_policy?: Fact<boolean>;
 }
 
 export interface PolicyBook {
