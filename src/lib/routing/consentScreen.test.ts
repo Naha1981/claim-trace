@@ -203,3 +203,22 @@ test('synthetic preview never enables camera, GPS or address capture', () => {
   assert.ok(!html.includes('Start rear camera'));
   assert.ok(!html.includes('Save verified address reference'));
 });
+
+test('unknown consent facts render as Not fully assessed (Grey), never as clean first-party', () => {
+  const grey = policy({ policy_id: 'POL-GREY', proposer_ne_assured: null, payer_ne_assured: null, consent_record_exists: null, consent_via_independent_channel: null, independent_contact_on_file: null });
+  const html = render([grey]);
+  assert.ok(html.includes('Not fully assessed'), 'grey assessment is shown');
+  assert.ok(!html.includes('First-party cover'), 'unknown relationship is not presented as first-party');
+  const summary = summarizeConsentAudit([grey]);
+  assert.equal(summary.not_fully_assessed_count, 1);
+  assert.equal(summary.third_party_count, 0, 'unknown relationship is not counted as determinate third-party');
+  assert.equal(summary.consent_gap_count, 0, 'unknown record is not counted as missing consent');
+
+  const greyCover = policy({ policy_id: 'POL-GREY-2', proposer_ne_assured: true, payer_ne_assured: false, consent_record_exists: false, consent_via_independent_channel: null, independent_contact_on_file: null, cover_amount: null, accidental_multiplier: null, import_claim_amount: 80000, beneficiary_relationship: null, preferred_language: null });
+  const facts = consentDetailFacts(greyCover, evaluateConsentPolicy(greyCover));
+  const byLabel = Object.fromEntries(facts.map((f) => [f.label, f.value]));
+  assert.equal(byLabel['Consent'], 'No consent on record');
+  assert.match(byLabel['Cover'], /estimate only, not verified cover/, 'claim amount is labelled an estimate, never cover');
+  assert.equal(byLabel['Preferred language'], 'Not supplied in file');
+  assert.match(byLabel['Exposure at gap'], /not counted/, 'unconfirmed exposure is excluded from the confirmed total');
+});

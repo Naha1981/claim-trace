@@ -129,23 +129,25 @@ export function buildAnomalyDensityMatrix(
 
     for (const p of group) {
       const ev = evaluateConsentPolicy(p);
-      const effectiveCover = round2(
-        p.cover_amount * Math.max(p.accidental_multiplier, 1),
-      );
+      const effectiveCover =
+        p.cover_amount !== null && p.accidental_multiplier !== null
+          ? round2(p.cover_amount * Math.max(p.accidental_multiplier, 1))
+          : 0;
       segmentExposure += ev.exposure_at_gap;
 
       const hits: Record<AnomalyPatternId, boolean> = {
         missing_consent: ev.consent_gap_status === 'CONSENT GAP',
         unverified_channel_sim:
           ev.third_party &&
-          (!p.independent_contact_on_file ||
+          (p.independent_contact_on_file === false ||
             ev.consent_gap_status === 'CHANNEL NOT INDEPENDENT'),
-        cover_spike_12m: p.cover_increase_12m,
+        cover_spike_12m: p.cover_increase_12m === true,
         multi_life_payer:
+          p.unrelated_lives_same_payer !== null &&
           p.unrelated_lives_same_payer >=
           DEFAULT_ORG_RULES.unrelated_lives_escalation_threshold,
         non_immediate_or_duress:
-          p.beneficiary_relationship === 'Non-immediate' || p.duress_alert,
+          p.beneficiary_relationship === 'Non-immediate' || p.duress_alert === true,
       };
 
       for (const pattern of ANOMALY_PATTERNS) {

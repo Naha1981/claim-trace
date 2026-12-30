@@ -41,7 +41,7 @@ export interface StoreLike {
     /** Work a person recorded on a claim. A claim with any of it is never removed by hand. */
     decisions?: Array<{ target_ref: string }>; evidence_items?: Array<{ case_ref: string }>; recovery_cases?: Array<{ claim_ref: string }>;
   };
-  addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
+  addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }>; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
   /** Remove claims by reference from this workspace: the sample book, or one claim a person added (`who` is then recorded). */
   removeClaims?(refs: string[], removedBy?: string, removedByRole?: string): Promise<number>;
 }
@@ -62,8 +62,20 @@ export const CONNECTOR_STATUS = 'ADDED_FROM_CONNECTOR';
 
 export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string, status: string = FILE_STATUS) {
   const claims: ClaimPreviewRecord[] = [];
-  const consentPolicies: ConsentPolicyInput[] = [];
-  const consentPolicyIds = new Set<string>();
+  const consentByPolicy = new Map<string, {
+    facts: {
+      proposer_ne_assured: boolean | null;
+      payer_ne_assured: boolean | null;
+      consent_record_exists: boolean | null;
+      independent_contact_on_file: boolean | null;
+      consent_via_independent_channel: boolean | null;
+      cover_amount: number | null;
+    };
+    claimRefs: string[];
+    conflictFields: Set<string>;
+    row: Record<string, string>;
+    amount: number;
+  }>();
   // Uploads write no ledger rows: an uploaded claim is undecided, so it can never count in a savings
   // or value-protected figure. A ledger row appears only when a person records an outcome.
   const ledger: LedgerEntryInput[] = [];
@@ -117,54 +129,95 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     });
     // Consent facts carried on the same row (only when the file mapped consent
     // columns): a consent policy beside the claim, counted by Consent review.
-    // A fact is present only when its cell reads as a clear yes or no; blanks
-    // and unclear values are unknown, never guessed into a yes or a no. When
-    // the file has no separate channel column, the independent-contact fact is
-    // the row's channel evidence.
-    const fact = (v: unknown): boolean | undefined => {
+    // Three-state facts: a clear yes/no is a fact; a blank or unclear cell is
+    // UNKNOWN (null), never an assumed yes or no, and the independent-contact
+    // fact never stands in for the consent channel fact. Rows for one policy
+    // merge by filling unknowns; two explicit facts that disagree are a
+    // conflict — no policy is created and the pair goes for human review.
+    const fact = (v: unknown): boolean | null => {
       const t = String(v ?? '').trim().toLowerCase();
       if (/^(1|true|yes|y|t)$/.test(t)) return true;
       if (/^(0|false|no|n|f)$/.test(t)) return false;
-      return undefined;
+      return null;
     };
     const proposerNe = fact(r.proposer_ne_assured);
     const payerNe = fact(r.payer_ne_assured);
     const recordExists = fact(r.consent_record_exists);
     const indepContact = fact(r.independent_contact_on_file);
     const channel = fact(r.consent_via_independent_channel);
-    if (proposerNe !== undefined || payerNe !== undefined || recordExists !== undefined || indepContact !== undefined || channel !== undefined) {
+    if (proposerNe !== null || payerNe !== null || recordExists !== null || indepContact !== null || channel !== null) {
       const policyId = (r.policy_ref || '').trim().slice(0, 64) || `IMP-${ref}`.slice(0, 64);
-      if (policyId && !consentPolicyIds.has(policyId)) {
-        consentPolicyIds.add(policyId);
-        const assuredName = (r.insured_name || '').trim().slice(0, 120);
-        const language = (r.language || '').trim();
-        const preferred_language: ConsentPolicyInput['preferred_language'] =
-          (['English', 'isiZulu', 'isiXhosa', 'Sesotho', 'Afrikaans'] as const).find((l) => l.toLowerCase() === language.toLowerCase()) ?? 'English';
-        consentPolicies.push({
-          policy_id: policyId,
-          product_type: (r.product || '').trim().slice(0, 120) || 'Imported policy',
-          proposer_alias: 'Proposer not named in file',
-          assured_alias: assuredName || (r.claimant_name || '').trim().slice(0, 120) || (r.insured_id || '').trim().slice(0, 120) || 'No name in the file',
-          payer_alias: (r.policyholder_id || '').trim().slice(0, 120) || 'Payer not named in file',
-          proposer_ne_assured: proposerNe ?? false,
-          payer_ne_assured: payerNe ?? false,
-          cover_amount: parseZarAmount(String(r.sum_assured_zar ?? '').trim()) ?? amount,
-          accidental_multiplier: 1,
-          cover_increase_12m: false,
-          unrelated_lives_same_payer: 0,
-          beneficiary_relationship: 'Other Family',
-          independent_contact_on_file: indepContact ?? false,
-          contact_source: 'Claims file import',
-          consent_record_exists: recordExists ?? false,
-          consent_via_independent_channel: channel ?? indepContact ?? false,
-          preferred_language,
-          duress_alert: false,
-          cert_hash: null,
-        });
+      if (policyId) {
+        const coverNow = parseZarAmount(String(r.sum_assured_zar ?? '').trim());
+        const prior = consentByPolicy.get(policyId);
+        if (!prior) {
+          consentByPolicy.set(policyId, {
+            facts: {
+              proposer_ne_assured: proposerNe,
+              payer_ne_assured: payerNe,
+              consent_record_exists: recordExists,
+              independent_contact_on_file: indepContact,
+              consent_via_independent_channel: channel,
+              cover_amount: coverNow,
+            },
+            claimRefs: [ref],
+            conflictFields: new Set<string>(),
+            row: r,
+            amount,
+          });
+        } else {
+          prior.claimRefs.push(ref);
+          const mergeFact = (key: 'proposer_ne_assured' | 'payer_ne_assured' | 'consent_record_exists' | 'independent_contact_on_file' | 'consent_via_independent_channel', now: boolean | null) => {
+            const before = prior.facts[key];
+            if (before !== null && now !== null && before !== now) prior.conflictFields.add(key);
+            else if (before === null) prior.facts[key] = now;
+          };
+          mergeFact('proposer_ne_assured', proposerNe);
+          mergeFact('payer_ne_assured', payerNe);
+          mergeFact('consent_record_exists', recordExists);
+          mergeFact('independent_contact_on_file', indepContact);
+          mergeFact('consent_via_independent_channel', channel);
+          if (prior.facts.cover_amount !== null && coverNow !== null && prior.facts.cover_amount !== coverNow) prior.conflictFields.add('cover_amount');
+          else if (prior.facts.cover_amount === null) prior.facts.cover_amount = coverNow;
+        }
       }
     }
   }
-  return { claims, ledger, skipped, results, consentPolicies };
+  const consentPolicies: ConsentPolicyInput[] = [];
+  const consentConflicts: Array<{ policy_id: string; claim_refs: string[]; fields: string[] }> = [];
+  for (const [policyId, entry] of consentByPolicy) {
+    if (entry.conflictFields.size > 0) {
+      consentConflicts.push({ policy_id: policyId, claim_refs: [...new Set(entry.claimRefs)], fields: [...entry.conflictFields].sort() });
+      continue;
+    }
+    const r0 = entry.row;
+    const language = (r0.language || '').trim();
+    const preferred_language: ConsentPolicyInput['preferred_language'] =
+      (['English', 'isiZulu', 'isiXhosa', 'Sesotho', 'Afrikaans'] as const).find((l) => l.toLowerCase() === language.toLowerCase()) ?? null;
+    consentPolicies.push({
+      policy_id: policyId,
+      product_type: (r0.product || '').trim().slice(0, 120) || 'Imported policy',
+      proposer_alias: 'Proposer not named in file',
+      assured_alias: (r0.insured_name || '').trim().slice(0, 120) || (r0.claimant_name || '').trim().slice(0, 120) || (r0.insured_id || '').trim().slice(0, 120) || 'No name in the file',
+      payer_alias: (r0.policyholder_id || '').trim().slice(0, 120) || 'Payer not named in file',
+      proposer_ne_assured: entry.facts.proposer_ne_assured,
+      payer_ne_assured: entry.facts.payer_ne_assured,
+      cover_amount: entry.facts.cover_amount,
+      accidental_multiplier: null,
+      cover_increase_12m: null,
+      unrelated_lives_same_payer: null,
+      beneficiary_relationship: null,
+      independent_contact_on_file: entry.facts.independent_contact_on_file,
+      contact_source: 'Claims file import',
+      consent_record_exists: entry.facts.consent_record_exists,
+      consent_via_independent_channel: entry.facts.consent_via_independent_channel,
+      preferred_language,
+      duress_alert: null,
+      import_claim_amount: entry.amount,
+      cert_hash: null,
+    });
+  }
+  return { claims, ledger, skipped, results, consentPolicies, consentConflicts };
 }
 
 /** Cells shaped like real South African ID numbers (13 digits, a real date of birth, a valid check digit).
@@ -200,8 +253,8 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
   const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>, status: string = FILE_STATUS) => {
     const store = getStore();
     const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
-    const { claims, ledger, skipped, results, consentPolicies } = rowsToRecords(rows, existing, new Date().toISOString(), status);
-    if (claims.length) await store.addUploadedClaims({ claims, ledger, ...(consentPolicies.length ? { consent_policies: consentPolicies } : {}), actor_role: user.role, actor_id: user.user_id, file_name: fileName });
+    const { claims, ledger, skipped, results, consentPolicies, consentConflicts } = rowsToRecords(rows, existing, new Date().toISOString(), status);
+    if (claims.length) await store.addUploadedClaims({ claims, ledger, ...(consentPolicies.length ? { consent_policies: consentPolicies } : {}), ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), actor_role: user.role, actor_id: user.user_id, file_name: fileName });
     // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
     // that have no snapshot yet. The first snapshot of a claim is never replaced.
     let intake: FreezeResult | null = null;
@@ -210,12 +263,12 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.user_id, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
       catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
     }
-    return { claims, skipped, results, intake, consentPolicies };
+    return { claims, skipped, results, intake, consentPolicies, consentConflicts };
   };
   // The answer after a save, the same for a file and a connector pull: one line per row with its reason.
   type Saved = Awaited<ReturnType<typeof save>>;
   const savedPayload = (fileName: string, rawBySourceRow: Map<string, Record<string, string>>, report: IngestReport, saved: Saved) => {
-    const { claims, skipped, results, intake, consentPolicies } = saved;
+    const { claims, skipped, results, intake, consentPolicies, consentConflicts } = saved;
     const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
     // Rows the reader could not use at all are listed too, so every row of the file has a line.
     // Step 3: a rejected row's own reason (and claim reference, when it has one)
@@ -223,7 +276,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     // not as a generic unreadable row.
     const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: x.claim_ref ?? '', status: 'skipped', reason: x.reason }));
     const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
-    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, consent_policies_stored: consentPolicies.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
+    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, consent_policies_stored: consentPolicies.length, ...(consentConflicts.length ? { consent_conflicts: consentConflicts } : {}), skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
   };
 
   r.post('/store-file', limiter, rawBody, async (req, res) => {

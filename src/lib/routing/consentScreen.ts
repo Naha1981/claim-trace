@@ -27,7 +27,7 @@ export interface ConsentScreenRow {
 
 /** Duress first, then escalated, consent gap, unverified channel; ties by exposure, then id. */
 const rank = (row: ConsentScreenRow): number =>
-  row.policy.duress_alert
+  row.policy.duress_alert === true
     ? 0
     : row.out.consent_tier === 'Escalated'
       ? 1
@@ -35,7 +35,9 @@ const rank = (row: ConsentScreenRow): number =>
         ? 2
         : row.out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
           ? 3
-          : 4;
+          : row.out.assessment_status === 'Not Fully Assessed'
+            ? 4
+            : 5;
 
 export function consentScreenRows(policies: readonly ConsentPolicyInput[]): ConsentScreenRow[] {
   return policies
@@ -72,6 +74,7 @@ export interface ConsentAuditCounts {
   consent_gap_count: number;
   unverified_contact_count: number;
   escalated_count: number;
+  not_fully_assessed_count: number;
   total_exposure_at_gap: number;
 }
 
@@ -107,11 +110,17 @@ export function consentDetailFacts(
     {
       label: 'Consent',
       value:
-        out.consent_gap_status === 'OK'
-          ? 'Consent on record'
+        out.consent_gap_status === 'NOT FULLY ASSESSED'
+          ? 'Not fully assessed — evidence missing in file'
           : out.consent_gap_status === 'CONSENT GAP'
             ? 'No consent on record'
-            : 'Channel not independent',
+            : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
+              ? 'Channel not independent'
+              : policy.consent_record_exists === false
+                ? 'No consent record on file'
+                : policy.consent_record_exists === null
+                  ? 'Consent record not supplied in file'
+                  : 'Consent on record',
     },
     {
       label: 'Contact independence',
@@ -120,11 +129,29 @@ export function consentDetailFacts(
     {
       label: 'Parties',
       value: out.third_party
-        ? `${policy.proposer_alias} → ${policy.assured_alias} (${policy.beneficiary_relationship})`
-        : 'First-party cover',
+        ? `${policy.proposer_alias} → ${policy.assured_alias} (${policy.beneficiary_relationship ?? 'relationship not supplied in file'})`
+        : out.assessment_status === 'Not Fully Assessed'
+          ? 'Relationship to the life assured not supplied in file'
+          : 'First-party cover',
     },
-    { label: 'Cover', value: `${formatZar(policy.cover_amount)} (${policy.accidental_multiplier}x accidental)` },
-    { label: 'Preferred language', value: policy.preferred_language },
-    { label: 'Exposure at gap', value: formatZar(out.exposure_at_gap) },
+    {
+      label: 'Cover',
+      value:
+        policy.cover_amount !== null
+          ? `${formatZar(policy.cover_amount)}${policy.accidental_multiplier !== null ? ` (${policy.accidental_multiplier}x accidental)` : ' (accidental multiplier not supplied)'}`
+          : policy.import_claim_amount !== null && policy.import_claim_amount !== undefined
+            ? `Not supplied — claim amount in file ${formatZar(policy.import_claim_amount)} is an estimate only, not verified cover`
+            : 'Not supplied in file',
+    },
+    { label: 'Preferred language', value: policy.preferred_language ?? 'Not supplied in file' },
+    {
+      label: 'Exposure at gap',
+      value:
+        out.exposure_at_gap > 0
+          ? formatZar(out.exposure_at_gap)
+          : out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT'
+            ? `${formatZar(0)} confirmed — cover or multiplier not supplied, not counted`
+            : formatZar(0),
+    },
   ];
 }

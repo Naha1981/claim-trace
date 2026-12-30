@@ -256,7 +256,7 @@ export function ConsentPolicyDetail({
           <span>
             <strong>SILENT DURESS ALERT · {policy.policy_id}</strong> — HIGH PRIORITY
             <br />
-            Assured: {policy.assured_alias} · Proposer: {policy.proposer_alias} · Cover {zar(policy.cover_amount)} ({policy.accidental_multiplier}x)
+            Assured: {policy.assured_alias} · Proposer: {policy.proposer_alias} · Cover {policy.cover_amount !== null ? `${zar(policy.cover_amount)} (${policy.accidental_multiplier ?? '?'}x)` : 'not supplied in the file'}
             <br />
             Coerced handset received neutral timeout screen. Policy issuance paused pending specialist human intervention (POPIA s71).
             {policy.cert_hash ? <><br />Vault Seal: <span className="v2-mono">{policy.cert_hash}</span></> : null}
@@ -360,8 +360,8 @@ export function ConsentLead({
                         <td>{policy.policy_id}{policy.duress_alert ? <span className="v2-tag is-risk">Duress alert</span> : null}</td>
                         <td>{policy.product_type}</td>
                         <td>
-                          <HonestStatus state={out.consent_gap_status === 'CONSENT GAP' ? 'missing' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'review' : 'pass'} compact />{' '}
-                          {out.consent_gap_status === 'CONSENT GAP' ? 'No consent on record' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : 'Consent on record'}
+                          <HonestStatus state={out.consent_gap_status === 'CONSENT GAP' ? 'missing' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'review' : out.consent_gap_status === 'NOT FULLY ASSESSED' ? 'not_checked' : 'pass'} compact />{' '}
+                          {out.consent_gap_status === 'CONSENT GAP' ? 'No consent on record' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : out.consent_gap_status === 'NOT FULLY ASSESSED' ? 'Not fully assessed' : 'Consent on record'}
                         </td>
                         <td>
                           {out.contact_independence_status}
