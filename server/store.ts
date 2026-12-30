@@ -1680,7 +1680,7 @@ export class NahaShieldStore {
     return cloneCommandData(present.length);
   }
 
-  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
     this.assertUsable();
     params = cloneCommandData(params);
     if (this.pool) {
@@ -1722,6 +1722,25 @@ export class NahaShieldStore {
               l.finance_signoff, l.finance_signoff_by ?? null, l.cleared_fp, l.review_hours, l.event_date],
           );
         }
+        for (const p of params.consent_policies ?? []) {
+          await client.query(
+            `INSERT INTO consent_policies (
+              policy_id, org_id, product_type, proposer_alias, assured_alias, payer_alias,
+              proposer_ne_assured, payer_ne_assured, cover_amount, accidental_multiplier,
+              cover_increase_12m, unrelated_lives_same_payer, beneficiary_relationship,
+              independent_contact_on_file, contact_source, consent_record_exists,
+              consent_via_independent_channel, preferred_language, duress_alert, cert_hash
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+            ON CONFLICT (policy_id) DO NOTHING`,
+            [
+              p.policy_id, DEFAULT_ORG_ID, p.product_type, p.proposer_alias, p.assured_alias, p.payer_alias,
+              p.proposer_ne_assured, p.payer_ne_assured, p.cover_amount, p.accidental_multiplier,
+              p.cover_increase_12m, p.unrelated_lives_same_payer, p.beneficiary_relationship,
+              p.independent_contact_on_file, p.contact_source, p.consent_record_exists,
+              p.consent_via_independent_channel, p.preferred_language, p.duress_alert, p.cert_hash ?? null,
+            ],
+          );
+        }
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => undefined);
@@ -1730,8 +1749,12 @@ export class NahaShieldStore {
     }
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
+    if (params.consent_policies?.length) {
+      const haveConsent = new Set(this.state.consent_policies.map((p) => p.policy_id));
+      this.state.consent_policies = [...params.consent_policies.filter((p) => !haveConsent.has(p.policy_id)), ...this.state.consent_policies];
+    }
     await this.persistLocal();
-    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}) } });
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {

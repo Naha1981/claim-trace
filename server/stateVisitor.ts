@@ -11,6 +11,8 @@
 //     stripped before anything leaves (F22). On a host that may hold an
 //     insurer's own records the cookie is ignored entirely.
 import { syntheticData } from './dataMode';
+import { SYNTHETIC_CONSENT_POLICIES } from '../db/seeds/syntheticData';
+import type { ConsentPolicyInput } from '../src/lib/engine/types';
 
 export type StateActorContext = { role: string; userId: string; displayName: string };
 
@@ -83,7 +85,7 @@ export interface SampleSnapshotLike {
   psi_phase3_unlocked: boolean;
   recovery_cases: RecoveryRowLike[];
   ledger_entries: LedgerRowLike[];
-  consent_policies: unknown[];
+  consent_policies: Array<Partial<ConsentPolicyInput> & { policy_id: string }>;
   claims_preview: ClaimRowLike[];
   evidence_items: EvidenceRowLike[];
   decisions: DecisionRowLike[];
@@ -111,6 +113,35 @@ export interface SampleSnapshotLike {
  * anomaly alerts — is emptied, so the cookie cannot open intake logs or any
  * non-synthetic record even on a demo host.
  */
+/** Public-safe copy of one consent policy: capture coordinates never leave the server. */
+function publicConsentPolicy(policy: ConsentPolicyInput): ConsentPolicyInput {
+  const hasReference = Number.isFinite(policy.assured_address_latitude) && Number.isFinite(policy.assured_address_longitude);
+  const {
+    assured_address_latitude: _lat,
+    assured_address_longitude: _lon,
+    assured_residential_address: _address,
+    assured_address_accuracy_m: _accuracy,
+    assured_address_source: _addressSource,
+    assured_address_verified_at: _addressVerifiedAt,
+    consent_location_last_latitude: _captureLat,
+    consent_location_last_longitude: _captureLon,
+    ...safePolicy
+  } = policy;
+  return { ...safePolicy, assured_address_reference_set: hasReference };
+}
+
+/**
+ * The visitor sample mirrors the signed-in demo's consent book: synthetic
+ * policies only, so consent rows from an uploaded file never open through
+ * the sample cookie. When the snapshot carries no synthetic book, the demo
+ * seed itself is the sample.
+ */
+function sampleConsentPolicies(policies: SampleSnapshotLike['consent_policies']): ConsentPolicyInput[] {
+  const synthetic = policies.filter((p) => isSyntheticRef(p.policy_id));
+  const source = (synthetic.length ? synthetic : structuredClone(SYNTHETIC_CONSENT_POLICIES)) as ConsentPolicyInput[];
+  return source.map(publicConsentPolicy);
+}
+
 export function sampleVisitorStatePayload(snap: SampleSnapshotLike, actor: StateActorContext) {
   const claims = snap.claims_preview.filter((c) => c.sample_book === true || isSyntheticRef(c.claim_id));
   const ledger = snap.ledger_entries.filter((e) => isSyntheticRef(e.entry_id) || isSyntheticRef(e.case_ref));
@@ -132,6 +163,7 @@ export function sampleVisitorStatePayload(snap: SampleSnapshotLike, actor: State
     approval_workflows: workflows,
     agent_runs: snap.agent_runs.filter((r) => isSyntheticRef(r.claim_id)),
     agent_proposals: snap.agent_proposals.filter((p) => isSyntheticRef(p.claim_id)),
+    consent_policies: sampleConsentPolicies(snap.consent_policies),
     tamper_backup_items: null,
     tamper_simulated: false,
     users: [],
