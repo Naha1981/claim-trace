@@ -61,6 +61,12 @@ export interface TenantService { tenant: string; origin: string; secret: string 
 
 /** Reads CLAIMTRACE_ASSISTANT_URL_<TENANT> and CLAIMTRACE_ASSISTANT_SECRET_<TENANT>. */
 export function serviceFor(tenant: string, env: NodeJS.ProcessEnv): TenantService | null {
+  // A configured bot service is a synthetic station unless the workspace is synthetic:
+  // in a real insurer workspace only a locally hosted, insurer-approved model may answer
+  // (the in-process draft path checks aiDraftReady, which stays closed until the server's
+  // own security gate passes). Synthetic bot services are therefore stopped here instead
+  // of silently answering insurer data with sample replies.
+  if (insurerData(env) && !syntheticData(env)) return null;
   if (!TENANT_RE.test(tenant)) return null;
   const key = tenant.toUpperCase();
   const rawUrl = String(env[`CLAIMTRACE_ASSISTANT_URL_${key}`] ?? '').trim();

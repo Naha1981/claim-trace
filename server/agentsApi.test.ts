@@ -5,12 +5,12 @@ import { workspaceApiRoutes, resetWorkspaceStore } from './workspaceApi';
 import { agentsApiRoutes, resetAgentsStore, integrationAudit } from './agentsApi';
 
 let base = '';
-async function withServer(fn: () => Promise<void>) {
+async function withServer(fn: () => Promise<void>, env: NodeJS.ProcessEnv = {}) {
   resetWorkspaceStore();
   resetAgentsStore();
   const a = express();
   a.use(express.json());
-  a.use('/v1', agentsApiRoutes());
+  a.use('/v1', agentsApiRoutes({ env }));
   a.use('/v1', workspaceApiRoutes());
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
@@ -89,3 +89,6 @@ test('P1-9: honest 14-agent registry, chat + group chat structure, browser task 
   const hist = await call('GET', '/v1/agents/investigator_lead/chat', undefined, other);
   assert.equal(hist.body.items.length, 0);
 }));
+
+
+test('sample agent API refuses insurer mode before registry or chat can return synthetic content',()=>withServer(async()=>{const reg=await call('GET','/v1/agents');assert.equal(reg.status,503);assert.equal(reg.body.code,'NOT_CONNECTED');const chat=await call('POST','/v1/agents/investigator_lead/chat',{case_ref:'SYN-CLM-001',message:'Summarise this claim'});assert.equal(chat.status,503);assert.equal(chat.body.mode,'not_connected')},{CLAIMTRACE_DATA_MODE:'insurer'}));

@@ -1,3 +1,45 @@
+
+
+test('funeral and microinsurance suicide exclusions use a maximum of 12 calendar months from original inception', () => {
+  const beforeExpiry = unnaturalDeathChecks(ud({
+    manner_on_certificate: 'suicide', policy_product_category: 'funeral',
+    policy_inception_date: '2024-02-29', date_of_death: '2025-02-27',
+    suicide_exclusion_months: 24, suicide_exclusion_days: null, policy_age_days: null,
+  }));
+  assert.equal(byId(beforeExpiry, 'U6').status, 'lead');
+  assert.equal(byId(beforeExpiry, 'U8').status, 'lead');
+
+  const onTwelveMonthExpiry = unnaturalDeathChecks(ud({
+    manner_on_certificate: 'suicide', policy_product_category: 'funeral',
+    policy_inception_date: '2024-02-29', date_of_death: '2025-02-28',
+    suicide_exclusion_months: 24, suicide_exclusion_days: null, policy_age_days: null,
+  }));
+  assert.equal(byId(onTwelveMonthExpiry, 'U6').status, 'clear', '29 Feb + 12 months clamps to 28 Feb');
+  assert.equal(byId(onTwelveMonthExpiry, 'U8').status, 'lead', 'overlong wording remains a compliance lead');
+
+  const exactMicroExpiry = unnaturalDeathChecks(ud({
+    manner_on_certificate: 'suicide', policy_product_category: 'microinsurance',
+    policy_inception_date: '2025-11-01', date_of_death: '2026-11-01',
+    suicide_exclusion_months: 12, suicide_exclusion_days: null, policy_age_days: null,
+  }));
+  assert.equal(byId(exactMicroExpiry, 'U6').status, 'clear');
+  assert.equal(byId(exactMicroExpiry, 'U8').status, 'clear');
+
+  const afterCap = unnaturalDeathChecks(ud({
+    manner_on_certificate: 'suicide', policy_product_category: 'funeral',
+    policy_inception_date: '2024-01-15', date_of_death: '2025-02-15',
+    suicide_exclusion_months: 24, suicide_exclusion_days: null, policy_age_days: null,
+  }));
+  assert.equal(byId(afterCap, 'U6').status, 'clear', 'configured wording cannot extend the effective cap beyond 12 months');
+  assert.equal(byId(afterCap, 'U8').status, 'lead');
+
+  const missingDates = unnaturalDeathChecks(ud({
+    manner_on_certificate: 'suicide', policy_product_category: 'funeral',
+    policy_inception_date: null, date_of_death: '2026-02-01',
+    suicide_exclusion_months: 12, suicide_exclusion_days: null, policy_age_days: null,
+  }));
+  assert.equal(byId(missingDates, 'U6').status, 'gap', 'missing dates never become a pass');
+});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type CheckResult, daysBetween, summarise } from './checkResult';

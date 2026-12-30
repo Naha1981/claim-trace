@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { insurerData } from './dataMode';
 import { simulatedTelcoAdapter, telecomScore, type TelecomInput } from '../src/lib/engine/telecomRisk';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
 import { LOG_CAPS, pushBounded } from './boundedLog';
@@ -75,8 +76,12 @@ const INNOCENT = {
   callback: ['The claimant borrowing a phone after loss', 'An agent or family member helping an elderly claimant'],
 };
 
-export function telcoApiRoutes(): express.Router {
+export function telcoApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Router {
   const r = express.Router();
+  r.use((_req, res, next) => {
+    if (!insurerData(env)) return next();
+    return res.status(503).json({ error: 'SIM-swap and RICA checks are not connected for this organisation. Do not use sample answers; manual verification is required outside this adapter.', code: 'NOT_CONNECTED', mode: 'not_connected' });
+  });
 
   r.use((req, res, next) => {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
