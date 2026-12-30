@@ -29,6 +29,9 @@ import type {
   ClaimAgentProposalRecord,
   ClaimAgentRunRecord,
   ClaimPreviewRecord,
+  ConsentFactField,
+  ConsentFactObservation,
+  ConsentFactValue,
   ConsentPolicyInput,
   EvidenceItemRecord,
   EvidenceTag,
@@ -151,6 +154,7 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '016_claims_routing_source.sql',
   '017_claims_sample_book.sql',
   '020_consent_facts_nullable.sql',
+  '021_consent_conflict_review.sql',
 ];
 
 
@@ -180,6 +184,7 @@ const CONSENT_PLACEHOLDERS: Record<string, string> = {
 export function mergeConsentPolicy(
   existing: ConsentPolicyInput,
   incoming: ConsentPolicyInput,
+  opts: { incomingClaimRefs?: string[]; nowIso?: string } = {},
 ): { merged: ConsentPolicyInput; filled: string[]; conflicts: Array<{ field: string; existing: unknown; incoming: unknown }> } {
   const merged: ConsentPolicyInput = { ...existing };
   const e = existing as unknown as Record<string, unknown>;
@@ -187,15 +192,64 @@ export function mergeConsentPolicy(
   const m = merged as unknown as Record<string, unknown>;
   const filled: string[] = [];
   const conflicts: Array<{ field: string; existing: unknown; incoming: unknown }> = [];
+  const nowIso = opts.nowIso ?? new Date().toISOString();
+  // The conflict is computed from what each side ASSERTED, not from the stored
+  // values alone: while a conflict is open the stored disputed facts are null
+  // (unknown), so the observations carry the evidence. A later file can fill
+  // still-unknown facts and can add its assertion to an open conflict, but it
+  // can never settle one — only a recorded human decision can.
+  const snapshot = (policy: ConsentPolicyInput): ConsentFactObservation['facts'] =>
+    Object.fromEntries(CONSENT_FACT_FIELDS.map((f) => [f, (policy as unknown as Record<string, unknown>)[f] ?? null])) as ConsentFactObservation['facts'];
+  const eBlock = existing.conflict_review;
+  const iBlock = incoming.conflict_review;
+  const existingObs: ConsentFactObservation[] = eBlock?.status === 'open'
+    ? eBlock.observations
+    : [{ source: 'On record', facts: snapshot(existing) }];
+  const incomingObs: ConsentFactObservation[] = iBlock?.status === 'open'
+    ? iBlock.observations
+    : [{
+        source: opts.incomingClaimRefs?.length ? opts.incomingClaimRefs.join(', ') : 'Later file',
+        ...(opts.incomingClaimRefs?.length ? { claim_ref: opts.incomingClaimRefs[0] } : {}),
+        facts: snapshot(incoming),
+      }];
+  const seenObs = new Set<string>();
+  const observations: ConsentFactObservation[] = [];
+  for (const obs of [...existingObs, ...incomingObs]) {
+    const key = JSON.stringify(obs.facts);
+    if (!seenObs.has(key)) { seenObs.add(key); observations.push(obs); }
+  }
+  const disputed = CONSENT_FACT_FIELDS.filter((f) => new Set(observations.map((o) => o.facts[f]).filter((v) => v !== null && v !== undefined)).size > 1);
+  const disputedSet = new Set<string>(disputed);
   for (const field of CONSENT_FACT_FIELDS) {
     const ev = e[field];
     const iv = i[field];
-    if ((ev === null || ev === undefined) && iv !== null && iv !== undefined) {
+    if (disputedSet.has(field)) {
+      const existingVal = existingObs.map((o) => o.facts[field]).find((v) => v !== null && v !== undefined);
+      const incomingVal = incomingObs.map((o) => o.facts[field]).find((v) => v !== null && v !== undefined);
+      if (existingVal !== undefined && incomingVal !== undefined && existingVal !== incomingVal) {
+        conflicts.push({ field, existing: existingVal, incoming: incomingVal });
+      }
+      m[field] = null; // in dispute: reads unknown until a person decides
+    } else if ((ev === null || ev === undefined) && iv !== null && iv !== undefined) {
       m[field] = iv;
       filled.push(field);
-    } else if (ev !== null && ev !== undefined && iv !== null && iv !== undefined && ev !== iv) {
-      conflicts.push({ field, existing: ev, incoming: iv });
     }
+  }
+  if (disputed.length > 0) {
+    const history = [...(eBlock?.history ?? [])];
+    if (eBlock?.status === 'resolved' && eBlock.resolution) history.push(eBlock.resolution);
+    merged.conflict_review = {
+      status: 'open',
+      detected_at: eBlock?.status === 'open' ? eBlock.detected_at : nowIso,
+      source: eBlock?.source ?? iBlock?.source ?? 'reimport',
+      observations,
+      disputed_fields: disputed,
+      ...(history.length ? { history } : {}),
+    };
+  } else if (eBlock) {
+    merged.conflict_review = eBlock;
+  } else {
+    delete merged.conflict_review;
   }
   for (const field of CONSENT_FILL_ONLY_FIELDS) {
     const ev = e[field];
@@ -786,6 +840,7 @@ export class NahaShieldStore {
       duress_alert: r.duress_alert === null || r.duress_alert === undefined ? null : Boolean(r.duress_alert),
       import_claim_amount: r.import_claim_amount === null || r.import_claim_amount === undefined ? null : Number(r.import_claim_amount),
       cert_hash: r.cert_hash,
+      conflict_review: r.conflict_review ? (typeof r.conflict_review === 'string' ? JSON.parse(r.conflict_review) : r.conflict_review) : undefined,
       assured_residential_address: r.assured_residential_address ?? null,
       assured_address_latitude: r.assured_address_latitude === null || r.assured_address_latitude === undefined ? null : Number(r.assured_address_latitude),
       assured_address_longitude: r.assured_address_longitude === null || r.assured_address_longitude === undefined ? null : Number(r.assured_address_longitude),
@@ -1764,7 +1819,10 @@ export class NahaShieldStore {
     for (const inc of incomingConsent) {
       const existing = stateById.get(inc.policy_id);
       if (!existing) { mergedConsent.push(inc); continue; }
-      const res = mergeConsentPolicy(existing, inc);
+      const res = mergeConsentPolicy(existing, inc, {
+        incomingClaimRefs: params.claims.filter((c) => c.policy_ref === inc.policy_id).map((c) => c.claim_id),
+        nowIso: new Date().toISOString(),
+      });
       mergedConsent.push(res.merged);
       if (res.filled.length) mergeOutcome.consent_filled.push({ policy_id: inc.policy_id, fields: res.filled });
       if (res.conflicts.length) {
@@ -1823,8 +1881,8 @@ export class NahaShieldStore {
               proposer_ne_assured, payer_ne_assured, cover_amount, accidental_multiplier,
               cover_increase_12m, unrelated_lives_same_payer, beneficiary_relationship,
               independent_contact_on_file, contact_source, consent_record_exists,
-              consent_via_independent_channel, preferred_language, duress_alert, cert_hash, import_claim_amount
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+              consent_via_independent_channel, preferred_language, duress_alert, cert_hash, import_claim_amount, conflict_review
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
             ON CONFLICT (policy_id) DO UPDATE SET
               product_type=EXCLUDED.product_type, proposer_alias=EXCLUDED.proposer_alias,
               assured_alias=EXCLUDED.assured_alias, payer_alias=EXCLUDED.payer_alias,
@@ -1836,13 +1894,14 @@ export class NahaShieldStore {
               consent_record_exists=EXCLUDED.consent_record_exists,
               consent_via_independent_channel=EXCLUDED.consent_via_independent_channel,
               preferred_language=EXCLUDED.preferred_language, duress_alert=EXCLUDED.duress_alert,
-              cert_hash=EXCLUDED.cert_hash, import_claim_amount=EXCLUDED.import_claim_amount`,
+              cert_hash=EXCLUDED.cert_hash, import_claim_amount=EXCLUDED.import_claim_amount, conflict_review=EXCLUDED.conflict_review`,
             [
               p.policy_id, DEFAULT_ORG_ID, p.product_type, p.proposer_alias, p.assured_alias, p.payer_alias,
               p.proposer_ne_assured, p.payer_ne_assured, p.cover_amount, p.accidental_multiplier,
               p.cover_increase_12m, p.unrelated_lives_same_payer, p.beneficiary_relationship,
               p.independent_contact_on_file, p.contact_source, p.consent_record_exists,
               p.consent_via_independent_channel, p.preferred_language, p.duress_alert, p.cert_hash ?? null, p.import_claim_amount ?? null,
+              p.conflict_review ? JSON.stringify(p.conflict_review) : null,
             ],
           );
         }
@@ -2195,6 +2254,107 @@ export class NahaShieldStore {
           : params.outcome === 'confirm'
             ? 'Thank you. Your cover confirmation has been recorded.'
             : 'Thank you. Your response has been recorded and a specialist will follow up.',
+    });
+  }
+
+  async resolveConsentConflict(params: {
+    policy_id: string;
+    values: Partial<Record<ConsentFactField, ConsentFactValue>>;
+    reason: string;
+    actor_role: RoleId;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const policy = this.state.consent_policies.find(
+      (p) => p.policy_id === params.policy_id,
+    );
+    if (!policy) {
+      throw new Error(`Policy ${params.policy_id} not found`);
+    }
+    const block = policy.conflict_review;
+    if (!block || block.status !== 'open') {
+      throw new Error(`Policy ${params.policy_id} has no open consent-facts conflict to decide`);
+    }
+    const reason = String(params.reason ?? '').trim();
+    if (reason.length < 4) {
+      throw new Error('A reason for the decision is required — a few words on why these facts stand.');
+    }
+    const values: Partial<Record<ConsentFactField, ConsentFactValue>> = {};
+    for (const field of block.disputed_fields) {
+      const chosen = params.values?.[field];
+      if (chosen === null || chosen === undefined) {
+        throw new Error(`Choose which facts stand: ${field} has no decision yet.`);
+      }
+      const asserted = block.observations
+        .map((o) => o.facts[field])
+        .filter((v) => v !== null && v !== undefined);
+      if (!asserted.includes(chosen)) {
+        throw new Error(`The chosen value for ${field} was not asserted by any record in the conflict.`);
+      }
+      values[field] = chosen;
+    }
+    const decidedAt = this.now().toISOString();
+    const record = policy as unknown as Record<string, unknown>;
+    for (const [field, value] of Object.entries(values)) record[field] = value;
+    block.status = 'resolved';
+    block.resolution = {
+      values,
+      decided_by: params.actor_id,
+      decided_by_role: params.actor_role,
+      decided_at: decidedAt,
+      reason,
+    };
+
+    if (this.pool) {
+      await this.pool.query(
+        `UPDATE consent_policies
+         SET proposer_ne_assured=$1, payer_ne_assured=$2, cover_amount=$3,
+             accidental_multiplier=$4, cover_increase_12m=$5, unrelated_lives_same_payer=$6,
+             beneficiary_relationship=$7, independent_contact_on_file=$8,
+             consent_record_exists=$9, consent_via_independent_channel=$10,
+             preferred_language=$11, duress_alert=$12, conflict_review=$13, updated_at=NOW()
+         WHERE policy_id=$14 AND org_id=$15`,
+        [
+          policy.proposer_ne_assured,
+          policy.payer_ne_assured,
+          policy.cover_amount,
+          policy.accidental_multiplier,
+          policy.cover_increase_12m,
+          policy.unrelated_lives_same_payer,
+          policy.beneficiary_relationship,
+          policy.independent_contact_on_file,
+          policy.consent_record_exists,
+          policy.consent_via_independent_channel,
+          policy.preferred_language,
+          policy.duress_alert,
+          JSON.stringify(policy.conflict_review),
+          policy.policy_id,
+          DEFAULT_ORG_ID,
+        ],
+      );
+    }
+
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.actor_id,
+      action: 'CONSENT_CONFLICT_RESOLVED',
+      object_type: 'consent_policy',
+      object_id: policy.policy_id,
+      details: {
+        fields: [...block.disputed_fields],
+        values,
+        reason,
+        observations: block.observations.length,
+      },
+    });
+    await this.recomputeAnomalyAlerts(params.actor_role, params.actor_id);
+    return cloneCommandData({
+      policy_id: policy.policy_id,
+      status: 'resolved' as const,
+      decided_at: decidedAt,
+      fields: [...block.disputed_fields],
     });
   }
 

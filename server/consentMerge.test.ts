@@ -48,7 +48,13 @@ test('mergeConsentPolicy: unknowns fill, disagreements keep the stored fact and 
     payer_alias: 'Real Payer Name', // fills a placeholder
   });
   const { merged, filled, conflicts } = mergeConsentPolicy(existing, incoming);
-  assert.equal(merged.payer_ne_assured, true, 'confirmed fact is never overwritten silently');
+  assert.equal(merged.payer_ne_assured, null, 'a disputed fact reads unknown while the conflict is open — neither side silently stands');
+  assert.equal(merged.conflict_review?.status, 'open');
+  assert.deepEqual(merged.conflict_review?.disputed_fields, ['payer_ne_assured']);
+  assert.equal(merged.conflict_review?.observations.length, 2, 'both records are kept for review');
+  assert.equal(merged.conflict_review?.observations[0].source, 'On record');
+  assert.equal(merged.conflict_review?.observations[0].facts.payer_ne_assured, true);
+  assert.equal(merged.conflict_review?.observations[1].facts.payer_ne_assured, false);
   assert.equal(merged.consent_record_exists, true);
   assert.equal(merged.consent_via_independent_channel, true);
   assert.equal(merged.cover_amount, 120000);
@@ -97,7 +103,9 @@ test('a later upload fills and conflicts through the real store, audited, and su
     const snap = store.getSnapshot();
     const stored = snap.consent_policies.find((p) => p.policy_id === 'POL-X');
     assert.ok(stored);
-    assert.equal(stored.payer_ne_assured, true, 'stored fact kept');
+    assert.equal(stored.payer_ne_assured, null, 'the disputed fact is unknown while the conflict is open, not silently settled');
+    assert.equal(stored.conflict_review?.status, 'open');
+    assert.deepEqual(stored.conflict_review?.disputed_fields, ['payer_ne_assured']);
     assert.equal(stored.consent_record_exists, true, 'new fact filled');
     assert.equal(stored.cover_amount, 120000);
 
@@ -125,8 +133,100 @@ test('a later upload fills and conflicts through the real store, audited, and su
     const persisted = reloaded.getSnapshot().consent_policies.find((p) => p.policy_id === 'POL-X');
     assert.ok(persisted, 'policy persists after reload');
     assert.equal(persisted.consent_record_exists, true);
-    assert.equal(persisted.payer_ne_assured, true);
+    assert.equal(persisted.payer_ne_assured, null, 'disputed fact stays unknown after reload');
+    assert.equal(persisted.conflict_review?.status, 'open', 'the open conflict itself survives reload');
     assert.equal(persisted.cover_amount, 120000);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test('a recorded decision settles the disputed facts; a later disagreeing file reopens with history', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'consent-resolve-'));
+  const file = path.join(root, 'state.json');
+  const WS = 'ws_' + 'c2'.repeat(16);
+  const fresh = async () => {
+    const s = new NahaShieldStore(WS, { kind: 'tenant', empty: true, orgName: 'Resolve Test Org' });
+    (s as unknown as { stateFile: string }).stateFile = file;
+    await s.init();
+    return s;
+  };
+  try {
+    const store = await fresh();
+    await store.addUploadedClaims({
+      claims: [claim('CLM-X1', 'POL-X')], ledger: [], consent_policies: [cp()],
+      actor_role: 'insurer_admin', actor_id: 'usr_test', file_name: 'first.csv',
+    });
+    await store.addUploadedClaims({
+      claims: [claim('CLM-X2', 'POL-X')], ledger: [], consent_policies: [cp({ payer_ne_assured: false })],
+      actor_role: 'insurer_admin', actor_id: 'usr_test', file_name: 'second.csv',
+    });
+    let stored = store.getSnapshot().consent_policies.find((p) => p.policy_id === 'POL-X');
+    assert.equal(stored?.conflict_review?.status, 'open');
+
+    // Incomplete decisions are refused: every disputed field needs a choice,
+    // the choice must be a value a record actually asserted, and a reason is required.
+    await assert.rejects(
+      store.resolveConsentConflict({ policy_id: 'POL-X', values: {}, reason: 'a proper reason', actor_role: 'head_of_forensics', actor_id: 'usr_decider' }),
+      /no decision yet/,
+    );
+    await assert.rejects(
+      store.resolveConsentConflict({ policy_id: 'POL-X', values: { payer_ne_assured: 'yes' } as never, reason: 'a proper reason', actor_role: 'head_of_forensics', actor_id: 'usr_decider' }),
+      /was not asserted/,
+    );
+    await assert.rejects(
+      store.resolveConsentConflict({ policy_id: 'POL-X', values: { payer_ne_assured: false }, reason: 'no', actor_role: 'head_of_forensics', actor_id: 'usr_decider' }),
+      /reason for the decision is required/,
+    );
+    await assert.rejects(
+      store.resolveConsentConflict({ policy_id: 'POL-MISSING', values: { payer_ne_assured: false }, reason: 'a proper reason', actor_role: 'head_of_forensics', actor_id: 'usr_decider' }),
+      /not found/,
+    );
+
+    const done = await store.resolveConsentConflict({
+      policy_id: 'POL-X', values: { payer_ne_assured: false }, reason: 'original payer form checked against the file',
+      actor_role: 'head_of_forensics', actor_id: 'usr_decider',
+    });
+    assert.equal(done.status, 'resolved');
+    assert.deepEqual(done.fields, ['payer_ne_assured']);
+    stored = store.getSnapshot().consent_policies.find((p) => p.policy_id === 'POL-X');
+    assert.equal(stored?.payer_ne_assured, false, 'the decided fact now stands');
+    assert.equal(stored?.conflict_review?.status, 'resolved');
+    assert.equal(stored?.conflict_review?.resolution?.decided_by, 'usr_decider');
+    assert.equal(stored?.conflict_review?.resolution?.decided_by_role, 'head_of_forensics');
+    assert.ok(stored?.conflict_review?.resolution?.decided_at, 'decision time recorded');
+    assert.equal(stored?.conflict_review?.resolution?.reason, 'original payer form checked against the file');
+
+    const audit = (store.getSnapshot().audit_log ?? []) as Array<{ action: string; details?: Record<string, unknown> }>;
+    const entry = audit.find((a) => a.action === 'CONSENT_CONFLICT_RESOLVED');
+    assert.ok(entry, 'the decision is in the audit trail');
+    assert.deepEqual(entry.details?.values, { payer_ne_assured: false });
+
+    await assert.rejects(
+      store.resolveConsentConflict({ policy_id: 'POL-X', values: { payer_ne_assured: true }, reason: 'second thoughts', actor_role: 'head_of_forensics', actor_id: 'usr_decider' }),
+      /no open consent-facts conflict/,
+      'a decided conflict cannot be decided twice',
+    );
+
+    // A later file that disagrees with the DECIDED fact reopens the conflict;
+    // the earlier decision is kept as history, never silently overwritten.
+    const reopened = await store.addUploadedClaims({
+      claims: [claim('CLM-X4', 'POL-X')], ledger: [], consent_policies: [cp({ payer_ne_assured: true })],
+      actor_role: 'insurer_admin', actor_id: 'usr_test', file_name: 'fourth.csv',
+    });
+    assert.equal(reopened.consent_conflicts.length, 1, 'disagreement with the decided fact is reported again');
+    stored = store.getSnapshot().consent_policies.find((p) => p.policy_id === 'POL-X');
+    assert.equal(stored?.payer_ne_assured, null, 'disputed again: unknown until decided');
+    assert.equal(stored?.conflict_review?.status, 'open');
+    assert.equal(stored?.conflict_review?.history?.length, 1, 'the earlier decision is preserved, not erased');
+    assert.equal(stored?.conflict_review?.history?.[0].values.payer_ne_assured, false);
+    assert.equal(stored?.conflict_review?.history?.[0].decided_by, 'usr_decider');
+
+    const reloaded = await fresh();
+    const persisted = reloaded.getSnapshot().consent_policies.find((p) => p.policy_id === 'POL-X');
+    assert.equal(persisted?.conflict_review?.status, 'open', 'reopened conflict survives reload');
+    assert.equal(persisted?.conflict_review?.history?.length, 1);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

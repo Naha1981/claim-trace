@@ -1478,6 +1478,40 @@ async function startServer() {
     }
   });
 
+  // Decide an open consent-facts conflict: which asserted facts stand, recorded
+  // against the policy with who decided, when, and why. Gated like the other
+  // consent writes (signed-in evidence writer, inside the claim book): the
+  // person who imported the file is not the only one who can reach it, and a
+  // role without consent-review rights cannot settle a disagreement.
+  app.post('/api/consent/resolve-conflict', async (req, res) => {
+    const signed = authUserOf(req);
+    if (!signed || signed.via !== 'token') {
+      res.status(401).json({ error: 'Sign in with an insurer account to decide a consent-facts conflict.', code: 'AUTH_REQUIRED' });
+      return;
+    }
+    if (refuseOutsideClaimBook(req, res) || refuseEvidenceWrite(req, res)) return;
+    const actor = getActorContext(req);
+    const policyId = String(req.body?.policy_id || '').trim().slice(0, 80);
+    const reason = String(req.body?.reason || '').trim().slice(0, 500);
+    const values = (req.body?.values && typeof req.body.values === 'object' && !Array.isArray(req.body.values)) ? req.body.values : {};
+    if (!policyId || reason.length < 4) {
+      res.status(400).json({ error: 'Policy and a reason for the decision (a few words) are required.' });
+      return;
+    }
+    try {
+      const result = await store.resolveConsentConflict({
+        policy_id: policyId,
+        values,
+        reason,
+        actor_role: actor.role,
+        actor_id: actor.userId,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Could not record the decision.' });
+    }
+  });
+
   // Consent Assurance & Geospatial Verification (CA-GEO-01).
   // These routes require a signed-in evidence-writer. Exact residential coordinates are
   // stored server-side and are never returned in /api/state or audit details.

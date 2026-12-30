@@ -7,7 +7,7 @@ import { documentToRows } from './documentClaimsParse';
 import { CANONICAL_COLUMNS, ingestClaimRows, ingestCsvText, type CanonicalColumn, type IngestReport } from '../src/lib/engine/claimsFileIngest';
 import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
-import type { ClaimPreviewRecord, ClaimRoutingSource, ConsentPolicyInput, LedgerEntryInput } from '../src/lib/engine/types';
+import type { ClaimPreviewRecord, ClaimRoutingSource, ConsentFactField, ConsentPolicyInput, LedgerEntryInput } from '../src/lib/engine/types';
 import type { FreezeResult, UploadIntake } from './reconciliation';
 import { insurerData, syntheticData } from './dataMode';
 import { strictBase64, BAD_BASE64 } from './strictBase64';
@@ -95,6 +95,15 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     };
     claimRefs: string[];
     conflictFields: Set<string>;
+    /** Every row's asserted facts, kept so a disagreement can be reviewed side by side. */
+    observations: Array<{ claim_ref: string; facts: {
+      proposer_ne_assured: boolean | null;
+      payer_ne_assured: boolean | null;
+      consent_record_exists: boolean | null;
+      independent_contact_on_file: boolean | null;
+      consent_via_independent_channel: boolean | null;
+      cover_amount: number | null;
+    } }>;
     row: Record<string, string>;
     amount: number;
   }>();
@@ -154,8 +163,10 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     // Three-state facts: a clear yes/no is a fact; a blank or unclear cell is
     // UNKNOWN (null), never an assumed yes or no, and the independent-contact
     // fact never stands in for the consent channel fact. Rows for one policy
-    // merge by filling unknowns; two explicit facts that disagree are a
-    // conflict — no policy is created and the pair goes for human review.
+    // merge by filling unknowns. When two rows explicitly disagree, the policy
+    // is still created — with the disputed facts UNKNOWN — carrying both rows'
+    // facts for a person's decision in Consent review. Nothing is silently
+    // settled by keeping the first row.
     const fact = (v: unknown): boolean | null => {
       const t = String(v ?? '').trim().toLowerCase();
       if (/^(1|true|yes|y|t)$/.test(t)) return true;
@@ -172,36 +183,43 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       const policyId = (r.policy_ref || '').trim().slice(0, 64) || `IMP-${ref}`.slice(0, 64);
       if (policyId) {
         const coverNow = parseZarAmount(String(r.sum_assured_zar ?? '').trim());
+        const rowFacts = {
+          proposer_ne_assured: proposerNe,
+          payer_ne_assured: payerNe,
+          consent_record_exists: recordExists,
+          independent_contact_on_file: indepContact,
+          consent_via_independent_channel: channel,
+          cover_amount: coverNow,
+        };
         const prior = consentByPolicy.get(policyId);
         if (!prior) {
           consentByPolicy.set(policyId, {
-            facts: {
-              proposer_ne_assured: proposerNe,
-              payer_ne_assured: payerNe,
-              consent_record_exists: recordExists,
-              independent_contact_on_file: indepContact,
-              consent_via_independent_channel: channel,
-              cover_amount: coverNow,
-            },
+            facts: { ...rowFacts },
             claimRefs: [ref],
             conflictFields: new Set<string>(),
+            observations: [{ claim_ref: ref, facts: { ...rowFacts } }],
             row: r,
             amount,
           });
         } else {
           prior.claimRefs.push(ref);
+          prior.observations.push({ claim_ref: ref, facts: { ...rowFacts } });
           const mergeFact = (key: 'proposer_ne_assured' | 'payer_ne_assured' | 'consent_record_exists' | 'independent_contact_on_file' | 'consent_via_independent_channel', now: boolean | null) => {
             const before = prior.facts[key];
-            if (before !== null && now !== null && before !== now) prior.conflictFields.add(key);
-            else if (before === null) prior.facts[key] = now;
+            if (before !== null && now !== null && before !== now) {
+              prior.conflictFields.add(key);
+              prior.facts[key] = null; // disputed: neither row's value stands until a person decides
+            } else if (before === null && !prior.conflictFields.has(key)) prior.facts[key] = now;
           };
           mergeFact('proposer_ne_assured', proposerNe);
           mergeFact('payer_ne_assured', payerNe);
           mergeFact('consent_record_exists', recordExists);
           mergeFact('independent_contact_on_file', indepContact);
           mergeFact('consent_via_independent_channel', channel);
-          if (prior.facts.cover_amount !== null && coverNow !== null && prior.facts.cover_amount !== coverNow) prior.conflictFields.add('cover_amount');
-          else if (prior.facts.cover_amount === null) prior.facts.cover_amount = coverNow;
+          if (prior.facts.cover_amount !== null && coverNow !== null && prior.facts.cover_amount !== coverNow) {
+            prior.conflictFields.add('cover_amount');
+            prior.facts.cover_amount = null;
+          } else if (prior.facts.cover_amount === null && !prior.conflictFields.has('cover_amount')) prior.facts.cover_amount = coverNow;
         }
       }
     }
@@ -211,7 +229,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
   for (const [policyId, entry] of consentByPolicy) {
     if (entry.conflictFields.size > 0) {
       consentConflicts.push({ policy_id: policyId, claim_refs: [...new Set(entry.claimRefs)], fields: [...entry.conflictFields].sort() });
-      continue;
+      // The policy is created below with the disputed facts unknown and both
+      // rows attached, so a person can review and decide it in Consent review.
     }
     const r0 = entry.row;
     const language = (r0.language || '').trim();
@@ -238,6 +257,17 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       duress_alert: null,
       import_claim_amount: entry.amount,
       cert_hash: null,
+      ...(entry.conflictFields.size > 0
+        ? {
+            conflict_review: {
+              status: 'open' as const,
+              detected_at: nowIso,
+              source: 'same_file_rows' as const,
+              observations: entry.observations.map((o) => ({ source: o.claim_ref, claim_ref: o.claim_ref, facts: { ...o.facts } })),
+              disputed_fields: [...entry.conflictFields].sort() as ConsentFactField[],
+            },
+          }
+        : {}),
     });
   }
   return { claims, ledger, skipped, results, consentPolicies, consentConflicts };

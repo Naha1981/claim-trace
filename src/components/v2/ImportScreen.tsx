@@ -145,7 +145,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
           {step === 3 && result && <>
             <h2 id="v2-map-h">Triage results</h2>
             <p role="status" className={skipped.length ? 'v2-note is-amber' : 'v2-note is-green'} data-testid="v2-import-summary"><strong>{result.stored}</strong> claim{result.stored === 1 ? '' : 's'} added to your queue{skipped.length ? `, ${skipped.length} row${skipped.length === 1 ? '' : 's'} in the exceptions log below` : ''}.</p>
-            {(result.consent_conflicts?.length ?? 0) > 0 && <p role="alert" className="v2-note is-warn" data-testid="v2-import-consent-conflicts">Consent facts for {result.consent_conflicts!.map((c) => c.policy_id).join(', ')} disagreed — between rows of the same policy, or with facts already on record. Confirmed facts were not overwritten; those policies need human review.</p>}
+            {(result.consent_conflicts?.length ?? 0) > 0 && <p role="alert" className="v2-note is-warn" data-testid="v2-import-consent-conflicts">Consent facts for {result.consent_conflicts!.map((c) => c.policy_id).join(', ')} disagreed — between rows of the same policy, or with facts already on record. Those policies are marked in Consent review with both records side by side; a person with consent-review rights records which facts stand.</p>}
             {msg?.warning && <p role="alert" className="v2-note is-warn">{msg.warning}</p>}
             {routing.data && (
               <ul className="v2-mini-routes">

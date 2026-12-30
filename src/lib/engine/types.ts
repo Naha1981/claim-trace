@@ -209,6 +209,50 @@ export interface ConsentPolicyInput {
   consent_location_last_evidence_id?: string | null;
   /** Optional sample attribute strictly ignored by PEPUDA-compliant consent rules */
   assured_age_band?: string;
+  /**
+   * Open/resolved consent-facts conflict held for human review. Present only
+   * when rows or files disagreed about this policy's facts: the disputed
+   * fields sit at null (unknown) until a person records which facts stand.
+   */
+  conflict_review?: ConsentConflictReview;
+}
+
+/** The fact fields whose values a consent conflict can dispute, side by side. */
+export const CONSENT_FACT_FIELDS = [
+  'proposer_ne_assured', 'payer_ne_assured', 'cover_amount', 'accidental_multiplier',
+  'cover_increase_12m', 'unrelated_lives_same_payer', 'beneficiary_relationship',
+  'independent_contact_on_file', 'consent_record_exists', 'consent_via_independent_channel',
+  'preferred_language', 'duress_alert',
+] as const;
+export type ConsentFactField = (typeof CONSENT_FACT_FIELDS)[number];
+export type ConsentFactValue = boolean | number | string | null;
+
+/** One source's asserted facts: a file row, or the record already on file. */
+export interface ConsentFactObservation {
+  /** 'On record' for the stored facts, otherwise the claim reference from the file. */
+  source: string;
+  claim_ref?: string;
+  facts: Partial<Record<ConsentFactField, ConsentFactValue>>;
+}
+
+/** A recorded human decision on a consent conflict: which facts stand, decided by whom, when, and why. */
+export interface ConsentConflictResolution {
+  values: Partial<Record<ConsentFactField, ConsentFactValue>>;
+  decided_by: string;
+  decided_by_role: string;
+  decided_at: string;
+  reason: string;
+}
+
+export interface ConsentConflictReview {
+  status: 'open' | 'resolved';
+  detected_at: string;
+  source: 'same_file_rows' | 'reimport';
+  observations: ConsentFactObservation[];
+  disputed_fields: ConsentFactField[];
+  resolution?: ConsentConflictResolution;
+  /** Earlier decisions, kept when a later file reopens the conflict. */
+  history?: ConsentConflictResolution[];
 }
 
 export interface ConsentPolicyEvaluation {
@@ -226,6 +270,9 @@ export interface ConsentPolicyEvaluation {
   consent_gap_status: 'OK' | 'CONSENT GAP' | 'CHANNEL NOT INDEPENDENT' | 'NOT FULLY ASSESSED';
   exposure_at_gap: number;
   escalation_reasons: string[];
+  /** True while imported facts disagree and no person has decided which stand. */
+  open_conflict: boolean;
+  disputed_fields: ConsentFactField[];
 }
 
 export interface EvidenceItemRecord {

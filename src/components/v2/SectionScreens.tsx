@@ -1,12 +1,13 @@
 import React from 'react';
 import type {
-  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentPolicyEvaluation, ConsentPolicyInput, EvidenceItemRecord, LedgerEntryInput, RecoveryCaseInput, RoleId,
+  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentFactField, ConsentPolicyEvaluation, ConsentPolicyInput, EvidenceItemRecord, LedgerEntryInput, RecoveryCaseInput, RoleId,
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
 import { aiModel, attributionModel, auditActionRows, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
 import { summarizeConsentAudit } from '../../lib/engine/consent';
-import { CONSENT_FILTER_KEYS, CONSENT_KPI_LABELS, consentDetailFacts, consentKpiMatches, consentKpiValue, consentScreenRows, type ConsentKpiKey } from '../../lib/routing/consentScreen';
+import { CONSENT_FILTER_KEYS, CONSENT_KPI_LABELS, consentConflictView, consentDetailFacts, consentExposureUnknown, consentKpiMatches, consentKpiValue, consentScreenRows, formatConsentFactValue, type ConsentKpiKey } from '../../lib/routing/consentScreen';
+import { apiFetch } from '../../utils/format';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
 import { ConsentLocationCapture } from './ConsentLocationCapture';
@@ -233,6 +234,131 @@ export function AttributionPanel({ entries, net }: { entries: LedgerEntryInput[]
 // ONE clean table under it, and each policy's consent & duress detail opening inside its
 // own row. No simulator, no second table, no stacked panels, no inner scroll box.
 
+/** The two disagreeing records side by side, the fields that disagree marked, and — while
+ * the conflict is open — the decision form: which facts stand, decided by whom, when, why. */
+function ConsentConflictPanel({
+  policy,
+  activeRole,
+  onRefresh,
+  demo,
+}: {
+  policy: ConsentPolicyInput;
+  activeRole: RoleId;
+  onRefresh: () => Promise<void> | void;
+  demo: boolean;
+}) {
+  const view = consentConflictView(policy);
+  const [picked, setPicked] = React.useState<Record<string, number>>({});
+  const [reason, setReason] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState('');
+  const [error, setError] = React.useState('');
+  if (!view || !policy.conflict_review) return null;
+  const observations = policy.conflict_review.observations;
+  const open = view.status === 'open';
+  const disputedViews = view.fields.filter((f) => f.disputed);
+  const ready = disputedViews.every((f) => picked[f.field] !== undefined) && reason.trim().length >= 4;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const values: Record<string, unknown> = {};
+      for (const f of disputedViews) values[f.field] = f.choices[picked[f.field]].value;
+      await apiFetch('/api/consent/resolve-conflict', activeRole, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ policy_id: policy.policy_id, values, reason: reason.trim() }),
+      });
+      setMessage('Decision recorded. The facts you chose now stand on this policy; the disagreement and your decision stay on the record.');
+      await onRefresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not record the decision.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="v2-card v2-pad mt-4" data-testid="v2-consent-conflict">
+      <strong>{open ? 'Consent facts disagree — needs review' : 'Consent facts conflict — decided'}</strong>
+      <p className="v2-muted v2-small mt-1">
+        Detected {view.detected_at.slice(0, 10)} from {view.source === 'same_file_rows' ? 'rows in the same file' : 'a later file disagreeing with the record on file'}.
+        {open
+          ? ' The disputed facts read as unknown until a person records which facts stand — nothing was silently settled by keeping one record.'
+          : ' A person has recorded which facts stand; the disagreement stays on the record below.'}
+        {view.history_count > 0 ? ` This conflict was reopened after ${view.history_count} earlier decision${view.history_count === 1 ? '' : 's'}.` : null}
+      </p>
+      <div className="v2-table-wrap">
+        <table className="v2-table">
+          <thead>
+            <tr>
+              <th scope="col">Fact</th>
+              {observations.map((o, i) => (
+                <th scope="col" key={i}>{o.claim_ref ? `${o.source} · ${o.claim_ref}` : o.source}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {view.fields.map((f) => (
+              <tr key={f.field} className={f.disputed ? 'is-disputed' : undefined}>
+                <td>{f.label}{f.disputed ? <> <span className="v2-tag is-risk">Disagreed</span></> : null}</td>
+                {observations.map((o, i) => {
+                  const display = formatConsentFactValue(f.field, o.facts[f.field] ?? null);
+                  return <td key={i}>{f.disputed ? <strong>{display}</strong> : display}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {open ? (
+        demo ? (
+          <p className="v2-muted v2-small mt-2">In the signed-in workspace, a person with consent-review rights records here which facts stand, and the decision is kept on this policy.</p>
+        ) : (
+          <form className="mt-3" data-testid="v2-conflict-decision-form" onSubmit={(e) => void submit(e)}>
+            <p className="v2-small"><strong>Record which facts stand.</strong> Choose one asserted value per disagreed fact; the choice and your reason are recorded against this policy.</p>
+            {disputedViews.map((f) => (
+              <fieldset key={f.field} className="mt-2">
+                <legend className="v2-small">{f.label}</legend>
+                {f.choices.map((c, idx) => (
+                  <label key={idx} className="v2-small" style={{ display: 'block' }}>
+                    <input
+                      type="radio"
+                      name={`conflict-${f.field}`}
+                      checked={picked[f.field] === idx}
+                      onChange={() => setPicked((p) => ({ ...p, [f.field]: idx }))}
+                    /> {c.display} <span className="v2-muted">({c.sources.join(', ')} said this)</span>
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+            <label className="grid gap-1 text-sm mt-2">Reason for this decision
+              <textarea className="v2-input" required minLength={4} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why do these facts stand? For example: signed consent form checked against the policy file." />
+            </label>
+            <button type="submit" className="v2-btn v2-btn-primary mt-2" data-testid="v2-conflict-decide" disabled={busy || !ready}>
+              {busy ? 'Recording…' : 'Record decision'}
+            </button>
+            {message ? <p className="v2-note mt-3" role="status">{message}</p> : null}
+            {error ? <p className="v2-error mt-3" role="alert">{error}</p> : null}
+          </form>
+        )
+      ) : view.resolution ? (
+        <div className="mt-2" data-testid="v2-conflict-resolution">
+          <p className="v2-small">
+            <strong>Decided {view.resolution.decided_at.slice(0, 10)} by {view.resolution.decided_by_role}</strong> ({view.resolution.decided_by}) — “{view.resolution.reason}”
+          </p>
+          <ul className="v2-facts">
+            {Object.entries(view.resolution.values).map(([field, value]) => (
+              <li key={field}><span>{view.fields.find((f) => f.field === field)?.label ?? field}</span><strong>{formatConsentFactValue(field as ConsentFactField, value ?? null)}</strong></li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /** The consent & duress detail that opens inside a clicked policy row. */
 export function ConsentPolicyDetail({
   policy,
@@ -268,6 +394,7 @@ export function ConsentPolicyDetail({
           <li key={f.label}><span>{f.label}</span><strong>{f.value}</strong></li>
         ))}
       </ul>
+      <ConsentConflictPanel policy={policy} activeRole={activeRole} onRefresh={onRefresh} demo={demo} />
       {out.escalation_reasons.length > 0 ? (
         <p className="v2-muted v2-small">Escalated because: {out.escalation_reasons.join('; ')}.</p>
       ) : null}
@@ -322,6 +449,11 @@ export function ConsentLead({
           />
         ))}
       </div>
+      {counts.conflict_open_count > 0 ? (
+        <p className="v2-note is-warn" role="alert" data-testid="v2-con-conflicts">
+          {counts.conflict_open_count} {counts.conflict_open_count === 1 ? 'policy needs' : 'policies need'} review — imported consent facts disagree and no decision is recorded yet. Open the policy to see both records side by side and record which facts stand.
+        </p>
+      ) : null}
       <section className="v2-card v2-pad" aria-labelledby="v2-con-table-h">
         <div className="v2-audit-tools">
           <h2 id="v2-con-table-h">{heading}</h2>
@@ -357,7 +489,7 @@ export function ConsentLead({
                   {filtered.map(({ policy, out }) => (
                     <React.Fragment key={policy.policy_id}>
                       <tr data-testid="v2-con-row" className={openId === policy.policy_id ? 'is-open' : undefined}>
-                        <td>{policy.policy_id}{policy.duress_alert === true ? <span className="v2-tag is-risk">Duress alert</span> : policy.duress_alert === null ? <span className="v2-tag">Duress unknown</span> : null}</td>
+                        <td>{policy.policy_id}{policy.duress_alert === true ? <span className="v2-tag is-risk">Duress alert</span> : policy.duress_alert === null ? <span className="v2-tag">Duress unknown</span> : null}{policy.conflict_review?.status === 'open' ? <span className="v2-tag is-risk">Conflict — needs review</span> : policy.conflict_review?.status === 'resolved' ? <span className="v2-tag">Conflict decided</span> : null}</td>
                         <td>{policy.product_type}</td>
                         <td>
                           {/* Overall assessment first: an incomplete assessment is Grey even when the
@@ -374,7 +506,7 @@ export function ConsentLead({
                           {out.contact_independence_status}
                           <div className="v2-muted v2-small">Source: {policy.contact_source}</div>
                         </td>
-                        <td className="v2-num">{out.exposure_at_gap > 0 ? zar(out.exposure_at_gap) : (out.consent_gap_status === 'CONSENT GAP' || out.consent_gap_status === 'CHANNEL NOT INDEPENDENT') && policy.cover_amount === null ? 'Unknown' : zar(0)}</td>
+                        <td className="v2-num">{out.exposure_at_gap > 0 ? zar(out.exposure_at_gap) : consentExposureUnknown(policy, out) ? 'Unknown' : zar(0)}</td>
                         <td>
                           <button
                             type="button"
