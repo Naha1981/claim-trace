@@ -1,0 +1,5 @@
+# ClaimTrace Intelligence Workbench — isolated Python service dependencies.
+# Direct dependencies only; Panel/Bokeh/pandas arrive via lumen.
+# Python 3.11+ required (brief: Lumen 1.4 needs Python 3.11+, Panel 1.9+, Bokeh 3.9+).
+lumen==1.4.1
+duckdb==1.5.6

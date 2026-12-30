@@ -58,6 +58,9 @@ export type Capability =
   | 'write_off_recovery'
   | 'confirm_saving'
   | 'view_savings_ledger'
+  // Lumen Intelligence Workbench pilot (server/lumenWorkbench.ts): conversational
+  // analytics over authorised datasets. Read-only; executives get summaries only.
+  | 'analytics_workbench'
   | 'view_audit_log'
   | 'manage_users'
   | 'manage_integrations'
@@ -123,6 +126,7 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   write_off_recovery: { head_of_recoveries: 'yes', legal: 'yes' },
   confirm_saving: { finance: 'yes' },
   view_savings_ledger: { claims_manager: 'yes', head_of_recoveries: 'yes', finance: 'yes', compliance: 'yes', executive: 'yes' },
+  analytics_workbench: { claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_forensics: 'yes', head_of_recoveries: 'yes', finance: 'yes', compliance: 'yes', legal: 'yes', executive: 'summary' },
   view_audit_log: { assessor: 'limited', claims_manager: 'limited', investigator: 'limited', senior_investigator: 'limited', head_of_recoveries: 'limited', finance: 'limited', compliance: 'yes', legal: 'yes', insurer_admin: 'yes' },
   manage_users: { insurer_admin: 'yes' },
   manage_integrations: { insurer_admin: 'yes' },

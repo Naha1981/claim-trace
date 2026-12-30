@@ -133,6 +133,7 @@ export const SavingsLedgerView: React.FC<{
       <div role="tabpanel" id="sl-panel-reconciliation" aria-labelledby="sl-tab-reconciliation" hidden={tab !== 'reconciliation'}>
       {/* Reconciliation bridge */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
+        <p className="mb-3 text-sm text-slate-300">Analyse financial outcomes conversationally in the <InlineNavLink onClick={() => onNavigate('/workbench')}>Intelligence Workbench</InlineNavLink> — exposure, verified savings and recovered cash stay as separate measures.</p>
         <h2 className="text-sm font-semibold text-slate-100">Reconciliation bridge</h2>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZarExact(grossProtected)}</dd></div>

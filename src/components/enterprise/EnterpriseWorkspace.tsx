@@ -270,7 +270,7 @@ export function EnterpriseWorkspace({
           </button>
         ))}
       </nav>
-      {route === '/risk-radar' && <RiskRadar claims={claims} />}
+      {route === '/risk-radar' && <RiskRadar claims={claims} onNavigate={onNavigate} />}
       {route === '/inquiries' && (
         <DraftDesk
           kind="inquiry"

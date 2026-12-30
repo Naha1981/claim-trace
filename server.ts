@@ -73,6 +73,7 @@ import type { CaseContext } from './server/assistant/backend';
 import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
+import {lumenWorkbenchRoutes} from './server/lumenWorkbench';
 import {claimsAgentsBridgeRoutes} from './server/claimsAgentsBridge';
 import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
 import {slackRelayRoutes} from './server/slackRelay';
@@ -477,6 +478,7 @@ async function startServer() {
   app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
   // Provider hub: every outside data source behind one switchboard (off / synthetic / live-held).
   app.use('/api/providers', providerHubRoutes({ actor: getActorContext, auditFile: dataPath('provider-checks.jsonl') }));
+  app.use('/api/lumen', lumenWorkbenchRoutes({ store, workspace: isolation.current, actor: getActorContext }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   // Live team rooms (people and agents in one channel, SSE). Visitors share one public sample space.
   app.use('/api/rooms',teamRoomsRoutes());
