@@ -54,6 +54,7 @@ import {
   evaluateAnomalyThresholdAlerts,
   type AnomalyAlertRecord,
 } from '../src/lib/engine/anomaly';
+import { evaluateConsentPolicy } from '../src/lib/engine/consent';
 import {
   buildSeedApprovalWorkflows,
   buildSignatureCanonicalPayload,
@@ -1805,6 +1806,148 @@ export class NahaShieldStore {
     return cloneCommandData(present.length);
   }
 
+  async removeImportedRecords(params: {
+    claim_id?: string;
+    policy_id?: string;
+    remove_policy?: boolean;
+    reason: string;
+    actor_role: string;
+    actor_id: string;
+  }) {
+    this.assertUsable();
+    params = cloneCommandData(params);
+    const reason = String(params.reason ?? '').trim().slice(0, 500);
+    if (reason.length < 4) {
+      throw new Error('A reason for the removal is required — a few words on why this record is being taken out.');
+    }
+    const claimId = String(params.claim_id ?? '').trim();
+    const policyId = String(params.policy_id ?? '').trim();
+    if (claimId && policyId) throw new Error('Remove by claim or by policy, not both at once.');
+    if (!claimId && !policyId) throw new Error('Nothing to remove: no claim or policy was named.');
+    const workedOn = (ref: string) =>
+      this.state.decisions.some((d) => d.target_ref === ref) ||
+      this.state.evidence_items.some((e) => e.case_ref === ref) ||
+      this.state.recovery_cases.some((r) => r.claim_ref === ref) ||
+      this.state.agent_runs.some((r) => r.claim_id === ref);
+    const claimSnapshot = (c: ClaimPreviewRecord) => ({
+      claim_id: c.claim_id,
+      policy_ref: c.policy_ref,
+      deceased_alias: c.deceased_alias,
+      claim_amount: c.claim_amount,
+      status: c.status,
+      submitted_at: c.submitted_at,
+      source_file: c.routing_source?.source_file ?? null,
+    });
+    const policySnapshot = (pol: ConsentPolicyInput) => {
+      const {
+        assured_residential_address: _address,
+        assured_address_latitude: _lat,
+        assured_address_longitude: _lon,
+        assured_address_accuracy_m: _accuracy,
+        assured_address_source: _addressSource,
+        assured_address_verified_at: _addressVerifiedAt,
+        consent_location_last_latitude: _captureLat,
+        consent_location_last_longitude: _captureLon,
+        ...safe
+      } = pol;
+      return safe;
+    };
+    const policyFigures = (pol: ConsentPolicyInput) => {
+      const out = evaluateConsentPolicy(pol);
+      return {
+        assessment_status: out.assessment_status,
+        consent_gap_status: out.consent_gap_status,
+        consent_tier: out.consent_tier,
+        exposure_at_gap: out.exposure_at_gap,
+      };
+    };
+    const isImportedPolicy = (pol: ConsentPolicyInput) =>
+      pol.contact_source === 'Claims file import' ||
+      pol.conflict_review !== undefined ||
+      (pol.import_claim_amount !== null && pol.import_claim_amount !== undefined);
+
+    let removedClaims: ClaimPreviewRecord[] = [];
+    let removedPolicy: ConsentPolicyInput | null = null;
+    let policyKeptNote = '';
+    if (claimId) {
+      const claim = this.state.claims_preview.find((c) => c.claim_id === claimId);
+      if (!claim) throw new Error(`Claim ${claimId} not found in this workspace`);
+      if (claim.sample_book === true) throw new Error(`${claimId} is part of the sample book, not an imported claim. Nothing was removed.`);
+      if (claim.status !== 'UPLOADED_SAMPLE') throw new Error(`${claimId} was not added from a file or typed in, so it is not removed this way. Nothing was removed.`);
+      if (workedOn(claimId)) throw new Error(`${claimId} has recorded work on it (a decision, evidence, a recovery case or an agent run). It stays on file. Nothing was removed.`);
+      removedClaims = [claim];
+      const policy = this.state.consent_policies.find((pol) => pol.policy_id === claim.policy_ref);
+      if (policy && params.remove_policy === true) {
+        const siblings = this.state.claims_preview.filter((c) => c.policy_ref === policy.policy_id && c.claim_id !== claimId);
+        if (siblings.length === 0) removedPolicy = policy;
+        else policyKeptNote = `Policy ${policy.policy_id} stays on file: ${siblings.length} other claim(s) still link to it (${siblings.map((c) => c.claim_id).join(', ')}).`;
+      }
+    } else {
+      const policy = this.state.consent_policies.find((pol) => pol.policy_id === policyId);
+      if (!policy) throw new Error(`Policy ${policyId} not found in this workspace`);
+      const linked = this.state.claims_preview.filter((c) => c.policy_ref === policyId);
+      if (linked.some((c) => c.sample_book === true)) throw new Error(`${policyId} is part of the sample book, not an imported policy. Nothing was removed.`);
+      if (!linked.length && !isImportedPolicy(policy)) throw new Error(`${policyId} has no imported claims linked to it. Nothing was removed.`);
+      for (const c of linked) {
+        if (c.status !== 'UPLOADED_SAMPLE') throw new Error(`${c.claim_id} was not added from a file or typed in, so it is not removed this way. Nothing was removed.`);
+        if (workedOn(c.claim_id)) throw new Error(`${c.claim_id} has recorded work on it (a decision, evidence, a recovery case or an agent run). It stays on file. Nothing was removed.`);
+      }
+      removedClaims = linked;
+      removedPolicy = policy;
+    }
+
+    const claimSnapshots = removedClaims.map(claimSnapshot);
+    const sourceFiles = [...new Set(claimSnapshots.map((s) => s.source_file).filter((f): f is string => Boolean(f)))];
+    const policyRef = removedPolicy?.policy_id ?? removedClaims[0]?.policy_ref ?? '';
+    const removedPolicyId = removedPolicy?.policy_id ?? null;
+    const removedIds = removedClaims.map((c) => c.claim_id);
+
+    if (this.pool) {
+      // Same scope invariant as removeClaims: the pooled PostgreSQL path exists only
+      // for the 'original' workspace; every other workspace keeps pool === null.
+      if (this.workspaceId !== 'original') throw Error('REMOVE_IMPORTED_PG_SCOPE_VIOLATION');
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        if (removedIds.length) await client.query('DELETE FROM claims_preview WHERE org_id = $1 AND claim_id = ANY($2::text[])', [DEFAULT_ORG_ID, removedIds]);
+        if (removedPolicyId) await client.query('DELETE FROM consent_policies WHERE org_id = $1 AND policy_id = $2', [DEFAULT_ORG_ID, removedPolicyId]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally { client.release(); }
+    }
+    if (removedIds.length) this.state.claims_preview = this.state.claims_preview.filter((c) => !removedIds.includes(c.claim_id));
+    if (removedPolicyId) this.state.consent_policies = this.state.consent_policies.filter((pol) => pol.policy_id !== removedPolicyId);
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role as RoleId,
+      actor_id: params.actor_id,
+      action: 'IMPORTED_RECORD_REMOVED',
+      object_type: removedPolicy ? 'consent_policy' : 'claim',
+      object_id: removedPolicyId ?? removedIds.join(','),
+      details: {
+        mode: claimId ? 'claim' : 'policy',
+        reason,
+        claim_refs: removedIds,
+        policy_ref: policyRef || null,
+        policy_removed: Boolean(removedPolicy),
+        ...(policyKeptNote ? { policy_kept_note: policyKeptNote } : {}),
+        source_file: sourceFiles[0] ?? null,
+        source_files: sourceFiles,
+        claims_removed: claimSnapshots,
+        ...(removedPolicy ? { policy_removed_snapshot: policySnapshot(removedPolicy), policy_figures_on_screen: policyFigures(removedPolicy) } : {}),
+      },
+    });
+    await this.recomputeAnomalyAlerts(params.actor_role as RoleId, params.actor_id);
+    return cloneCommandData({
+      removed_claims: removedIds,
+      policy_ref: policyRef || null,
+      policy_removed: Boolean(removedPolicy),
+      ...(policyKeptNote ? { policy_kept_note: policyKeptNote } : {}),
+    });
+  }
+
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; consent_policies?: ConsentPolicyInput[]; consent_conflicts?: ConsentConflictRecord[]; actor_role: string; actor_id: string; file_name: string }): Promise<ConsentMergeOutcome> {
     this.assertUsable();
     params = cloneCommandData(params);
@@ -1920,7 +2063,7 @@ export class NahaShieldStore {
       this.state.consent_policies = [...fresh, ...kept];
     }
     await this.persistLocal();
-    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}), ...(mergeOutcome.consent_conflicts.length ? { consent_merge_conflicts: mergeOutcome.consent_conflicts.length, consent_conflict_details: mergeOutcome.consent_conflicts } : {}), ...(mergeOutcome.consent_filled.length ? { consent_fields_filled: mergeOutcome.consent_filled } : {}) } });
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length, ...(params.consent_policies?.length ? { consent_policies: params.consent_policies.length } : {}), ...(params.consent_conflicts?.length ? { consent_conflicts: params.consent_conflicts.length } : {}), ...(mergeOutcome.consent_conflicts.length ? { consent_merge_conflicts: mergeOutcome.consent_conflicts.length } : {}), ...((params.consent_conflicts?.length || mergeOutcome.consent_conflicts.length) ? { consent_conflict_details: [...(params.consent_conflicts ?? []), ...mergeOutcome.consent_conflicts] } : {}), ...(mergeOutcome.consent_filled.length ? { consent_fields_filled: mergeOutcome.consent_filled } : {}) } });
     return cloneCommandData(mergeOutcome);
   }
 

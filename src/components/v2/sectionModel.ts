@@ -153,10 +153,11 @@ export const AUDIT_FAMILY_LABEL: Record<AuditFamily, string> = {
 export function auditFamily(action: string): AuditFamily {
   const a = action.toLowerCase();
   if (/decision|disposition|repudiat|defer|hold|release/.test(a)) return 'decision';
+  if (/conflict/.test(a)) return 'decision'; // a recorded conflict decision is a decision
   if (/manual_verif|verification/.test(a)) return 'verification';
   if (/export|print|pdf|download|csv|dossier/.test(a)) return 'export';
   if (/login|logout|sign|role|identity|session|mfa|user/.test(a)) return 'access';
-  if (/evidence|vault|upload|attachment|custody/.test(a)) return 'evidence';
+  if (/evidence|vault|upload|attachment|custody|removed/.test(a)) return 'evidence'; // removals are records-custody events
   if (/agent|proposal/.test(a)) return 'agent';
   return 'other';
 }
@@ -206,6 +207,53 @@ export function auditWords(action: string): string {
   const t = action.replace(/[._:-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return t ? t[0]!.toUpperCase() + t.slice(1) : 'Action';
 }
+
+/** Plain-words detail line for audit rows that carry a person's reason and the figures that stood before
+ * (conflict decisions, imported-record removals). Ordinary rows read '' — the table shows '—'. */
+export function auditDetailText(row: AuditLogRecord): string {
+  const d = (row.details ?? {}) as Record<string, unknown>;
+  const parts: string[] = [];
+  const fmtValue = (v: unknown): string => {
+    if (v === true) return 'Yes';
+    if (v === false) return 'No';
+    if (typeof v === 'number') return zar(v);
+    return String(v);
+  };
+  if (row.action === 'IMPORTED_RECORD_REMOVED') {
+    if (typeof d.reason === 'string' && d.reason.trim()) parts.push(`Reason: ${d.reason.trim()}`);
+    if (typeof d.policy_ref === 'string' && d.policy_ref) parts.push(`Policy ${d.policy_ref} ${d.policy_removed === true ? 'removed' : 'kept'}`);
+    const refs = Array.isArray(d.claim_refs) ? d.claim_refs.map(String) : [];
+    if (refs.length) parts.push(`Claim(s) ${refs.join(', ')}`);
+    const sf = typeof d.source_file === 'string' && d.source_file
+      ? d.source_file
+      : (Array.isArray(d.source_files) && d.source_files.length ? String(d.source_files[0]) : '');
+    if (sf) parts.push(`Source file: ${sf}`);
+    const fig = (d.policy_figures_on_screen ?? null) as { consent_tier?: string; consent_gap_status?: string; assessment_status?: string; exposure_at_gap?: number } | null;
+    if (fig) {
+      const bits = [fig.consent_tier, fig.consent_gap_status, fig.assessment_status].filter(Boolean).join(' · ');
+      if (bits) parts.push(`Before removal: ${bits}`);
+      if (typeof fig.exposure_at_gap === 'number' && fig.exposure_at_gap > 0) parts.push(`Exposure then ${zar(fig.exposure_at_gap)}`);
+    }
+    if (Array.isArray(d.claims_removed)) {
+      for (const c of d.claims_removed as Array<Record<string, unknown>>) {
+        if (typeof c.claim_id === 'string' && typeof c.claim_amount === 'number') parts.push(`${c.claim_id} ${zar(c.claim_amount)}`);
+      }
+    }
+    if (typeof d.policy_kept_note === 'string' && d.policy_kept_note) parts.push(d.policy_kept_note);
+    return parts.join(' — ');
+  }
+  if (row.action === 'CONSENT_CONFLICT_RESOLVED') {
+    const values = (d.values ?? {}) as Record<string, unknown>;
+    const chosen = Object.entries(values)
+      .filter(([, v]) => v !== undefined && v !== null)
+      .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${fmtValue(v)}`);
+    if (chosen.length) parts.push(`Decided ${chosen.join(', ')}`);
+    if (typeof d.reason === 'string' && d.reason.trim()) parts.push(`Reason: ${d.reason.trim()}`);
+    return parts.join(' — ');
+  }
+  return '';
+}
+
 
 // Step 12 (P-Audit, F25/F26/F45/F73): the four clickable KPI cards on Audit controls.
 // Counts are always taken from the same row set the table can show (meaningful actions,

@@ -6,7 +6,7 @@ import { Clock, ShieldAlert, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { plainClock, plainStatus } from '../lib/plainLabels';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { lintOutboundMessage } from '../lib/engine/lint';
-import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
+import type { ClaimPreviewRecord, ConsentPolicyInput, RoleId } from '../lib/engine/types';
 import { apiFetch, formatZar, formatDate } from '../utils/format';
 import { ClaimSourceInvestigation } from './ClaimSourceInvestigation';
 import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
@@ -22,12 +22,14 @@ import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/Cla
 import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
 import { RemoveAddedClaim } from './claims/RemoveAddedClaim';
+import { RemoveImportedClaimPanel } from './claims/RemoveImportedRecords';
 import { ClaimsByLight, rowsOnLight, type LightRow } from './triage/ClaimsByLight';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
   activeRole: RoleId;
   onRefresh: () => Promise<void>;
+  consentPolicies?: ConsentPolicyInput[];
   /** The URL's search string, so /claims?route=red survives a refresh and can be shared. */
   search?: string;
   onNavigate?: (route: string) => void;
@@ -35,6 +37,7 @@ interface ClaimsPreviewViewProps {
 
 export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   claims,
+  consentPolicies,
   activeRole,
   onRefresh,
   search = '',
@@ -321,6 +324,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           </header>
           {/* Only for a claim a person added by hand; nothing shows for any other claim. */}
           <RemoveAddedClaim claim={selectedClaim} activeRole={activeRole} ownData={own} onRemoved={async () => { setSelectedClaimId(''); await onRefresh(); }} />
+          {own && <RemoveImportedClaimPanel claim={selectedClaim} activeRole={activeRole} hasPolicy={(consentPolicies ?? []).some((p) => p.policy_id === selectedClaim.policy_ref)} siblingClaimIds={claims.filter((c) => c.policy_ref === selectedClaim.policy_ref && c.claim_id !== selectedClaim.claim_id).map((c) => c.claim_id)} onRemoved={async () => { setSelectedClaimId(''); await onRefresh(); }} />}
           {(() => { const route = routing.byClaim.get(selectedClaim.claim_id); return (
             <div className={`gl-verdict gl-${route?.light ?? 'pending'}`} data-testid="claim-verdict" data-route-light={route?.light ?? 'pending'}>
               {route ? <RiskLight light={route.light} size="lg" /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}

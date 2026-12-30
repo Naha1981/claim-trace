@@ -9,7 +9,7 @@ import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput } from '../engine/types';
-import { aiModel, auditActionRows, auditFamily, auditModel, auditWords, consentModel, recoveriesModel, savingsModel, zar } from '../../components/v2/sectionModel';
+import { aiModel, auditActionRows, auditDetailText, auditFamily, auditFilterRows, auditModel, auditWords, consentModel, recoveriesModel, savingsModel, zar } from '../../components/v2/sectionModel';
 import { AiWorkforceLead, AttributionPanel, AuditLead, ConsentLead, RecoveriesLead, SavingsLead } from '../../components/v2/SectionScreens';
 import { DEMO_ONLY_LITERALS, demoLiteralsIn } from '../../components/v2/model';
 import { SYNTHETIC_LEDGER_ENTRIES } from '../../../db/seeds/syntheticData';
@@ -274,4 +274,59 @@ test('21 Dec regression: export, print, PDF and copy audit lines carry an Idempo
   assert.equal(seen.length, 4);
   for (const h of seen) assert.ok(h['idempotency-key'] && h['idempotency-key'].length >= 8, 'every audit write sends its own key');
   assert.equal(new Set(seen.map((h) => h['idempotency-key'])).size, 4, 'each action gets a fresh key, so none is replayed as another');
+});
+
+test('audit detail words: a removal shows its reason, refs, source file and the figures that stood; a conflict decision shows what was decided', () => {
+  const removal = {
+    audit_id: 'a1', created_at: '2026-12-30T10:00:00.000Z', actor_id: 'usr_1', actor_role: 'insurer_admin',
+    action: 'IMPORTED_RECORD_REMOVED', object_type: 'consent_policy', object_id: 'POL-IMP-1',
+    details: {
+      mode: 'policy', reason: 'Wrong cover in the import file.',
+      claim_refs: ['CLM-IMP-1', 'CLM-IMP-2'], policy_ref: 'POL-IMP-1', policy_removed: true,
+      source_file: 'bad-cover.csv', source_files: ['bad-cover.csv'],
+      claims_removed: [
+        { claim_id: 'CLM-IMP-1', policy_ref: 'POL-IMP-1', claim_amount: 45000, status: 'UPLOADED_SAMPLE', source_file: 'bad-cover.csv' },
+        { claim_id: 'CLM-IMP-2', policy_ref: 'POL-IMP-1', claim_amount: 12000, status: 'UPLOADED_SAMPLE', source_file: 'bad-cover.csv' },
+      ],
+      policy_figures_on_screen: { consent_tier: 'Standard', consent_gap_status: 'CONSENT GAP', assessment_status: 'Not Fully Assessed', exposure_at_gap: 300000 },
+    },
+  } as unknown as AuditLogRecord;
+  const words = auditDetailText(removal);
+  assert.match(words, /Reason: Wrong cover in the import file\./);
+  assert.match(words, /Policy POL-IMP-1 removed/);
+  assert.match(words, /CLM-IMP-1, CLM-IMP-2/);
+  assert.match(words, /Source file: bad-cover\.csv/);
+  assert.match(words, /Before removal: Standard · CONSENT GAP · Not Fully Assessed/);
+  assert.match(words, /Exposure then R 300 000|Exposure then R300/);
+  assert.match(words, /CLM-IMP-1 R ?45 000|CLM-IMP-1 R45/);
+
+  const kept = { ...removal, details: { ...(removal.details as object), policy_removed: false, policy_kept_note: 'Policy POL-IMP-1 stays on file: CLM-IMP-2 still links to it.' } } as unknown as AuditLogRecord;
+  assert.match(auditDetailText(kept), /Policy POL-IMP-1 kept/);
+  assert.match(auditDetailText(kept), /stays on file/);
+
+  const decision = {
+    audit_id: 'a2', created_at: '2026-12-30T11:00:00.000Z', actor_id: 'usr_2', actor_role: 'underwriter',
+    action: 'CONSENT_CONFLICT_RESOLVED', object_type: 'consent_policy', object_id: 'POL-C-1',
+    details: { values: { consent_record_exists: true, cover_amount: 300000 }, reason: 'Signed form checked.' },
+  } as unknown as AuditLogRecord;
+  const decided = auditDetailText(decision);
+  assert.match(decided, /consent record exists: Yes/);
+  assert.match(decided, /Reason: Signed form checked\./);
+
+  const ordinary = { audit_id: 'a3', created_at: '2026-12-30T12:00:00.000Z', actor_id: 'usr_1', actor_role: 'insurer_admin', action: 'UPLOAD_STORED', object_type: 'claim', object_id: 'file.csv', details: { claims: 3 } } as unknown as AuditLogRecord;
+  assert.equal(auditDetailText(ordinary), '');
+});
+
+test('audit families: conflict decisions count as decisions and removals are visible records, findable by policy reference', () => {
+  assert.equal(auditFamily('CONSENT_CONFLICT_RESOLVED'), 'decision');
+  assert.equal(auditFamily('IMPORTED_RECORD_REMOVED'), 'evidence');
+  assert.equal(auditFamily('CLAIM_REMOVED_BY_HAND'), 'evidence');
+  const removal = {
+    audit_id: 'a9', created_at: '2026-12-30T10:00:00.000Z', actor_id: 'usr_1', actor_role: 'insurer_admin',
+    action: 'IMPORTED_RECORD_REMOVED', object_type: 'consent_policy', object_id: 'POL-IMP-1', details: { reason: 'Wrong cover.' },
+  } as unknown as AuditLogRecord;
+  const log = [removal];
+  assert.equal(auditActionRows(log).length, 1, 'visible without page views');
+  assert.equal(auditActionRows(log, false, 'POL-IMP-1').length, 1, 'findable by policy reference');
+  assert.equal(auditFilterRows(log, 'decision').length, 0);
 });

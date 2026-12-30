@@ -492,6 +492,7 @@ export default function App() {
       {route === '/claims' && (
         <ClaimsPreviewView
           claims={data.claims_preview}
+          consentPolicies={data.consent_policies ?? []}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
           search={search}
