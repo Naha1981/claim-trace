@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
 import { NahaShieldStore } from './store';
 import { EvidenceOriginals } from './evidenceOriginals';
 import { lumenWorkbenchRoutes } from './lumenWorkbench';
@@ -73,6 +74,32 @@ test('synthetic mode: workbench is enabled in-process with no service secret', a
     assert.equal(prompts.groups[0].name, 'Banking intelligence');
     assert.ok(prompts.groups[0].questions.includes('Which banking references are shared across different insured persons?'));
   } finally { r.close(); }
+});
+
+test('answers entirely in-process: no upstream fetch, no service secret, no lumen-service package', async () => {
+  // Task B guard: if the workbench ever needs anything beyond this app again
+  // (a second service, a shared secret, an upstream URL), this test fails.
+  const r = await rig({ role: 'investigator', env: { CLAIMTRACE_DATA_MODE: 'synthetic' } as NodeJS.ProcessEnv });
+  const realFetch = globalThis.fetch;
+  const offApp: string[] = [];
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    const url = typeof input === 'string' ? input : String((input as { url?: string })?.url ?? input);
+    if (url.startsWith(r.base)) return realFetch(input as never, init as never);
+    offApp.push(url);
+    throw new Error(`off-app fetch attempted: ${url}`);
+  }) as unknown as typeof fetch;
+  try {
+    const res = await r.ask();
+    assert.equal(res.status, 200, JSON.stringify(res.body).slice(0, 200));
+    const plant = res.body.rows.find((row: any) => row.banking_reference === 'BNK-51ED02AA');
+    assert.ok(plant, 'known-answer row returned with no upstream service available');
+    assert.deepEqual(offApp, [], 'the workbench must not call anything beyond this app');
+  } finally {
+    globalThis.fetch = realFetch;
+    r.close();
+  }
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  assert.equal(fs.existsSync(path.join(repoRoot, 'lumen-service')), false, 'the retired Python service package must not return');
 });
 
 test('insurer mode: synthetic-only pilot refuses status and ask', async () => {
