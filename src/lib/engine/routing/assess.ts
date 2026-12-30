@@ -11,6 +11,7 @@
 //          that is unavailable or only simulated). Never green, never red.
 
 import { sha256Hex } from '../vault';
+import { saIdChecksumValid } from '../docForensics';
 import { productTerms, ruleApplies, ruleCounts, type RuleCatalogue, type RuleDef } from './catalogue';
 
 /** True when a name plainly reads as a funeral parlour (raw name — the provider normaliser strips these trade words, so it cannot answer this). Local on purpose: this module must keep importing nothing whose path reads as a model or AI client (routing.test.ts). */
@@ -263,7 +264,32 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
   switch (r.rule_id) {
     case 'S-01': {
       const res = base(r); const fact = f.document_inconsistencies;
+      // Record-fact inconsistencies, independent of attached documents (master reference rows 5/15):
+      // a deceased ID number that fails its check digit, and a claim amount above the sum assured.
+      const extras: Array<{ summary: string; evidence_ref: string }> = [];
+      if (usable(f.deceased_id)) {
+        const digits = String(f.deceased_id!.value).replace(/\D/g, '');
+        if (digits && !saIdChecksumValid(digits)) {
+          extras.push({
+            summary: 'Deceased ID number fails its check digit.',
+            evidence_ref: f.deceased_id!.evidence_ref ?? `claims_preview:${f.claim_ref}#identity-document`,
+          });
+        }
+      }
+      if (usable(f.sum_assured_cents) && f.amount_cents > Number(f.sum_assured_cents!.value)) {
+        extras.push({
+          summary: 'Claim amount exceeds the sum assured on the policy schedule.',
+          evidence_ref: f.sum_assured_cents!.evidence_ref ?? `claims_preview:${f.claim_ref}#policy-schedule`,
+        });
+      }
       if (!fact) {
+        if (extras.length) {
+          res.status = 'done_flag';
+          res.detail = `${extras.length} document inconsistenc${extras.length === 1 ? 'y' : 'ies'}: ${extras.map((d) => d.summary).join('; ')}.`;
+          res.evidence = extras.map((d) => ({ ref: d.evidence_ref, label: d.summary }));
+          res.required_verification = 'Compare the documents with the originals after payment; most inconsistencies are capture errors.';
+          return res;
+        }
         // Nothing was compared. Which of the two situations this is decides whether
         // the claim can be assessed at all, so it is said, never passed over.
         const docs = f.documents_supplied;
@@ -278,7 +304,7 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
         return res;
       }
       if (simulatedOrGone(fact)) { res.status = 'source_unavailable'; res.simulated = fact.source === 'simulated'; res.detail = 'Document check source unavailable or simulated; never counted.'; return res; }
-      const list = fact.value ?? [];
+      const list = [...(fact.value ?? []), ...extras];
       res.status = list.length ? 'done_flag' : 'done_no_flag';
       res.detail = list.length ? `${list.length} document inconsistenc${list.length === 1 ? 'y' : 'ies'}: ${list.map((d) => d.summary).join('; ')}.` : 'The documents on file agree with each other.';
       res.evidence = list.map((d) => ({ ref: d.evidence_ref, label: d.summary }));

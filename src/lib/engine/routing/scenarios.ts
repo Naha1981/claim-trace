@@ -276,6 +276,15 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
     employer_policy: fromFile
       ? (src?.employer_policy !== undefined ? rec(src.employer_policy, `${ref}#policy-schedule`) : undefined)
       : fx?.employer_policy !== undefined ? rec(fx.employer_policy, `${ref}#policy-schedule`) : undefined,
+    deceased_id: fromFile && src?.insured_id ? rec(src.insured_id.replace(/\D/g, ''), `${ref}#identity-document`) : undefined,
+    parlour_invoice_ref: fromFile && src?.parlour_invoice_ref ? rec(src.parlour_invoice_ref.trim(), `${ref}#parlour-invoice`) : undefined,
+    sum_assured_cents: (() => {
+      const raw = fromFile ? src?.sum_assured_zar : undefined;
+      const n = raw ? Number(String(raw).replace(/[^0-9.]/g, '')) : NaN;
+      return Number.isFinite(n) && n > 0 ? rec(Math.round(n * 100), `${ref}#policy-schedule`) : undefined;
+    })(),
+    interim_death_certificate: fromFile && src?.interim_death_certificate !== undefined
+      ? rec(src.interim_death_certificate, `${ref}#death-certificate`) : undefined,
     declared_links: [],
     word_of_mouth_report: rec(wordOfMouth, `${ref}#death-notification`),
     registration_office_outlier: rec(c.dha_office_outlier, `${ref}#registration`),
@@ -317,6 +326,43 @@ export function markDoctorClusters(facts: RoutingFacts[]): RoutingFacts[] {
       };
     }
     return { ...f, certifier_cluster: { value: null, source: c.source, evidence_ref: c.evidence_ref } };
+  });
+}
+
+/**
+ * The same parlour invoice reference on more than one claim in the book is a
+ * document inconsistency on each of those claims (master reference row 11:
+ * duplicate invoices). Marked onto the inconsistency fact the document check
+ * (S-01) reads, after the attached-document facts are built, so it survives.
+ */
+export function markInvoiceDuplicates(facts: RoutingFacts[]): RoutingFacts[] {
+  const usableRef = (f: RoutingFacts): string | null => {
+    const r = f.parlour_invoice_ref;
+    const v = r?.value?.trim();
+    return v && (r!.source === 'insurer_record' || r!.source === 'live_verification') ? v : null;
+  };
+  const counts = new Map<string, number>();
+  for (const f of facts) {
+    const r = usableRef(f);
+    if (r) counts.set(r, (counts.get(r) ?? 0) + 1);
+  }
+  return facts.map((f) => {
+    const r = usableRef(f);
+    if (!r || (counts.get(r) ?? 0) < 2) return f;
+    const dup: DocumentInconsistency = {
+      id: `duplicate-parlour-invoice:${r}`,
+      summary: `Funeral parlour invoice ${r} appears on ${counts.get(r)} claims in the book.`,
+      evidence_ref: f.parlour_invoice_ref!.evidence_ref ?? `claims:${f.claim_ref}#parlour-invoice`,
+    };
+    const cur = f.document_inconsistencies;
+    return {
+      ...f,
+      document_inconsistencies: {
+        value: [...(cur?.value ?? []), dup],
+        source: 'insurer_record' as const,
+        evidence_ref: cur?.evidence_ref ?? dup.evidence_ref,
+      },
+    };
   });
 }
 

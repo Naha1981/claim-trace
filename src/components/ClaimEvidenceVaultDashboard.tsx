@@ -300,7 +300,11 @@ export function buildQualificationChecklist(params: {
       .some((t) => /employer/i.test(t));
     if (!hasEmployerDoc) employerDocMissing.push('Employer details & declaration (claim form Sections G/H)');
   }
-  const pkMissing = [...new Set([...missingItems, ...employerDocMissing])];
+  // Interim proof only (DHA-1577): the final death certificate is still a required item.
+  const interimMissing: string[] = subjectSummary?.interim_death_certificate === true
+    ? ['Final death certificate (interim DHA-1577 only on file)']
+    : [];
+  const pkMissing = [...new Set([...missingItems, ...employerDocMissing, ...interimMissing])];
 
   // 1. PK-01: Submitted Document Pack & Required Intake Fields
   const item1: QualificationChecklistItem = {

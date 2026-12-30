@@ -99,6 +99,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       email: cell(r.email), physical_address: cell(r.address),
       doctor_province: cell(r.doctor_province), death_province: cell(r.death_province),
       employer_policy: (() => { const v = cell(r.employer_policy); return v === undefined ? undefined : /^(1|true|yes|y)$/i.test(v); })(),
+      insured_id: cell(r.insured_id), parlour_invoice_ref: cell(r.parlour_invoice_ref), sum_assured_zar: cell(r.sum_assured_zar),
+      interim_death_certificate: (() => { const v = cell(r.interim_death_certificate); return v === undefined ? undefined : /^(1|true|yes|y)$/i.test(v); })(),
     };
     const carried = Object.values(routing_source).some((v) => v !== undefined);
     claims.push({
