@@ -105,7 +105,7 @@ test('store: appendEvidence retains original bytes and marks original_stored', a
     original_bytes: sampleBytes,
   });
   assert.equal(withBytes.original_stored, true);
-  const { bytes, item } = store.readEvidenceOriginal(withBytes.evidence_id);
+  const { bytes, item } = await store.readEvidenceOriginal(withBytes.evidence_id);
   assert.deepEqual([...bytes], [...sampleBytes]);
   assert.equal(item.evidence_id, withBytes.evidence_id);
 
@@ -115,14 +115,14 @@ test('store: appendEvidence retains original bytes and marks original_stored', a
     attachment_meta: sampleMeta(Buffer.from('other synthetic doc')),
   });
   assert.notEqual(metaOnly.original_stored, true);
-  assert.throws(
+  await assert.rejects(
     () => store.readEvidenceOriginal(metaOnly.evidence_id),
     /No retained original/,
   );
 
   // Plain text evidence (no attachment) has no original either.
   const plain = await store.appendEvidence(baseAppend);
-  assert.throws(
+  await assert.rejects(
     () => store.readEvidenceOriginal(plain.evidence_id),
     /No retained original/,
   );
@@ -233,7 +233,7 @@ test('router: an insurer admin account downloads its own originals; other accoun
   assert.deepEqual([...ORIGINAL_REVIEW_ACCOUNT_ROLES], ['insurer_admin']);
 });
 
-test('integrity sweep: recalculates chain, retained original SHA-256 on disk, and examination output SHA-256; identifies mismatches and missing files', async () => {
+test('integrity sweep: recalculates chain, retained original SHA-256 from stored bytes, and examination output SHA-256; identifies mismatches and missing originals', async () => {
   const wsId = 'ws_' + 'c9'.repeat(16);
   const store = new NahaShieldStore(wsId, { empty: true, orgName: 'Synthetic Integrity Org' });
   await store.init();
@@ -259,8 +259,8 @@ test('integrity sweep: recalculates chain, retained original SHA-256 on disk, an
     original_bytes: pdfBytes,
   });
 
-  // 1. Healthy vault passes all 3 checks (chain + original file on disk + examination output hash).
-  const cleanSweep = verifyStoreEvidenceIntegrity(store);
+  // 1. Healthy vault passes all 3 checks (chain + retained original bytes + examination output hash).
+  const cleanSweep = await verifyStoreEvidenceIntegrity(store);
   assert.equal(cleanSweep.valid, true);
   assert.equal(cleanSweep.totals.items_checked, 1);
   assert.equal(cleanSweep.totals.originals_expected, 1);
@@ -278,7 +278,7 @@ test('integrity sweep: recalculates chain, retained original SHA-256 on disk, an
   );
   const alteredBytes = Buffer.from('%PDF-1.7\n% altered bytes on disk\n');
   fs.writeFileSync(diskFile, alteredBytes);
-  const mismatchSweep = verifyStoreEvidenceIntegrity(store);
+  const mismatchSweep = await verifyStoreEvidenceIntegrity(store);
   assert.equal(mismatchSweep.valid, false);
   assert.equal(mismatchSweep.totals.originals_mismatched, 1);
   assert.equal(mismatchSweep.mismatches[0]?.evidence_id, sealed.evidence_id);
@@ -288,7 +288,7 @@ test('integrity sweep: recalculates chain, retained original SHA-256 on disk, an
 
   // 3. Deleting the retained original file on disk is flagged as missing_original.
   fs.rmSync(diskFile, { force: true });
-  const missingSweep = verifyStoreEvidenceIntegrity(store);
+  const missingSweep = await verifyStoreEvidenceIntegrity(store);
   assert.equal(missingSweep.valid, false);
   assert.equal(missingSweep.totals.originals_missing, 1);
   assert.equal(missingSweep.mismatches[0]?.original_status, 'missing_original');
@@ -300,7 +300,7 @@ test('integrity sweep: recalculates chain, retained original SHA-256 on disk, an
     ...rawItems[0].attachment_meta!,
     examination_summary: 'Altered derivative summary after sealing.',
   };
-  const examMismatch = verifyStoreEvidenceIntegrity(store);
+  const examMismatch = await verifyStoreEvidenceIntegrity(store);
   assert.equal(examMismatch.valid, false);
   assert.equal(examMismatch.totals.originals_verified, 1, 'original file itself still matches');
   assert.equal(examMismatch.totals.examination_hashes_mismatched, 1);

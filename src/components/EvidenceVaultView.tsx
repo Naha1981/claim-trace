@@ -131,6 +131,18 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   };
   const [busy, setBusy] = React.useState(false);
   const [integritySweep, setIntegritySweep] = React.useState<EvidenceIntegritySweepResult | null>(null);
+  // The badge reflects the last real integrity check, never a fixed pass:
+  // before any check it says so plainly; after a check it follows that check
+  // (chain + retained originals + examination hashes) in both directions.
+  // A sweep stops governing once documents have been sealed after it.
+  const sweep = integritySweep;
+  const badgeState: 'passed' | 'failed' | 'unchecked' | 'empty' =
+    sweep ? (sweep.valid ? 'passed' : 'failed')
+    : !verification.valid ? 'failed'
+    : verification.checked_count === 0 ? 'empty' : 'unchecked';
+  React.useEffect(() => {
+    if (sweep && sweep.totals.items_checked !== sourceItems.length) setIntegritySweep(null);
+  }, [sweep, sourceItems.length]);
 
   const uniqueCases = React.useMemo(() => {
     const s = new Set(ledgerItems.map((i) => i.case_ref));
@@ -281,6 +293,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <button
             type="button"
             disabled={busy}
+            data-testid="vault-run-check"
             onClick={handleRunVerify}
             className="px-3.5 py-2 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 whitespace-nowrap"
           >
@@ -318,29 +331,55 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
       <div
         role="status"
+        data-testid="vault-integrity-badge"
         className={`p-4 rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          verification.valid
+          badgeState === 'passed'
             ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
-            : 'bg-red-950/50 border-red-500/60 text-red-200'
+            : badgeState === 'failed'
+              ? 'bg-red-950/50 border-red-500/60 text-red-200'
+              : 'bg-slate-900/60 border-slate-600/60 text-slate-200'
         }`}
       >
         <div className="flex items-start gap-3">
-          {verification.valid ? (
+          {badgeState === 'passed' ? (
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-          ) : (
+          ) : badgeState === 'failed' ? (
             <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+          ) : badgeState === 'unchecked' ? (
+            <ShieldAlert className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+          ) : (
+            <ShieldCheck className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
           )}
           <div>
             <div className="text-sm font-semibold">
-              {verification.valid
-                ? (verification.checked_count === 0 ? 'No documents sealed yet' : `All ${verification.checked_count} documents locked against tampering ✓`)
-                : 'A document needs an integrity check'}
+              {badgeState === 'passed'
+                ? (sweep!.totals.items_checked === 0 ? 'No documents sealed yet' : `All ${sweep!.totals.items_checked} documents locked against tampering ✓`)
+                : badgeState === 'empty'
+                  ? 'No documents sealed yet'
+                  : badgeState === 'unchecked'
+                    ? 'Documents not yet integrity-checked'
+                    : sweep
+                      ? `Integrity check failed: ${sweep.mismatches.length} document(s) did not match`
+                      : 'A document needs an integrity check'}
             </div>
             <div className="text-xs opacity-90 mt-0.5">
-              {verification.valid
-                ? (verification.checked_count === 0 ? 'Nothing has been sealed into this vault yet.' : 'The saved documents match the integrity check.')
-                : 'One document did not match its saved integrity check. Review the details before relying on it.'}
+              {badgeState === 'passed'
+                ? (sweep!.totals.items_checked === 0 ? 'Nothing has been sealed into this vault yet.' : 'The saved documents match the integrity check.')
+                : badgeState === 'empty'
+                  ? 'Nothing has been sealed into this vault yet.'
+                  : badgeState === 'unchecked'
+                    ? 'Run “Check document integrity” to verify each sealed document’s retained original against its sealed hash.'
+                    : sweep
+                      ? 'One or more sealed documents are missing or changed since sealing. Review the details below before relying on them.'
+                      : 'One document did not match its saved integrity check. Review the details before relying on it.'}
             </div>
+            {badgeState === 'failed' && sweep && (
+              <p className="text-xs mt-1">
+                Retained originals: {sweep.totals.originals_verified} verified
+                {sweep.totals.originals_missing > 0 ? `, ${sweep.totals.originals_missing} missing` : ''}
+                {sweep.totals.originals_mismatched > 0 ? `, ${sweep.totals.originals_mismatched} changed` : ''}.
+              </p>
+            )}
             {verification.reason && !verification.valid && <p className="text-xs mt-1">{verification.reason}</p>}
             <details className="mt-2 text-xs">
               <summary className="cursor-pointer">Technical integrity proof</summary>
@@ -351,7 +390,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           </div>
         </div>
         <div className="font-mono text-xs shrink-0">
-          {verification.valid ? 'Check passed' : 'Needs review'}
+          {badgeState === 'passed' ? 'Check passed' : badgeState === 'failed' ? (sweep ? 'Check failed' : 'Needs review') : badgeState === 'empty' ? 'No documents' : 'Not checked yet'}
         </div>
       </div>
 
@@ -379,7 +418,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-slate-300">
             <span>Chain entries checked: {integritySweep.totals.items_checked}</span>
             <span>
-              Original files on disk: {integritySweep.totals.originals_verified} of {integritySweep.totals.originals_expected} matched
+              Retained originals matched: {integritySweep.totals.originals_verified} of {integritySweep.totals.originals_expected}
             </span>
             <span>
               Examination output hashes: {integritySweep.totals.examination_hashes_checked - integritySweep.totals.examination_hashes_mismatched} of {integritySweep.totals.examination_hashes_checked} matched
@@ -389,13 +428,13 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             <ul className="list-disc pl-5 space-y-1 text-red-200">
               {integritySweep.mismatches.map((m) => (
                 <li key={m.evidence_id}>
-                  <span className="font-mono font-semibold">{m.evidence_id}</span> ({m.case_ref}): {m.mismatch_reasons.join(' · ')}
+                  <span className="font-mono font-semibold">{m.evidence_id}</span> ({m.case_ref}): {m.mismatch_reasons.join(' · ')}{m.original_status === 'missing_original' ? ' — retained original missing' : m.original_status === 'hash_mismatch' ? ' — retained original changed' : ''}
                 </li>
               ))}
             </ul>
           )}
           <p className="text-slate-400 leading-relaxed">
-            Append-only and tamper-evident check — recalculates stored file and examination SHA-256 hashes to detect changes; ordinary server storage is not hardware-immutable.
+            Append-only and tamper-evident check — recalculates stored original bytes and examination SHA-256 hashes to detect changes; ordinary server storage is not hardware-immutable.
           </p>
         </div>
       )}

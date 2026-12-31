@@ -1411,7 +1411,7 @@ async function startServer() {
 
   app.post('/api/vault/verify', async (req, res) => {
     const actor = getActorContext(req);
-    const integrity_sweep = verifyStoreEvidenceIntegrity(store);
+    const integrity_sweep = await verifyStoreEvidenceIntegrity(store);
     const verification = integrity_sweep.chain;
     await store.logAudit({
       actor_role: actor.role,

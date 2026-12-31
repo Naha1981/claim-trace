@@ -17,8 +17,11 @@ import type { EvidenceItemRecord, VaultVerificationResult } from '../lib/engine/
 // ---- Shared DOM + routing stub (useDemoPreview reads the routing overview) ----
 const dom = new JSDOM('<body></body>', { url: 'https://claimtrace.example.test/vault' });
 let overviewBody: Record<string, unknown> = { synthetic: true, signed_in: false, signed_out_summary: false };
+let verifyResponse: { status: number; body: unknown } = { status: 404, body: { error: 'test 404' } };
 const fakeFetch = async (url: string) => {
-  const ok = String(url).includes('/api/v1/claim-routing/overview');
+  const u = String(url);
+  if (u.includes('/api/vault/verify')) return new Response(JSON.stringify(verifyResponse.body), { status: verifyResponse.status, headers: { 'content-type': 'application/json' } });
+  const ok = u.includes('/api/v1/claim-routing/overview');
   const body = ok ? overviewBody : { error: 'test 404' };
   return new Response(JSON.stringify(body), { status: ok ? 200 : 404, headers: { 'content-type': 'application/json' } });
 };
@@ -102,7 +105,11 @@ test('insurer with records: ledger, plain-text upload notes, manual form behind 
   const f = await mount({ items: [funeralItem, manualItem], allowedClaimRefs: ['INS-001', 'CLM-SYN-4401'] });
   try {
     const text = f.text();
-    assert.match(text, /All 2 documents locked against tampering ✓/);
+    // Before any integrity check runs, the badge must not claim a pass.
+    assert.match(text, /Documents not yet integrity-checked/);
+    assert.match(text, /Not checked yet/);
+    assert.doesNotMatch(text, /locked against tampering/);
+    assert.doesNotMatch(text, /Check passed/);
     assert.match(text, /Sealed Custody Ledger \(2\)/);
     assert.match(text, /TR4716 Claim Form/);
     assert.match(text, /Assessor note \(manual\)/);
@@ -235,4 +242,61 @@ test('CT-UX-006c: ledger rows and the case filter name each reference namespace'
     const values = [...f.container.querySelectorAll('#vault-filter option')].map((o) => (o as HTMLOptionElement).value);
     assert.deepEqual(values.sort(), ['ALL', 'INS-001', 'POL-900', 'SYN-RC-004'].sort());
   } finally { await f.close(); }
+});
+
+const sweep = (valid: boolean) => ({
+  checked_at: '2026-12-24T10:00:00.000Z',
+  valid,
+  chain: { merkle_root: 'root', valid: true, checked_count: 2, failed_index: null, failed_evidence_id: null, reason: null },
+  totals: {
+    items_checked: 2, originals_expected: 1,
+    originals_verified: valid ? 1 : 0,
+    originals_mismatched: 0, originals_missing: valid ? 0 : 1,
+    examination_hashes_checked: 0, examination_hashes_mismatched: 0,
+  },
+  mismatches: valid ? [] : [{
+    evidence_id: 'EVD-9001', case_ref: 'CLM-SYN-4401', title: 'TR4716 Claim Form', chain_link_valid: true,
+    original_status: 'missing_original', expected_binary_sha256: 'a'.repeat(64), actual_binary_sha256: null,
+    byte_size_on_disk: null, examination_hash_status: 'not_recorded',
+    expected_examination_sha256: null, actual_examination_sha256: null,
+    mismatch_reasons: ['Retained original missing for EVD-9001'],
+  }],
+  items: [],
+});
+
+test('badge follows the last real check in both directions', async () => {
+  await setPreview(false);
+  const f = await mount({ items: [funeralItem, manualItem], allowedClaimRefs: ['INS-001', 'CLM-SYN-4401'] });
+  try {
+    const badge = () => f.container.querySelector('[data-testid="vault-integrity-badge"]')?.textContent ?? '';
+    assert.match(badge(), /Not checked yet/, 'no fixed pass before any check');
+
+    verifyResponse = { status: 200, body: { ok: true, integrity_sweep: sweep(false) } };
+    await f.click('vault-run-check');
+    assert.match(badge(), /Integrity check failed/, 'failing check fails the badge');
+    assert.match(badge(), /Check failed/);
+    assert.match(badge(), /1 missing/, 'plain missing count');
+    assert.doesNotMatch(badge(), /Check passed/);
+    assert.doesNotMatch(badge(), /locked against tampering/);
+    assert.match(f.text(), /retained original missing/, 'per-record state in the sweep detail');
+
+    verifyResponse = { status: 200, body: { ok: true, integrity_sweep: sweep(true) } };
+    await f.click('vault-run-check');
+    assert.match(badge(), /All 2 documents locked against tampering ✓/, 'passing check passes the badge');
+    assert.match(badge(), /Check passed/);
+    assert.doesNotMatch(badge(), /Check failed/);
+  } finally { await f.close(); }
+});
+
+test('badge stays not-checked when the check itself is refused (signed-out visitor)', async () => {
+  await setPreview(false);
+  const f = await mount({ items: [funeralItem, manualItem], allowedClaimRefs: ['INS-001', 'CLM-SYN-4401'] });
+  try {
+    verifyResponse = { status: 403, body: { error: 'You are signed out, or your sign-in has expired.' } };
+    await f.click('vault-run-check');
+    const badge = f.container.querySelector('[data-testid="vault-integrity-badge"]')?.textContent ?? '';
+    assert.match(badge, /Not checked yet/, 'a refused check is not a pass');
+    assert.doesNotMatch(badge, /Check passed|locked against tampering/);
+    assert.match(f.text(), /signed out/, 'the refusal itself is shown');
+  } finally { verifyResponse = { status: 404, body: { error: 'test 404' } }; await f.close(); }
 });
