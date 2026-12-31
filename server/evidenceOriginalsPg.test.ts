@@ -87,6 +87,10 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
   const admin = new Pool({ connectionString: ADMIN_URL, max: 1 });
   await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '${rolePassword}'`);
   await admin.query(`CREATE DATABASE ${dbName} OWNER ${role}`);
+  // Tampering/catalog checks must run against the TEST database as superuser
+  // (the admin pool above stays on the maintenance database for CREATE/DROP).
+  const dbAdminUrl = new URL(ADMIN_URL!); dbAdminUrl.pathname = `/${dbName}`;
+  const dbAdmin = new Pool({ connectionString: dbAdminUrl.toString(), max: 1 });
   const certs = testCertificates(root);
   const relay = await tlsRelay(new URL(ADMIN_URL!), certs.key, certs.cert);
 
@@ -157,7 +161,7 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
     assert.equal(clean.totals.originals_verified, 1);
 
     // RLS is on and forced, with a policy, on the originals table.
-    const cat = await admin.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean; has_policy: boolean }>(
+    const cat = await dbAdmin.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean; has_policy: boolean }>(
       `SELECT c.relrowsecurity, c.relforcerowsecurity,
               EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AS has_policy
        FROM pg_class c WHERE c.relname = 'evidence_original_store'`,
@@ -179,7 +183,7 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
     assert.equal(afterRestart.valid, true, 'sweep still verifies after restart (badge and result agree)');
 
     // ---- Changed: alter the stored bytes inside the database ----
-    await admin.query('UPDATE evidence_original_store SET bytes = $1 WHERE content_hash = $2', [altered, contentHash]);
+    await dbAdmin.query('UPDATE evidence_original_store SET bytes = $1 WHERE content_hash = $2', [altered, contentHash]);
     const changed = await verifyStoreEvidenceIntegrity(store);
     assert.equal(changed.valid, false, 'sweep fails when stored bytes were altered');
     assert.equal(changed.totals.originals_mismatched, 1);
@@ -187,14 +191,14 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
     await assert.rejects(() => store.readEvidenceOriginal(sealed.evidence_id), /integrity check failed/i, 'download refuses altered bytes');
 
     // ---- Missing: remove the stored row ----
-    await admin.query('DELETE FROM evidence_original_store WHERE content_hash = $1', [contentHash]);
+    await dbAdmin.query('DELETE FROM evidence_original_store WHERE content_hash = $1', [contentHash]);
     const missing = await verifyStoreEvidenceIntegrity(store);
     assert.equal(missing.valid, false, 'sweep fails when the original is missing');
     assert.equal(missing.totals.originals_missing, 1);
     assert.equal(missing.mismatches.find((m) => m.evidence_id === sealed.evidence_id)?.original_status, 'missing_original');
 
     // ---- Restored: put the exact bytes back; badge and result return to pass ----
-    await admin.query(
+    await dbAdmin.query(
       'INSERT INTO evidence_original_store (store_key, content_hash, bytes, byte_size) VALUES ($1,$2,$3,$4)',
       ['original', contentHash, bytes, bytes.length],
     );
@@ -222,6 +226,7 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
     }
     await relay.close();
+    await dbAdmin.end().catch(() => undefined);
     await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => undefined);
     await admin.query(`DROP ROLE IF EXISTS ${role}`).catch(() => undefined);
     await admin.end();
