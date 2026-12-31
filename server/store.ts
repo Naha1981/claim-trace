@@ -2135,6 +2135,7 @@ export class NahaShieldStore {
 
   /** Verify one retained original against its sealed hash: verified, missing, or changed. Always recomputes from stored bytes. */
   async verifyEvidenceOriginal(contentHash: string, expectedByteSize?: number | null): Promise<OriginalFileVerifyOutcome> {
+    this.assertUsable();
     const outcome = (bytes: Buffer | null): OriginalFileVerifyOutcome => {
       if (!bytes) return { status: 'missing_original', expected_sha256: contentHash, actual_sha256: null, byte_size_on_disk: null };
       const actual = sha256Bytes(bytes);
