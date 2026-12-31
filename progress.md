@@ -135,7 +135,9 @@
   unaffected.
 - Gates: tsc clean (after typing the test's pool handle), ESLint 0 errors,
   `npm audit` 0. Full suite / ci-gates re-run recorded in security-audit
-  Phase 2.1 addendum. **Not declared fixed until CI PostgreSQL 16/17 passes.**
+  Phase 2.1 addendum. **Closed on CI evidence:** PR #188 run 52952000574
+  (attempt 2) fully green incl. postgres-integration PostgreSQL 16+17;
+  attempt 1 failed only at a transient `npm ci` in the test job.
 - Branch note: PR #187 was merged upstream (2026-12-31) while this session
   remains pinned to `arena/81bbfd0f-claim-trace`; Phase 2.1 commits stack
   here and need a follow-up PR/fresh branch decision from the owner.

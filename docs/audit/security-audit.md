@@ -176,7 +176,10 @@ restart round-trip for claim/policy/synthetic/consent, audit and display
 agreement); local real-engine proof via a temp-only PGlite harness (not
 shipped, no new dependency): kinds restored across a store restart, chain
 valid before and after, audit `binding_kind` agrees on all three kinds,
-legacy rows verify. **Closure is pending the CI PostgreSQL 16/17 run.**
+legacy rows verify. **Closed on CI evidence:** PR #188 run 52952000574
+(attempt 2) — postgres-integration on PostgreSQL 16 and 17 both execute
+`evidenceBindingPg.test.ts` green; attempt 1's only failure was a
+transient `npm ci` registry error in the test job.
 
 Bounded residual (documented, accepted): dual-form acceptance cannot
 distinguish a genuine Phase-2-window record (kind present, v1 hash) from a

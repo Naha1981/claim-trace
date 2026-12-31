@@ -89,7 +89,8 @@ session cannot create branches). PR #187 history is preserved.
   known-answer, mixed chain) + `server/evidenceBindingPg.test.ts` (restart
   round-trip claim/policy/synthetic/consent, CHECK + trigger refusals,
   audit/display agreement) wired into CI postgres-integration (PG 16/17).
-  Local real-engine proof green; **closure pending CI PG 16/17 run**.
+  Local real-engine proof green; **CI PG 16/17 green (PR #188 run
+  52952000574)**.
 - [x] **P2.1-4 Gates/docs:** tsc, ESLint, `npm audit` re-measured; security +
   architecture reports and defect register updated; planning trio updated.
   Full suite / ci-gates figures recorded at commit time.
