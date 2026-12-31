@@ -140,3 +140,61 @@ explicitly separated from tenant workspaces and labelled synthetic.
 - Re-measured gates: full suite 3233 tests / 3221 pass / 0 fail / 12
   skipped; ci-gates 493/493; tsc and ESLint clean. The summary table below
   is superseded for P2/P3 rows by the defect register's Phase-2 section.
+
+## Phase 2.1 addendum (2026-12-24) — evidence metadata integrity
+
+Owner review of Phase 2 found `binding_kind` was sealed on the in-memory
+record and written to the audit detail, but (a) PostgreSQL had no such
+column — after a restart the classification was re-derived from the books
+rather than read back — and (b) `computeChainHash()` did not cover it, so
+relabelling a sealed record's kind was invisible to chain verification
+(the PostgreSQL append-only trigger still blocked in-place UPDATEs; JSON
+mode had no equivalent).
+
+Fix, smallest effective change:
+
+- **Migration 022** (`db/migrations/022_evidence_binding_kind.sql`): nullable
+  `evidence_items.binding_kind` with `CHECK (binding_kind IS NULL OR
+  binding_kind IN ('claim','policy','synthetic'))`. Appended to
+  `CORE_STORE_MIGRATIONS`, so it applies idempotently at every store start.
+  Existing rows remain NULL (legacy). No data rewrite.
+- **Persistence wiring** in `server/store.ts`: the append INSERT binds the
+  sealed kind; the load mapper restores only whitelisted values
+  (`claim|policy|synthetic`), so a corrupt/out-of-enum stored value cannot
+  resurrect a classification. Seed rows intentionally stay legacy NULL.
+- **Chain integrity** in `src/lib/engine/vault.ts`: kind-bearing records
+  seal with a v2 canonical hash (`{v:2, …, binding_kind}`); the v1 form is
+  unchanged. Verification accepts v2-or-v1 for kind-bearing records and
+  v1-only otherwise. **No historical evidence was invalidated or rehashed.**
+  Altering or removing the kind of a v2-sealed record fails both forms.
+
+Verification: `vaultBinding.test.ts` (v2 tamper, hand-computed legacy v1,
+Phase-2-window compatibility, mixed chain); `server/evidenceBindingPg.test.ts`
+in the CI postgres-integration job (PostgreSQL 16 and 17 — column presence,
+CHECK refusal of bogus kinds, append-only refusal of relabel UPDATE,
+restart round-trip for claim/policy/synthetic/consent, audit and display
+agreement); local real-engine proof via a temp-only PGlite harness (not
+shipped, no new dependency): kinds restored across a store restart, chain
+valid before and after, audit `binding_kind` agrees on all three kinds,
+legacy rows verify. **Closed on CI evidence:** PR #188 run 52952000574
+(attempt 2) — postgres-integration on PostgreSQL 16 and 17 both execute
+`evidenceBindingPg.test.ts` green; attempt 1's only failure was a
+transient `npm ci` registry error in the test job.
+
+Bounded residual (documented, accepted): dual-form acceptance cannot
+distinguish a genuine Phase-2-window record (kind present, v1 hash) from a
+legacy record with a kind added after the fact, so kind-addition to a
+legacy record is not hash-detectable. Compensating controls: the
+PostgreSQL append-only trigger, and the Phase-2 audit-log `binding_kind`
+for every record sealed since Phase 2. New (v2) seals have no such gap.
+
+- Measured gates for this change: full suite **3237 tests / 3224 pass /
+  0 fail / 13 skipped** (baseline Phase 2: 3233/3221/0/12; the +1 skipped
+  is the new PostgreSQL test, which executes only where `CT_TEST_PG_URL`
+  is set — CI postgres-integration); ci-gates **493/493** (after the
+  delivery-manifest refresh ritual; the two initial full-suite failures
+  were the stale-hash gates, resolved by regeneration, not code);
+  `tsc --noEmit` clean; ESLint **0 errors** (77 pre-existing warnings in
+  untouched files); `npm audit` **0 vulnerabilities**. Targeted:
+  vault/vaultWorm/engine/binding neighbours 41/41; startup-migrations +
+  coreDb 18 pass / 1 skipped (the PG test, by design locally).

@@ -157,6 +157,7 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '017_claims_sample_book.sql',
   '020_consent_facts_nullable.sql',
   '021_consent_conflict_review.sql',
+  '022_evidence_binding_kind.sql',
 ];
 
 
@@ -905,6 +906,11 @@ export class NahaShieldStore {
       created_at: new Date(r.created_at).toISOString(),
       ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
       ...(r.original_stored ? { original_stored: true } : {}),
+      // Phase 2.1: restore the sealed classification. Legacy rows (NULL)
+      // stay without the field and keep verifying under the v1 chain form.
+      ...(r.binding_kind === 'claim' || r.binding_kind === 'policy' || r.binding_kind === 'synthetic'
+        ? { binding_kind: r.binding_kind }
+        : {}),
     })));
 
     this.state.decisions = decRes.rows.map((r) => ({
@@ -2158,6 +2164,9 @@ export class NahaShieldStore {
         evidence_tag: params.evidence_tag,
         uploader_id: params.uploader_id,
         created_at,
+        // Phase 2.1: sealed records hash v2 (binding_kind in the canonical
+        // metadata); records without a binding kind stay on the legacy v1 form.
+        binding_kind: bindingKind,
       });
 
       if (params.attachment_meta && params.original_bytes) {
@@ -2201,8 +2210,8 @@ export class NahaShieldStore {
             evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
             source_adapter, sha256_content, prev_chain_hash, chain_hash,
             uploader_id, access_authority, custody_log, created_at,
-            attachment_meta, original_stored
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16)`,
+            attachment_meta, original_stored, binding_kind
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16,$17)`,
           [
             item.evidence_id,
             item.org_id,
@@ -2220,6 +2229,7 @@ export class NahaShieldStore {
             item.created_at,
             JSON.stringify(item.attachment_meta ?? null),
             item.original_stored === true,
+            item.binding_kind ?? null,
           ],
         );
       }

@@ -6,7 +6,8 @@ P2 medium · P3 enhancement/debt. Status reflects verification this pass._
 | ID | Sev | Title | Status / evidence |
 |---|---|---|---|
 | CT-UX-006 | ~~P0~~ → closed | Evidence Vault cross-claim misbinding (wrong-claim association, free-text fallback, hardcoded synthetic refs, identifier disagreement) | **Remediated upstream; verified live this pass.** Exact-match workspace guard + tenant check + ingest mismatch refusal + server-side write gate; synthetic probe matrix all-pass; new HTTP regression test (`server/evidenceBindingE2E.test.ts`), mutation-checked. Residuals split to CT-UX-006a/b/c below. |
-| CT-UX-006a | P2 | `store.appendEvidence` trusts caller-supplied `case_ref` (no defence-in-depth binding validation for internal callers; hosted executor binds hardcoded `SYN-RC-004` bypassing the HTTP guard) | Open. Smallest fix sketch: namespace-aware assertion in store (claim refs must exist in book *or* be policy refs *or* be on an explicit synthetic allowlist constant) + unit tests. No behaviour changed this pass. |
+| CT-UX-006a | P2 | `store.appendEvidence` trusts caller-supplied `case_ref` (no defence-in-depth binding validation for internal callers; hosted executor binds hardcoded `SYN-RC-004` bypassing the HTTP guard) | **Closed (Phase 2).** Store-level `classifyEvidenceBinding` guard in `appendEvidence`; sealed + audited `binding_kind`. Follow-up integrity gap registered as CT-UX-006d below. |
+| CT-UX-006d | P2 | `binding_kind` sealed in memory and audit detail but **not persisted in PostgreSQL and not covered by the evidence chain hash** (found in owner review of Phase 2): a relabel after sealing was invisible to `verifyEvidenceChain`, and after restart the kind existed only as a re-derivation from the books | **Fixed (Phase 2.1); CI PostgreSQL 16/17 green (run 52952000574).** Migration `022_evidence_binding_kind.sql` (nullable column + CHECK `claim|policy|synthetic`), INSERT/SELECT wiring through the store lifecycle; chain hash v2 canonical form covers `binding_kind` for newly sealed records, dual-form verification keeps legacy (v1) and Phase-2-window records verifiable — **no historical evidence rehashed**. Local real-engine proof: claim/policy/synthetic survive store restart from PostgreSQL with chain + audit agreement; legacy NULL rows still verify. Committed regression test `server/evidenceBindingPg.test.ts` (column, CHECK refusal, append-only UPDATE refusal, restart round-trip, audit/display agreement) runs in the CI postgres-integration job on PostgreSQL 16 and 17; hash-level tamper tests in `vaultBinding.test.ts`. Bounded residual: dual-form acceptance means adding a kind to a legacy no-kind record is not hash-detectable (identical shape to a genuine Phase-2-window record); PostgreSQL append-only trigger is the compensating control, and Phase-2+ seals carry the kind in the audit log. |
 | CT-UX-006b | P3 | Ingest mismatch check uses only the first extracted reference → spurious 422 when a document mentions a policy ref before its claim ref (fail-closed friction) | **Closed (Phase 2).** `evaluateIngestReferenceBinding` judges every extracted reference: selected claim must be the only distinct claim-like ref; policy-only documents must name the selected claim's own policy; multiple distinct claims refused as ambiguous (422 `reason: ambiguous_claim_references`). `suggested_case_ref` now prefers the first claim-like ref. HTTP-proven (policy-first 201, ambiguous 422) in `crossTenantEvidenceE2E.test.ts`. Mutation-checked. |
 | CT-UX-006c | P3 | Vault case filter lists policy-bound consent items as pseudo-cases (options from every distinct `case_ref`) | **Closed (Phase 2).** Filter options and ledger rows now carry the namespace label — `Claim-linked`, `Policy-linked (consent)`, `Synthetic test evidence` (`evidenceBindingKind`/`evidenceBindingLabel`, sealed `binding_kind` preferred, workspace books as fallback). Option values and filtering unchanged; no redesign. Component test in `EvidenceVaultView.test.ts`. |
 | CT-SEC-001 | P2 | Transitive `minimatch` moderate advisories (GHSA-69rp-mmxg-f33g family) remain after non-force `npm audit fix` | **Closed (Phase 2).** Tree analysis: `eslint` (a production dependency) → `@eslint/config-array`/`typescript-estree` → `minimatch@11.0.12` + `@isaacs/nonrecursive-glob-match@1.1.0`; the `exceljs` copies (3.1.5/5.1.9) are outside the advisory ranges and untouched. Non-force `npm audit fix`/`npm update` changed nothing (their ranges already allow patched releases but npm will not move transitive pins unprompted); smallest safe step applied: one scoped override `minimatch@^11.0.0 → ^11.0.31` in `package.json` (+ lockfile). Patched: minimatch 11.0.31, `@isaacs/nonrecursive-glob-match` 1.1.14. Fresh `npm ci` + `npm audit` (prod and full): **0 vulnerabilities**. No `--force`, no direct-dependency additions. |
@@ -36,6 +37,31 @@ P2 medium · P3 enhancement/debt. Status reflects verification this pass._
   lockfile clean; `npm audit` prod + full **0 vulnerabilities**. Both new
   guards mutation-checked (forced-open classifier and forced-ok ingest
   evaluator each fail their tests; restored green).
+
+## Fixed in Phase 2.1 (evidence metadata integrity)
+
+- **CT-UX-006d** — `binding_kind` persistence + chain integrity (see table).
+  Migration 022 is additive and idempotent (runs on every store start via
+  `CORE_STORE_MIGRATIONS`); pre-existing rows stay NULL and verify as legacy
+  v1 hashes. New seals hash the v2 canonical form (`v:2` + `binding_kind`);
+  verification accepts v2-or-v1 for kind-bearing records and v1-only for
+  legacy records, so no history was invalidated or silently rehashed.
+  Rollback: an older binary against a migrated database inserts NULL kinds
+  (explicit column list) and still verifies — the column is inert to it.
+- Evidence this pass: `vaultBinding.test.ts` (alter/remove kind invalidates a
+  v2 seal; hand-computed legacy v1 verifies bit-for-bit; Phase-2-window
+  record verifies; mixed legacy+v2 chain verifies);
+  `server/evidenceBindingPg.test.ts` for PostgreSQL 16/17 CI; local
+  real-engine restart proof (PGlite harness, temp-only, not shipped): kinds
+  `claim/policy/synthetic` restored after restart, chain valid, audit
+  `binding_kind` agrees, 6 legacy seed rows remain kind-less and verifiable.
+  Measured: full suite **3237/3224/0/13** (PG test skipped locally by
+  design), ci-gates **493/493** after manifest refresh, tsc clean,
+  ESLint 0 errors, `npm audit` 0. **Closed on CI evidence:** PR #188
+  run 52952000574 — test, mock-data and postgres-integration (16 and 17,
+  including `evidenceBindingPg.test.ts`) all pass. Attempt 1 failed only
+  at `npm ci` in the test job (transient registry error; both PG jobs
+  installed the same lockfile successfully); attempt 2 fully green.
 
 ## Explicitly not found
 
