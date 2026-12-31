@@ -119,7 +119,14 @@ jobs:
       - name: Connector claims survive a server restart with an empty data folder on PostgreSQL ${{ matrix.postgres }}
         env:
           CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
-        run: npx tsx --test server/connectorRestart.test.ts server/evidenceBindingPg.test.ts server/evidenceOriginalsPg.test.ts
+        # TAP to a file plus ::error annotations: step stdout is not retained, annotations are.
+        run: |
+          set +e
+          node node_modules/tsx/dist/cli.mjs --test --test-reporter=tap server/connectorRestart.test.ts server/evidenceBindingPg.test.ts server/evidenceOriginalsPg.test.ts > pg-tests.tap 2>&1
+          code=$?
+          node scripts/ci-failure-annotations.mjs pg-tests.tap
+          tail -n 30 pg-tests.tap
+          exit $code
 
   mock-data-generator:
     runs-on: ubuntu-latest
