@@ -6,7 +6,11 @@
 // gateway talks only to that insurer's copy, server to server, with that insurer's secret.
 //
 // What the gateway guarantees:
-//  - Synthetic data only: refuses on an insurer-data host (the release gate stays BLOCKED).
+//  - The tenant always comes from the verified sign-in; case context is built by that
+//    tenant's own store. An insurer workspace is answered from that workspace's own
+//    claims through its own Assistant copy (or, when no copy exists and the insurer's
+//    administrator has switched model answers on, a redrafted model prompt — see
+//    redact.ts: person-bearing fields never reach a model).
 //  - Bots only propose. Every step that would send, pay, hold, contact or change a claim is
 //    stored as "awaiting approval"; approving records the decision and executes nothing.
 //  - Chat text never goes to stdout/stderr. It is kept in this insurer's audit ledger only.
@@ -28,6 +32,8 @@ import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRu
 import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from '../aiDraft';
+import { redactCaseContext } from './redact';
+import { redactPii } from '../../src/lib/voice/piiRedact';
 import { insurerData, syntheticData } from '../dataMode';
 import { personKey } from '../userRateLimit';
 
@@ -61,12 +67,11 @@ export interface TenantService { tenant: string; origin: string; secret: string 
 
 /** Reads CLAIMTRACE_ASSISTANT_URL_<TENANT> and CLAIMTRACE_ASSISTANT_SECRET_<TENANT>. */
 export function serviceFor(tenant: string, env: NodeJS.ProcessEnv): TenantService | null {
-  // A configured bot service is a synthetic station unless the workspace is synthetic:
-  // in a real insurer workspace only a locally hosted, insurer-approved model may answer
-  // (the in-process draft path checks aiDraftReady, which stays closed until the server's
-  // own security gate passes). Synthetic bot services are therefore stopped here instead
-  // of silently answering insurer data with sample replies.
-  if (insurerData(env) && !syntheticData(env)) return null;
+  // Per-insurer Assistant copy: configured per tenant (URL + secret), stamped to that
+  // tenant's storage, and fed only that tenant's own case context from its store — in
+  // synthetic and insurer workspaces alike. A tenant with no configured copy gets null
+  // and the gateway refuses (or uses the gated model-draft path when the insurer's
+  // administrator has switched model answers on).
   if (!TENANT_RE.test(tenant)) return null;
   const key = tenant.toUpperCase();
   const rawUrl = String(env[`CLAIMTRACE_ASSISTANT_URL_${key}`] ?? '').trim();
@@ -107,10 +112,10 @@ export class AssistantLedger {
     fs.writeFileSync(path.join(this.dir, 'proposals.json'), JSON.stringify(list.slice(-500)), { mode: 0o600 });
   }
   /** Small named records next to the ledger (schedules, paused registers). */
-  readMeta<T>(name: 'schedules' | 'paused-registers', empty: () => T): T {
+  readMeta<T>(name: 'schedules' | 'paused-registers' | 'model-settings', empty: () => T): T {
     try { return JSON.parse(fs.readFileSync(path.join(this.dir, `${name}.json`), 'utf8')) as T; } catch { return empty(); }
   }
-  writeMeta(name: 'schedules' | 'paused-registers', v: unknown): void {
+  writeMeta(name: 'schedules' | 'paused-registers' | 'model-settings', v: unknown): void {
     fs.writeFileSync(path.join(this.dir, `${name}.json`), JSON.stringify(v), { mode: 0o600 });
   }
   /** Register-check screenshots, in this insurer's own folder. The name is checked, then the resolved path must stay inside. */
@@ -185,6 +190,17 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     return { tenant, ledger: new AssistantLedger(deps.dataDir, tenant) };
   };
 
+  // Model answers (the AI-draft path) are OFF per workspace until that insurer's own
+  // administrator turns them on. Deterministic answers from the insurer's own copy are
+  // not model answers and are unaffected. Default deny: anything but an explicit
+  // stored `enabled: true` counts as off.
+  const modelAnswersOn = (ledger: AssistantLedger): boolean =>
+    ledger.readMeta<{ enabled?: unknown }>('model-settings', () => ({})).enabled === true;
+  const canToggleModel = (req: express.Request): boolean => {
+    const accountRole = String(authUserOf(req)?.user?.role ?? '');
+    return accountRole === 'insurer_admin' || deps.actor(req).role === 'head_of_forensics';
+  };
+
   // Server-to-server call to this insurer's own copy, with this insurer's secret. Nothing else.
   const callService = async (svc: { origin: string; secret: string }, tenant: string, p: string, body?: unknown, timeoutMs = 30_000) => {
     const r = await doFetch(`${svc.origin}${p}`, {
@@ -219,10 +235,12 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const svc = serviceFor(s.tenant, env);
     let list: BotList | null = null;
     if (on && svc) { try { list = await botList(svc, s.tenant, 3_000); } catch { list = null; } }
-    const ai = !svc && aiDraftReady(env).ready && authUserOf(req)?.via === 'token';
+    const modelOn = modelAnswersOn(s.ledger);
+    const ai = !svc && modelOn && aiDraftReady(env).ready && authUserOf(req)?.via === 'token';
     res.json({
       available: on && (!!svc || ai),
-      reason: !on ? 'switched_off' : !svc && !ai ? 'not_set_up_for_your_organisation' : null,
+      reason: !on ? 'switched_off' : !svc && !ai ? (modelOn ? 'not_set_up_for_your_organisation' : 'model_off') : null,
+      model_answers: { enabled: modelOn, can_toggle: canToggleModel(req) },
       // assistant_service: this insurer's own Assistant copy. ai_model: the AI connection writes a draft for human review.
       engine: !on ? null : svc ? 'assistant_service' : ai ? 'ai_model' : null,
       setup_hint: on && !svc && !ai ? 'An administrator sets up the AI connection (Admin, AI connection) or this organisation\'s own Assistant copy. See docs/ops/GO-LIVE-MULTI-INSURER.md.' : null,
@@ -234,6 +252,20 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       service_reachable: list !== null,
       label: dataLabel(),
     });
+  });
+
+  // Model answers switch: only this insurer's administrator (or head of forensics desk role).
+  router.post('/model-toggle', async (req, res) => {
+    const s = scope(req, res); if (!s) return;
+    if (!canToggleModel(req)) return res.status(403).json({ error: 'Only your organisation\'s administrator can turn model answers on or off.', code: 'ROLE_NOT_ALLOWED' });
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled;
+    if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'Say whether model answers should be on (true) or off (false).', code: 'BAD_TOGGLE' });
+    const actor = deps.actor(req);
+    s.ledger.writeMeta('model-settings', { enabled });
+    const at = now().toISOString();
+    s.ledger.append({ at, tenant: s.tenant, user: actor.userId, role: actor.role, type: 'model_toggle', outcome: enabled ? 'model_answers_on' : 'model_answers_off', executed: false });
+    await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: enabled ? 'ASSISTANT_MODEL_ON' : 'ASSISTANT_MODEL_OFF', object_type: 'assistant_settings', object_id: s.tenant, details: { enabled, executed: false } });
+    res.json({ model_answers: { enabled, can_toggle: true }, label: dataLabel() });
   });
 
   // Bots: everyone signed in sees the list (to chat); the buttons depend on the person's role.
@@ -287,6 +319,11 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const actor = deps.actor(req);
     if (!assistantSwitchOn(env)) return res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' });
     const svc = serviceFor(s.tenant, env);
+    // No deterministic copy: only a model could answer, and model answers are off
+    // per workspace until that insurer's administrator turns them on. Plain refusal,
+    // never a silent fallback.
+    // (A caller with no sign-in token falls through: the draft door itself refuses them 401.)
+    if (!svc && !modelAnswersOn(s.ledger) && authUserOf(req)?.via === 'token') return res.status(503).json({ error: 'Model answers are switched off for your organisation. An insurer administrator can turn them on in the Assistant.', code: 'MODEL_OFF' });
     if (!svc && !aiDraftReady(env).ready) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet. An administrator sets up the AI connection in Admin, AI connection.', code: 'NOT_SET_UP' });
     if (!limiter.allow(`${s.tenant}:${actor.userId}`)) return res.status(429).json({ error: 'Too many questions. Wait a few minutes.', code: 'RATE_LIMIT' });
     const caseId = String(req.body?.case_id ?? '');
@@ -301,6 +338,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     // synthetic_only here is the store's own case-context marker (getClaimAgentContext always sets it);
     // a context not built by ClaimTrace's store is refused. The data-mode gate is in scope() above.
     if (ctx?.synthetic_only !== true) return res.status(403).json({ error: 'Case context must come from ClaimTrace.', code: 'CONTEXT_NOT_FROM_STORE' });
+    ctx = { ...ctx, data_mode: insurerData(env) ? 'insurer' : 'synthetic' };
     if (task === 'find_connections' && deps.peers) {
       // Only the four fields the connections check needs, from this insurer's own sample book.
       ctx = { ...ctx, peers: deps.peers(req).slice(0, 500).map((p) => ({ claim_id: String(p.claim_id), parlour_name: p.parlour_name, certifier_cluster_id: p.certifier_cluster_id ?? null, avs_r_status: p.avs_r_status })) };
@@ -321,14 +359,21 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       if (!signed) return res.status(401).json({ error: 'Sign in to get an AI draft.', code: 'SIGN_IN_REQUIRED' });
       if (signed.tenant_id !== s.tenant) return res.status(403).json({ error: 'No organisation on this sign-in.', code: 'TENANT_MISMATCH' });
       const who = room ? 'the ClaimTrace team (an investigator, a claims manager and a compliance officer, one short paragraph each)' : 'the ClaimTrace Assistant';
-      const prompt = [`You are ${who}, helping a claims reviewer at a South African funeral insurer. Synthetic data only.`,
-        'Write a short draft for a person to review: indicators to look at, innocent explanations, and the next human check. Do not decide the claim, accuse anyone or invent checks that were not run.',
+      // Redaction before the model: person-bearing fields withheld structurally, then
+      // free-text patterns (with the collected names) masked. The audit trail records
+      // what was withheld and the hash of exactly what the model received — never names.
+      const { context: modelCtx, redaction } = redactCaseContext(ctx);
+      const redactionSummary = { fields_withheld: redaction.fields_withheld, by_category: redaction.by_category };
+      const modelSaw = { ...saw, context_sha256: sha256(JSON.stringify(modelCtx)), redaction: redactionSummary };
+      const rawPrompt = [`You are ${who}, helping a claims reviewer at a South African funeral insurer. ${insurerData(env) ? 'Answer only from the case record provided.' : 'Synthetic data only.'}`,
+        'Write a short draft for a person to review: indicators to look at, innocent explanations, and the next human check. Do not decide the claim, accuse anyone or invent checks that were not run. Never invent a value; say plainly what is missing.',
         `Task: ${TASKS[task].label}. Question: ${question}`,
-        `Case ${caseId}: ${JSON.stringify(ctx).slice(0, 8000)}`].join('\n');
+        `Case ${caseId}: ${JSON.stringify(modelCtx).slice(0, 8000)}`].join('\n');
+      const prompt = redactPii(rawPrompt, { names: redaction.names }).redacted;
       try {
         const draft = await draftForSignedIn(req, prompt, deps.modelReply, env);
-        s.ledger.append({ ...base, type: 'ai_draft', question, saw, provider: draft.provider, model: draft.model, reply_sha256: sha256(draft.text), outcome: 'drafted', executed: false });
-        await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_AI_DRAFT', object_type: 'claim', object_id: caseId, details: { task, room, model: draft.model, executed: false } });
+        s.ledger.append({ ...base, type: 'ai_draft', question, saw: modelSaw, redaction: redactionSummary, provider: draft.provider, model: draft.model, reply_sha256: sha256(draft.text), outcome: 'drafted', executed: false });
+        await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_AI_DRAFT', object_type: 'claim', object_id: caseId, details: { task, room, model: draft.model, provider: draft.provider, redaction: redactionSummary, data_scope: modelSaw, executed: false } });
         return res.json({
           answers: [{ bot: { id: room ? 'claimtrace-team' : CLAIMTRACE_ASSISTANT_BOT.id, name: room ? 'ClaimTrace team' : CLAIMTRACE_ASSISTANT_BOT.name }, reply: draft.text, indicators: [], sources: [], stand_in: false, ai: true, label: AI_DRAFT_LABEL, provider: draft.provider, model: draft.model }],
           room, engine: 'ai_model', proposals: [], label: dataLabel(),
@@ -385,7 +430,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       }
       if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
       s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
-      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
+      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, model: lead.stand_in ? 'deterministic rules (no model)' : String(raw.backend ?? 'assistant copy'), backend: String(raw.backend ?? ''), data_scope: saw, data_mode: ctx.data_mode ?? null, executed: false } });
       res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, pausedSet(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: dataLabel() });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
@@ -560,6 +605,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
         let ctx: CaseContext;
         try { ctx = deps.caseContext(fakeReq, caseId); } catch { continue; }
         if (ctx?.synthetic_only !== true) continue;
+        ctx = { ...ctx, data_mode: insurerData(env) ? 'insurer' : 'synthetic' };
         if (sch.task === 'find_connections' && deps.peers) ctx = { ...ctx, peers: deps.peers(fakeReq).slice(0, 500).map((p) => ({ claim_id: String(p.claim_id), parlour_name: p.parlour_name, certifier_cluster_id: p.certifier_cluster_id ?? null, avs_r_status: p.avs_r_status })) };
         const r = await callService(svc, tenant, '/v1/ask', { bot_id: bot.id, actor: { id: scheduleActorId(sch.schedule_id), role: sch.created_role }, task: sch.task, question: TASKS[sch.task].question, case_context: ctx });
         if (!r.ok) throw new PolicyViolation(typeof r.json.code === 'string' ? r.json.code : 'SERVICE_UNAVAILABLE', 'Refused.');

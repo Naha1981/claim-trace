@@ -178,8 +178,15 @@ test('gateway: each insurer reaches only its own copy; proposals and audit never
 test('gateway: an insurer with no copy of its own gets nothing, not someone else\'s', async () => {
   const r = await rig();
   try {
+    // No copy and model answers off by default: plain MODEL_OFF refusal, nothing reaches any copy.
     const res = await r.call('POST', '/ask', 'ten_third|head_of_forensics|usr_c1', { case_id: 'SYN-CLM-001', question: 'hello' });
-    assert.equal(res.status, 503); assert.equal(res.json.code, 'NOT_SET_UP');
+    assert.equal(res.status, 503); assert.equal(res.json.code, 'MODEL_OFF');
+    assert.equal(r.calls.ten_demo + r.calls.ten_other, 0);
+    // Its own administrator switches model answers on; still no copy/connection -> NOT_SET_UP.
+    const on = await r.call('POST', '/model-toggle', 'ten_third|insurer_admin|usr_c_admin', { enabled: true });
+    assert.equal(on.status, 200, on.text); assert.equal(on.json.model_answers.enabled, true);
+    const res2 = await r.call('POST', '/ask', 'ten_third|head_of_forensics|usr_c1', { case_id: 'SYN-CLM-001', question: 'hello' });
+    assert.equal(res2.status, 503); assert.equal(res2.json.code, 'NOT_SET_UP');
     assert.equal(r.calls.ten_demo + r.calls.ten_other, 0);
   } finally { await r.close(); }
   assert.equal(serviceFor('ten_demo', { CLAIMTRACE_ASSISTANT_URL_TEN_DEMO: 'http://x:1', CLAIMTRACE_ASSISTANT_SECRET_TEN_DEMO: 'short' }), null, 'a weak secret is not accepted');
@@ -223,10 +230,9 @@ test('gateway: sign-in required, insurer data needs a signed-in person, an unkno
   const real = await rig({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
   try {
     assert.equal((await real.call('POST', '/ask', null, { case_id: 'SYN-CLM-001', question: 'hi' })).status, 401, 'insurer data: signed out is refused');
-    // Insurer workspaces: the synthetic bot service no longer answers (serviceFor is
-    // synthetic-only) and no in-process draft is configured in this rig, so the ask is
-    // refused 503 NOT_SET_UP before anything reaches a stand-in service.
-    const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 503, x.text); assert.equal(x.json.code, 'NOT_SET_UP'); assert.equal(real.calls.ten_demo, 0);
+    // Insurer workspace WITH its own configured copy: the copy answers from this
+    // tenant's own store context (never another tenant's, never a sample snapshot).
+    const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 200, x.text); assert.equal(real.calls.ten_demo, 1); assert.equal(real.calls.ten_other, 0);
   } finally { await real.close(); }
   const unknown = await rig({ env: { CLAIMTRACE_DATA_MODE: 'live' } });
   try { const x = await unknown.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 403); assert.equal(x.json.code, 'DATA_MODE_INVALID'); assert.equal(unknown.calls.ten_demo, 0); } finally { await unknown.close(); }
@@ -254,21 +260,26 @@ test('chat text never reaches stdout or stderr (what Render shows), on success o
 });
 
 
-test('insurer mode cannot reach sample Assistant bots or run a scheduled stand-in', async () => {
+test('insurer mode: own copy answers and schedules draft from own claims; a tenant without a copy gets plain refusals', async () => {
   const r = await rig({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
   try {
+    // ten_demo HAS its own configured copy: bots and asks run against it, on ten_demo's context.
     const bots = await r.call('GET', '/bots', MANAGER_A);
-    assert.equal(bots.status, 503);
-    assert.equal(bots.json.code, 'NOT_SET_UP');
-    const ask = await r.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'Summarise this sample claim.' });
-    assert.equal(ask.status, 503);
-    assert.equal(ask.json.code, 'NOT_SET_UP');
+    assert.equal(bots.status, 200, bots.text);
+    const ask = await r.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'Summarise this claim.' });
+    assert.equal(ask.status, 200, ask.text);
+    assert.equal(r.calls.ten_demo, 1); assert.equal(r.calls.ten_other, 0);
     const created = await r.call('POST', '/schedules', MANAGER_A, { task: 'check_claim', case_ids: ['SYN-CLM-001'], cadence: 'daily' });
     assert.equal(created.status, 201, created.text);
     const id = created.json.schedule.schedule_id as string;
     const run = await r.call('POST', `/schedules/${id}/run`, MANAGER_A);
-    assert.equal(run.status, 409);
-    assert.equal(run.json.code, 'ASSISTANT_OFF');
-    assert.deepEqual(r.calls, { ten_demo: 0, ten_other: 0 }, 'no insurer-mode action reached either synthetic Assistant service');
+    assert.equal(run.status, 200, run.text);
+    assert.equal(run.json.executed, false, 'a scheduled run only drafts cards for a person');
+    // ten_third has NO configured copy: bots refuse NOT_SET_UP, asks refuse MODEL_OFF (its admin has not switched models on).
+    const bots3 = await r.call('GET', '/bots', 'ten_third|insurer_admin|usr_c1');
+    assert.equal(bots3.status, 503); assert.equal(bots3.json.code, 'NOT_SET_UP');
+    const ask3 = await r.call('POST', '/ask', 'ten_third|head_of_forensics|usr_c1', { case_id: 'SYN-CLM-001', question: 'Summarise this claim.' });
+    assert.equal(ask3.status, 503); assert.equal(ask3.json.code, 'MODEL_OFF');
+    assert.equal(r.calls.ten_other, 0, 'nothing reached another insurer\'s copy');
   } finally { await r.close(); }
 });

@@ -20,7 +20,10 @@ export interface CaseContext {
   related_recovery_cases: unknown[];
   adapters: unknown[];
   peers?: PeerCase[];
+  /** Provenance marker: built by the signed-in tenant's own store (never supplied by a client). */
   synthetic_only: true;
+  /** Which data the context came from; wording follows it. Absent = synthetic (older callers/tests). */
+  data_mode?: 'synthetic' | 'insurer';
 }
 
 /** The six big task buttons, plus a free question. */
@@ -200,7 +203,7 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
       // ClaimTrace's deadline calculator needs valid dates; refuse politely instead of hanging.
       const validDate = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v));
       if (!validDate(claim.submitted_at) || (claim.has_dispute_notice === true && !validDate(claim.dispute_opened_at))) {
-        return { reply: `Sample case ${claim.claim_id} is missing a date ClaimTrace needs (submitted or dispute date). Fix the case record, then ask again.`, indicators: [], sources: [], proposed_steps: [], stand_in: true };
+        return { reply: `${ctx.data_mode === 'insurer' ? 'Case' : 'Sample case'} ${claim.claim_id} is missing a date ClaimTrace needs (submitted or dispute date). Fix the case record, then ask again.`, indicators: [], sources: [], proposed_steps: [], stand_in: true };
       }
       const bot = input.bot ?? botById(input.botId) ?? CLAIMTRACE_ASSISTANT_BOT;
       const task: TaskId = isTask(input.task) ? input.task : 'ask';
@@ -213,9 +216,9 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
       if (bot.special === 'privacy') {
         const fields = Object.keys(claim).length;
         const lines = [
-          `${id}: this answer used ${fields} fields of one sample case, ${ctx.related_evidence.length} document record(s) and ${ctx.related_policies.length} policy record(s).`,
+          `${id}: this answer used ${fields} fields of ${ctx.data_mode === 'insurer' ? 'one case in this workspace' : 'one sample case'}, ${ctx.related_evidence.length} document record(s) and ${ctx.related_policies.length} policy record(s).`,
           'Nothing left ClaimTrace: no AI model, no outside service, nothing sent.',
-          'Bureau checks are simulated in this sample, not live.',
+          ctx.data_mode === 'insurer' ? 'Bureau checks are as recorded on this case.' : 'Bureau checks are simulated in this sample, not live.',
         ];
         return { reply: [...lines, general].filter(Boolean).join('\n'), indicators: lines.slice(1), sources: [], proposed_steps: [], stand_in: true };
       }
@@ -254,7 +257,7 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
             sameDoctor.length ? `Same certifying doctor group (${doctor}) as ${sameDoctor.join(', ')}.` : '',
             sameParlour.length ? `Same parlour (${String(claim.parlour_name)}) as ${sameParlour.join(', ')}.` : '',
           ].filter(Boolean);
-          return done([`${id}: ${links.length ? `${links.length} connection(s) in the sample book.` : 'no shared doctor or parlour in the sample book.'}`, ...links, links.length ? 'Shared links are common and often innocent. Look at them together before deciding anything.' : ''], [], links);
+          return done([`${id}: ${links.length ? `${links.length} connection(s) in ${ctx.data_mode === 'insurer' ? 'this workspace' : 'the sample book'}.` : `no shared doctor or parlour in ${ctx.data_mode === 'insurer' ? 'this workspace' : 'the sample book'}.`}`, ...links, links.length ? 'Shared links are common and often innocent. Look at them together before deciding anything.' : ''], [], links);
         }
         case 'verify_professional': {
           const steps: Step[] = [];
@@ -270,7 +273,7 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
           const docs = ctx.related_evidence as Array<{ evidence_id?: string; title?: string; evidence_tag?: string }>;
           const lines = docs.slice(0, 5).map((d) => `${d.evidence_id ?? 'Document'}: ${d.title ?? 'untitled'}${d.evidence_tag ? ` (${d.evidence_tag})` : ''}.`);
           const docFindings = b.findings.filter((f) => /BI1663|VAULT|VISUAL/.test(f.reason_code)).map(plainIndicator);
-          return done([`${id}: ${docs.length ? `${docs.length} document(s) on this case.` : 'no documents attached to this sample case.'}`, ...lines, ...docFindings], [], docFindings);
+          return done([`${id}: ${docs.length ? `${docs.length} document(s) on this case.` : `no documents attached to this ${ctx.data_mode === 'insurer' ? '' : 'sample '}case.`}`, ...lines, ...docFindings], [], docFindings);
         }
         case 'draft_letter': {
           const steps: Step[] = stepsFrom(full, claim).filter((s) => s.kind === 'send');
@@ -291,7 +294,7 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
         case 'ask':
         default: {
           return done([
-            `${id}: ${indicators.length ? `${indicators.length} indicator(s) to look at.` : 'no indicators in the sample data.'}`,
+            `${id}: ${indicators.length ? `${indicators.length} indicator(s) to look at.` : ctx.data_mode === 'insurer' ? 'no indicators in this case.' : 'no indicators in the sample data.'}`,
             ...indicators.slice(0, 4).map((x) => `• ${x}`),
             `Next step for a person: ${b.suggested_next_human_step}`,
           ], stepsFrom(full, claim));
