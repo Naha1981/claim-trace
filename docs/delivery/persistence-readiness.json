@@ -1109,7 +1109,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "42ae011af0101dda01273b8e0c8cd1e7a851c99ade52acae59a044c6eb2e1d6b",
-    "server.ts": "72cb5988fced0e77ecd2e4e47677c68476ef698cf124b7939bdaf1c8744e8833",
+    "server.ts": "dc091fc65fd2489f3a921d97e20ea27d6abf30226bd52fc9033d660c6de492a5",
     "server/agentsApi.ts": "4a696217b48f9379afc82594fdaf68168cfb89a76ec7e50377c2ee368954bdc5",
     "server/auth.ts": "9cb28387d3512eda510f71fcbda22aba1c9c2e9db7049d0d03fd076545a2a0d6",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
