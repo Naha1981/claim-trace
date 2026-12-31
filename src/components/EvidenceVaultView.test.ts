@@ -46,7 +46,7 @@ const propertyItem = item({ evidence_id: 'EVD-9003', case_ref: 'SYN-RC-004', tit
 const DEMO_REFS = ['SYN-CLM-001', 'SYN-CLM-002', 'SYN-CLM-003'];
 
 let seq = 0;
-async function mount(o: { items: EvidenceItemRecord[]; allowedClaimRefs: string[]; claimRef?: string }) {
+async function mount(o: { items: EvidenceItemRecord[]; allowedClaimRefs: string[]; claimRef?: string; consentPolicies?: Array<{ policy_id: string }> }) {
   const { EvidenceVaultView } = await import('./EvidenceVaultView');
   const { createRoot } = await import('react-dom/client');
   const container = dom.window.document.createElement('div');
@@ -56,6 +56,7 @@ async function mount(o: { items: EvidenceItemRecord[]; allowedClaimRefs: string[
   await act(async () => root.render(React.createElement(EvidenceVaultView, {
     items: o.items, verification: verification(o.items.length), tamperSimulated: false,
     activeRole: 'head_of_forensics', onRefresh: async () => {}, allowedClaimRefs: o.allowedClaimRefs, claimRef: o.claimRef,
+    consentPolicies: o.consentPolicies ?? [],
   })));
   await flush();
   const click = async (testid: string) => {
@@ -210,4 +211,28 @@ test('custody metadata & examination output hash render on ingested items', asyn
   } finally {
     await f.close();
   }
+});
+
+test('CT-UX-006c: ledger rows and the case filter name each reference namespace', async () => {
+  await setPreview(false);
+  const f = await mount({
+    items: [
+      item({ evidence_id: 'EVD-B1', case_ref: 'INS-001', title: 'Claim note' }),
+      item({ evidence_id: 'EVD-B2', case_ref: 'POL-900', title: 'Consent response', binding_kind: 'policy' }),
+      item({ evidence_id: 'EVD-B3', case_ref: 'SYN-RC-004', title: 'Synthetic trace', binding_kind: 'synthetic' }),
+    ],
+    allowedClaimRefs: ['INS-001'],
+    consentPolicies: [{ policy_id: 'POL-900' }],
+  });
+  try {
+    const badges = [...f.container.querySelectorAll('[data-testid="vault-binding-kind"]')].map((el) => el.textContent?.trim());
+    assert.deepEqual([...badges].sort(), ['Claim-linked', 'Policy-linked (consent)', 'Synthetic test evidence']);
+    const options = [...f.container.querySelectorAll('#vault-filter option')].map((o) => o.textContent?.trim());
+    assert.ok(options.includes('Claim-linked · INS-001'), options.join(' | '));
+    assert.ok(options.includes('Policy-linked (consent) · POL-900'), options.join(' | '));
+    assert.ok(options.includes('Synthetic test evidence · SYN-RC-004'), options.join(' | '));
+    // Option values stay the bare references, so filtering is unchanged.
+    const values = [...f.container.querySelectorAll('#vault-filter option')].map((o) => (o as HTMLOptionElement).value);
+    assert.deepEqual(values.sort(), ['ALL', 'INS-001', 'POL-900', 'SYN-RC-004'].sort());
+  } finally { await f.close(); }
 });

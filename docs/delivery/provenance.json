@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "4392aa4191c356866b0bb28a70d7840bbf4edb89d57f5fc2a9ad30a213869a28",
-      "lockfile_sha256": "11f260793a51decec25771de4ed9ffc80c16bbc0951e6691a285629c782bd415",
-      "package_records": 894,
+      "manifest_sha256": "5a5322191a7535dac6b7de255e541beea6845a3b2cf7f78399405e9a4bdf7c03",
+      "lockfile_sha256": "6ecbd3ad7337ef4fdc40b719aff74929fec49219e3411b5decf76f4df2827a59",
+      "package_records": 896,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",

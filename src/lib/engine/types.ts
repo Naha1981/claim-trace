@@ -275,10 +275,20 @@ export interface ConsentPolicyEvaluation {
   disputed_fields: ConsentFactField[];
 }
 
+/**
+ * How an evidence record's `case_ref` binds to this workspace: a claim in the
+ * workspace book ('claim'), a consent policy ('policy'), or an explicitly
+ * authorised synthetic test reference ('synthetic'). Recorded at seal time by
+ * the store-level binding guard (server/evidenceClaimBinding.ts); older
+ * records without it are classified from the workspace books on read.
+ */
+export type EvidenceBindingKind = 'claim' | 'policy' | 'synthetic';
+
 export interface EvidenceItemRecord {
   evidence_id: string;
   org_id: string;
   case_ref: string;
+  binding_kind?: EvidenceBindingKind;
   title: string;
   content_summary: string;
   evidence_tag: EvidenceTag;

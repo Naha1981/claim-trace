@@ -12,6 +12,7 @@ import { verifiedPostgresConfig } from './postgresTransport';
 import { survivePoolErrors } from './pgPoolErrors';
 import { writeLocalSnapshot } from './localSnapshotFile';
 import { cloneCommandData } from './storeCommandData';
+import { classifyEvidenceBinding, type EvidenceBindingDeclaration } from './evidenceClaimBinding';
 import {
   buildSeedEvidenceVault,
   COMPLIANCE_GUARDRAILS,
@@ -2098,6 +2099,14 @@ export class NahaShieldStore {
     attachment_meta?: EvidenceItemRecord['attachment_meta'];
     /** Retained original document bytes, hash-checked before storage. */
     original_bytes?: Uint8Array;
+    /**
+     * CT-UX-006a defence in depth: the caller declares how `case_ref` binds
+     * (claim in this workspace / consent policy in this workspace / explicitly
+     * authorised synthetic reference). Without a declaration the kind is
+     * inferred from this workspace's books; a reference in neither book is
+     * refused as orphan evidence. See server/evidenceClaimBinding.ts.
+     */
+    evidence_binding?: EvidenceBindingDeclaration;
   }): Promise<EvidenceItemRecord> {
     this.assertUsable();
     params = cloneCommandData(params);
@@ -2118,6 +2127,18 @@ export class NahaShieldStore {
           'Vault integrity failed closed: chain verification failed before append',
         );
       }
+
+      // CT-UX-006a: bind the reference to this workspace's own books (or an
+      // explicitly authorised synthetic reference) before sealing anything.
+      // Runs inside the append queue, after the integrity checks above, so a
+      // refused binding never writes an original or extends the chain.
+      const bindingKind = classifyEvidenceBinding({
+        caseRef: params.case_ref,
+        declaredKind: params.evidence_binding?.kind ?? null,
+        workspaceClaimVerified: params.evidence_binding?.workspaceClaimVerified,
+        currentClaimRefs: new Set(this.state.claims_preview.map((c) => c.claim_id)),
+        currentPolicyRefs: new Set(this.state.consent_policies.map((p) => p.policy_id)),
+      });
 
       const prev_chain_hash =
         this.state.evidence_items.length > 0
@@ -2148,6 +2169,7 @@ export class NahaShieldStore {
         evidence_id,
         org_id: this.state.org_id,
         case_ref: params.case_ref,
+        binding_kind: bindingKind,
         title: params.title,
         content_summary: params.content_summary,
         evidence_tag: params.evidence_tag,
@@ -2212,6 +2234,7 @@ export class NahaShieldStore {
         object_id: item.evidence_id,
         details: {
           case_ref: item.case_ref,
+          binding_kind: item.binding_kind,
           evidence_tag: item.evidence_tag,
           chain_hash: item.chain_hash,
         },
@@ -2338,6 +2361,7 @@ export class NahaShieldStore {
     if (this.state.tamper_backup_items === null) {
       evidenceItem = await this.appendEvidence({
         case_ref: policy.policy_id,
+        evidence_binding: { kind: 'policy' },
         title:
           params.outcome === 'duress'
             ? `Silent Duress Telemetry — ${policy.policy_id}`
@@ -3031,6 +3055,7 @@ export class NahaShieldStore {
           reviewEffectsStarted = true;
           const item = await this.appendEvidence({
             case_ref: proposal.claim_id,
+            evidence_binding: { kind: 'claim' },
             title: `${proposal.title} (Human Approved)`,
             content_summary: `${summary} [Human Reviewer Note: ${cleanNote}]`,
             evidence_tag: VALID_EVIDENCE_TAGS.has(tag) ? tag : 'Inference',

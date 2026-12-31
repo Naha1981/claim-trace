@@ -123,7 +123,7 @@ test('F4: 20 overlapping evidence appends with slow database writes keep one unb
     } };
     const before = store.getSnapshot().evidence_items.length;
     const items = await Promise.all(Array.from({ length: 20 }, (_, i) => store.appendEvidence({
-      case_ref: 'SYN-RACE', title: `Synthetic item ${i}`, content_summary: `Synthetic only ${i}`, evidence_tag: 'Inference',
+      case_ref: 'SYN-RACE', evidence_binding: { kind: 'synthetic' }, title: `Synthetic item ${i}`, content_summary: `Synthetic only ${i}`, evidence_tag: 'Inference',
       source_adapter: 'unit', uploader_id: 'synthetic', actor_role: 'head_of_forensics', access_authority: 'synthetic test',
     })));
     const ids = items.map((x) => x.evidence_id);
@@ -133,8 +133,8 @@ test('F4: 20 overlapping evidence appends with slow database writes keep one unb
     assert.equal(all.length, before + 20);
     assert.ok(verifyEvidenceChain(all).valid, 'chain still verifies');
     // A refused append does not block the queue.
-    await assert.rejects(store.appendEvidence({ case_ref: 'SYN', title: 't', content_summary: 'c', evidence_tag: 'Nope' as never, source_adapter: 'u', uploader_id: 's', actor_role: 'head_of_forensics', access_authority: 'a' }));
-    const after = await store.appendEvidence({ case_ref: 'SYN', title: 't', content_summary: 'c', evidence_tag: 'Inference', source_adapter: 'u', uploader_id: 's', actor_role: 'head_of_forensics', access_authority: 'a' });
+    await assert.rejects(store.appendEvidence({ case_ref: 'SYN', evidence_binding: { kind: 'synthetic' }, title: 't', content_summary: 'c', evidence_tag: 'Nope' as never, source_adapter: 'u', uploader_id: 's', actor_role: 'head_of_forensics', access_authority: 'a' }));
+    const after = await store.appendEvidence({ case_ref: 'SYN', evidence_binding: { kind: 'synthetic' }, title: 't', content_summary: 'c', evidence_tag: 'Inference', source_adapter: 'u', uploader_id: 's', actor_role: 'head_of_forensics', access_authority: 'a' });
     assert.ok(after.evidence_id);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

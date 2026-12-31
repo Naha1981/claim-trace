@@ -472,6 +472,7 @@ export default function App() {
           allowedClaimRefs={[...new Set([...(data.claims_preview ?? []).map((claim) => claim.claim_id), ...(routingDesk.data?.claims ?? []).map((c) => c.claim_ref)])]}
           claimRef={new URLSearchParams(search).get('claim') ?? undefined}
           claims={data.claims_preview ?? []}
+          consentPolicies={data.consent_policies ?? []}
           onNavigate={(r) => navigate(r as NavRoute)}
           onRefresh={() => loadState(activeRole)}
         />

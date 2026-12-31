@@ -1,4 +1,4 @@
-import { displayEvidenceTag, isSimulatedSource } from '../lib/engine/evidenceDisplay';
+import { displayEvidenceTag, evidenceBindingKind, evidenceBindingLabel, isSimulatedSource } from '../lib/engine/evidenceDisplay';
 import { useDataMode } from '../lib/uiSettings';
 import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
@@ -27,6 +27,8 @@ interface EvidenceVaultViewProps {
   allowedClaimRefs: string[];
   claimRef?: string;
   claims?: ClaimPreviewRecord[];
+  /** Consent policies in this workspace, so policy-linked evidence is labelled as such (CT-UX-006c). */
+  consentPolicies?: Array<{ policy_id: string }>;
   onNavigate?: (route: string) => void;
 }
 
@@ -47,6 +49,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   allowedClaimRefs,
   claimRef,
   claims = [],
+  consentPolicies = [],
   onNavigate,
 }) => {
   const insurerData = useDataMode() === 'insurer';
@@ -133,6 +136,22 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     const s = new Set(ledgerItems.map((i) => i.case_ref));
     return ['ALL', ...Array.from(new Set([...s, ...(claimRef ? [claimRef] : [])]))];
   }, [ledgerItems, claimRef]);
+
+  // CT-UX-006c: name each reference's namespace in the filter and on every
+  // row, so policy-linked consent evidence and synthetic test evidence are
+  // never read as claim evidence. Option values stay the bare references.
+  const claimRefSet = React.useMemo(
+    () => new Set([...allowedClaimRefs, ...claims.map((c) => c.claim_id)]),
+    [allowedClaimRefs, claims],
+  );
+  const policyRefSet = React.useMemo(
+    () => new Set(consentPolicies.map((p) => p.policy_id)),
+    [consentPolicies],
+  );
+  const bindingKindForRef = React.useCallback(
+    (ref: string) => evidenceBindingKind({ case_ref: ref }, claimRefSet, policyRefSet),
+    [claimRefSet, policyRefSet],
+  );
 
   const visibleItems = React.useMemo(() => {
     const filtered =
@@ -633,7 +652,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
               >
                 {uniqueCases.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {c === 'ALL' ? 'ALL' : `${evidenceBindingLabel(bindingKindForRef(c))} · ${c}`}
                   </option>
                 ))}
               </select>
@@ -677,6 +696,12 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                       <span className="text-slate-600">·</span>
                       <span className="font-mono text-emerald-300">
                         {item.case_ref}
+                      </span>
+                      <span
+                        data-testid="vault-binding-kind"
+                        className="px-2 py-0.5 rounded border border-slate-600 bg-slate-900 text-[13px] font-medium text-slate-200"
+                      >
+                        {evidenceBindingLabel(evidenceBindingKind(item, claimRefSet, policyRefSet))}
                       </span>
                       <span className="text-slate-600">·</span>
                       <span

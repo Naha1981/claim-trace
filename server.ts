@@ -110,6 +110,7 @@ import { verifyEvidenceChain } from './src/lib/engine/vault';
 import { assessConsentLocation } from './src/lib/engine/consentLocation';
 import {
   DEFAULT_INGESTION_SOFTWARE,
+  evaluateIngestReferenceBinding,
   finalizeEvidenceExamination,
   MAX_INGESTION_BYTES,
   processEvidencePayload,
@@ -364,6 +365,15 @@ async function startServer() {
       currentClaimRefs,
       workspaceClaimTenantId,
     });
+  };
+  // CT-UX-006a: true only when the route guard allowed the reference through
+  // the workspace-registry tenant path (claim known to the workspace registry,
+  // absent from this store's snapshot, owned by the signed-in tenant). The
+  // store-level guard accepts a declared claim on this proof alone.
+  const evidenceWorkspaceClaimVerifiedForRequest = (req: express.Request, caseRef: string): boolean => {
+    if (store.getSnapshot().claims_preview.some((claim) => claim.claim_id === caseRef)) return false;
+    const signedTenantId = authUserOf(req)?.user.tenant_id ?? null;
+    return Boolean(signedTenantId && workspaceStore.claims.get(caseRef)?.tenant_id === signedTenantId);
   };
   const healthMonitor = new InfrastructureHealthMonitor();
   // Warm up two initial real latency samples in the background so sparklines start with genuine trajectory data
@@ -1198,6 +1208,7 @@ async function startServer() {
     try {
       const item = await store.appendEvidence({
         case_ref: caseRef,
+        evidence_binding: { kind: 'claim', workspaceClaimVerified: evidenceWorkspaceClaimVerifiedForRequest(req, caseRef) },
         title: String(req.body?.title || ''),
         content_summary: String(req.body?.content_summary || ''),
         evidence_tag: req.body?.evidence_tag as EvidenceTag,
@@ -1314,11 +1325,21 @@ async function startServer() {
         processorVersion,
       });
 
-      const suggestedCaseRef = processed.suggested_case_ref?.trim();
-      if (suggestedCaseRef && suggestedCaseRef.toLowerCase() !== caseRef.toLowerCase()) {
+      // CT-UX-006b: judge every reference the document carries, not just its
+      // first. A policy reference mentioned before the claim reference no
+      // longer draws a spurious refusal; a different claim, several claims,
+      // or only another policy still fails closed with nothing sealed.
+      const referenceBinding = evaluateIngestReferenceBinding({
+        extractedRefs: processed.meta.extracted_refs ?? [],
+        selectedCaseRef: caseRef,
+        selectedClaimPolicyRef:
+          store.getSnapshot().claims_preview.find((claim) => claim.claim_id === caseRef)?.policy_ref ?? null,
+      });
+      if (!referenceBinding.ok) {
         res.status(422).json({
           error: 'The document reference does not match the selected claim. It has not been sealed.',
           code: 'CLAIM_REFERENCE_MISMATCH',
+          reason: referenceBinding.reason,
         });
         return;
       }
@@ -1329,6 +1350,7 @@ async function startServer() {
 
       const item = await store.appendEvidence({
         case_ref: caseRef,
+        evidence_binding: { kind: 'claim', workspaceClaimVerified: evidenceWorkspaceClaimVerifiedForRequest(req, caseRef) },
         title,
         content_summary: processed.extracted_summary,
         evidence_tag: req.body?.evidence_tag as EvidenceTag,
