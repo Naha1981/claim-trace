@@ -263,9 +263,77 @@ export function classifyInsuranceDocument(params: {
 
 export function extractInsuranceReferences(text: string): string[] {
   const matches =
-    text.match(/\b(?:SYN-RC-\d+|SYN-POL-\d+|CLM-[A-Z0-9-]+|POL-[A-Z0-9-]+)\b/g) ??
+    text.match(/\b(?:SYN-CLM-\d+|SYN-RC-\d+|SYN-POL-\d+|CLM-[A-Z0-9-]+|POL-[A-Z0-9-]+)\b/g) ??
     [];
   return Array.from(new Set(matches)).slice(0, 8);
+}
+
+/** Policy references name a policy, not a claim: POL-… and the synthetic SYN-POL-…. */
+export function isPolicyInsuranceReference(ref: string): boolean {
+  return /^(?:POL-|SYN-POL-)/i.test(ref.trim());
+}
+
+export function isClaimInsuranceReference(ref: string): boolean {
+  return !isPolicyInsuranceReference(ref);
+}
+
+/**
+ * The suggested claim for a freshly ingested document: the first claim-like
+ * extracted reference, so a document that mentions its policy reference
+ * before its claim reference still suggests the claim (CT-UX-006b). Falls
+ * back to the first extracted reference when the document names only
+ * policies, and to null when it names nothing.
+ */
+export function preferredSuggestedCaseRef(extractedRefs: readonly string[]): string | null {
+  return extractedRefs.find((ref) => isClaimInsuranceReference(ref)) ?? extractedRefs[0] ?? null;
+}
+
+export interface IngestReferenceBindingResult {
+  ok: boolean;
+  /** Why the seal was refused, when ok is false. */
+  reason: 'mismatched_claim_reference' | 'ambiguous_claim_references' | 'mismatched_policy_reference' | null;
+}
+
+/**
+ * Fail-closed check between the references a document itself carries and the
+ * claim the investigator selected (CT-UX-006b):
+ *
+ * - Claim-like references present: the selected claim must be the only
+ *   distinct claim-like reference named (case-insensitive). A different
+ *   claim, or several different claims, is refused — never sealed silently.
+ * - Only policy references present: one must be the selected claim's own
+ *   policy (`selectedClaimPolicyRef`), otherwise refused.
+ * - No references present: the explicit selection stands.
+ */
+export function evaluateIngestReferenceBinding(input: {
+  extractedRefs: readonly string[];
+  selectedCaseRef: string;
+  selectedClaimPolicyRef?: string | null;
+}): IngestReferenceBindingResult {
+  const selected = input.selectedCaseRef.trim().toLowerCase();
+  const uniqueByLower = new Map<string, string>();
+  for (const ref of input.extractedRefs) {
+    const trimmed = ref.trim();
+    if (trimmed && !uniqueByLower.has(trimmed.toLowerCase())) uniqueByLower.set(trimmed.toLowerCase(), trimmed);
+  }
+  const refs = [...uniqueByLower.values()];
+  const claimRefs = refs.filter((ref) => isClaimInsuranceReference(ref));
+  const policyRefs = refs.filter((ref) => isPolicyInsuranceReference(ref));
+  if (claimRefs.length > 0) {
+    if (!claimRefs.some((ref) => ref.toLowerCase() === selected)) {
+      return { ok: false, reason: 'mismatched_claim_reference' };
+    }
+    if (claimRefs.length > 1) return { ok: false, reason: 'ambiguous_claim_references' };
+    return { ok: true, reason: null };
+  }
+  if (policyRefs.length > 0) {
+    const policyRef = input.selectedClaimPolicyRef?.trim().toLowerCase() ?? '';
+    if (policyRef && policyRefs.some((ref) => ref.toLowerCase() === policyRef)) {
+      return { ok: true, reason: null };
+    }
+    return { ok: false, reason: 'mismatched_policy_reference' };
+  }
+  return { ok: true, reason: null };
 }
 
 function redactAndCountPii(rawText: string): {
@@ -698,7 +766,7 @@ export function processEvidencePayload(params: {
   return {
     meta: finalizedMeta,
     suggested_title: suggestedTitle.slice(0, 120),
-    suggested_case_ref: extractedRefs[0] ?? null,
+    suggested_case_ref: preferredSuggestedCaseRef(extractedRefs),
     extracted_summary: extractedSummary,
     sanitized_note: maskedNote,
   };

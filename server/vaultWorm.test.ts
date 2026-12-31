@@ -4,6 +4,7 @@ import { NahaShieldStore } from './store';
 
 const base = {
   case_ref: 'SYN-WORM-01',
+  evidence_binding: { kind: 'synthetic' as const },
   title: 'WORM guard probe (synthetic)',
   content_summary: 'synthetic worm guard content',
   evidence_tag: 'Inference' as const,

@@ -643,6 +643,7 @@ export function externalResearchRoutes(deps: {
       if (!item)
         item = await deps.store.appendEvidence({
           case_ref: claim.claim_id,
+          evidence_binding: { kind: 'claim' },
           title: "External public-source record — unverified",
           content_summary:
             "Investigator-associated public document. SHA-256 " +

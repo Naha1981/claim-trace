@@ -39,6 +39,7 @@ const sampleMeta = (bytes: Uint8Array) => ({
 
 const baseAppend = {
   case_ref: 'SYN-ORIG-01',
+  evidence_binding: { kind: 'synthetic' as const },
   title: 'Originals probe (synthetic)',
   content_summary: 'synthetic originals content',
   evidence_tag: 'Inference' as const,
