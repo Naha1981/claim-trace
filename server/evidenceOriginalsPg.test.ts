@@ -85,12 +85,14 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
   const tag = `${process.pid}_${Date.now()}`;
   const dbName = `ct_origpg_${tag}`, role = `ct_origpg_${tag}`, rolePassword = `OrigPg-${tag}-Only`;
   const admin = new Pool({ connectionString: ADMIN_URL, max: 1 });
+  admin.on('error', () => undefined); // idle-client termination during FORCE drop must not crash the test
   await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '${rolePassword}'`);
   await admin.query(`CREATE DATABASE ${dbName} OWNER ${role}`);
   // Tampering/catalog checks must run against the TEST database as superuser
   // (the admin pool above stays on the maintenance database for CREATE/DROP).
   const dbAdminUrl = new URL(ADMIN_URL!); dbAdminUrl.pathname = `/${dbName}`;
   const dbAdmin = new Pool({ connectionString: dbAdminUrl.toString(), max: 1 });
+  dbAdmin.on('error', () => undefined);
   const certs = testCertificates(root);
   const relay = await tlsRelay(new URL(ADMIN_URL!), certs.key, certs.cert);
 
@@ -211,11 +213,13 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
     direct.username = role; direct.password = rolePassword; direct.pathname = `/${dbName}`;
     direct.searchParams.delete('sslmode');
     const unscoped = new Pool({ connectionString: direct.toString(), max: 1 });
+    unscoped.on('error', () => undefined);
     try {
       const denied = await unscoped.query('SELECT content_hash FROM evidence_original_store');
       assert.equal(denied.rows.length, 0, 'RLS refuses the originals to a connection with no store scope');
     } finally { await unscoped.end().catch(() => undefined); }
     const scopedPool = new Pool({ connectionString: direct.toString(), max: 1, options: '-c app.org_id=org_sa_partner_01' });
+    scopedPool.on('error', () => undefined);
     try {
       const allowed = await scopedPool.query('SELECT content_hash FROM evidence_original_store');
       assert.equal(allowed.rows.length, 1, 'the scoped core connection reads its own originals');
@@ -225,11 +229,11 @@ test('sealed originals persist in PostgreSQL across a restart; sweep reports ver
     for (const [k, v] of [['DATABASE_URL', savedEnv.DATABASE_URL], ['CLAIMTRACE_CORE_DB_CA_PEM', savedEnv.CA], ['NAHASHIELD_DATA_DIR', savedEnv.DATA]] as const) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
     }
-    await relay.close();
+    await relay.close().catch(() => undefined);
     await dbAdmin.end().catch(() => undefined);
     await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => undefined);
     await admin.query(`DROP ROLE IF EXISTS ${role}`).catch(() => undefined);
-    await admin.end();
+    await admin.end().catch(() => undefined);
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

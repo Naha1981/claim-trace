@@ -20,7 +20,7 @@ let shown = 0;
 const flush = () => {
   if (!cur || shown >= 20) return;
   const where = cur.file ? `file=${cur.file},line=${cur.line},` : '';
-  const detail = [cur.name, ...cur.errorLines.slice(0, 4)].filter(Boolean).join(' — ');
+  const detail = [cur.name, ...cur.errorLines.slice(0, 8)].filter(Boolean).join(' — ');
   console.log(`::error ${where}title=PostgreSQL test failed::${clean(detail)}`);
   shown++;
 };
@@ -29,7 +29,7 @@ for (const line of text.split(/\r?\n/)) {
   const failed = line.match(/^\s*not ok \d+ - (.*)$/);
   if (failed) {
     flush();
-    cur = { name: failed[1].replace(/\s*#.*$/, '').trim(), file: null, line: null, errorLines: [], inError: false };
+    cur = { name: failed[1].replace(/\s*#.*$/, '').trim(), file: null, line: null, errorLines: [], inError: false, inStack: false };
     continue;
   }
   if (!cur) continue;
@@ -40,6 +40,12 @@ for (const line of text.split(/\r?\n/)) {
     continue;
   }
   if (/^\s*error: \|-\s*$/.test(line)) { cur.inError = true; continue; }
+  if (/^\s*stack: \|-\s*$/.test(line)) { cur.inStack = true; continue; }
+  if (cur.inStack) {
+    if (/^\s*\.\.\.\s*$/.test(line)) { cur.inStack = false; continue; }
+    if (cur.errorLines.length < 8) cur.errorLines.push(line.trim());
+    continue;
+  }
   if (/^\s*error:\s*(.+)$/.test(line)) { cur.errorLines.push(line.replace(/^\s*error:\s*/, '').trim()); continue; }
   if (cur.inError) {
     if (/^\s*\.\.\.\s*$/.test(line)) { cur.inError = false; continue; }
