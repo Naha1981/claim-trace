@@ -15,7 +15,7 @@
       "manifest": "package.json",
       "lockfile": "package-lock.json",
       "manifest_sha256": "4392aa4191c356866b0bb28a70d7840bbf4edb89d57f5fc2a9ad30a213869a28",
-      "lockfile_sha256": "11f260793a51decec25771de4ed9ffc80c16bbc0951e6691a285629c782bd415",
+      "lockfile_sha256": "fc36d69c7e700d097bf8a60adea5784395fa2793158b117f0b4fd5b2717a47d1",
       "package_records": 894,
       "dependencies": [
         {
