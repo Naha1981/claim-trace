@@ -13,7 +13,7 @@ const ctx = {
     claimant_name: 'Sipho Dlamini',
     deceased_alias: 'Thandiwe Mokoena',
     beneficiary_name: 'Lindiwe Dlamini',
-    claimant_id_number: '8001015009087',
+    claimant_id_number: '8001015009088', // deliberately checksum-invalid: the repo scanner forbids checksum-valid ID fixtures
     claimant_phone: '+27825550123',
     claimant_email: 'sipho@example.co.za',
     residential_address: '12 Palm Street, Durban',
