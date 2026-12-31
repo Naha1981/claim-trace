@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { displayEvidenceTag } from './evidenceDisplay.ts';
+import { displayEvidenceTag, evidenceBindingKind, evidenceBindingLabel } from './evidenceDisplay.ts';
 
 test('Verified Fact is never shown for a simulated source', () => {
   assert.equal(displayEvidenceTag('Verified Fact', 'SIMULATED ADAPTER (Deeds / Spatial Register)'), 'Sample record (simulated source), not verified');
@@ -10,7 +10,6 @@ test('Verified Fact is never shown for a simulated source', () => {
   assert.equal(displayEvidenceTag('Verified Fact', undefined), 'Verified Fact');
 });
 
-import { evidenceBindingKind, evidenceBindingLabel } from './evidenceDisplay.ts';
 
 test('evidence binding kind prefers the sealed kind, then the workspace books', () => {
   const claims = ['CLM-A-1'];
