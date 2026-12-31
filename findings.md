@@ -170,3 +170,33 @@ hardening), classifier 8/8, vault component 6/6 (run directly; not in the
 reference tests fail (1); restored green. tsc (CI stack size) clean, ESLint
 clean on all touched files, ci-gates 493/493, full suite 3233/3221/0/12,
 `npm audit` 0 vulnerabilities (prod and full) after fresh `npm ci`.
+
+## Phase 2.1 findings — binding_kind integrity gaps (CT-UX-006d)
+
+**Persistence gap.** Phase 2 sealed `binding_kind` on the record and in the
+audit detail, but `evidence_items` had no column: the PostgreSQL INSERT
+never wrote it and the load mapper never read it. After restart the kind
+was silently re-derived (`evidenceDisplay` fallback from the books), so
+the displayed classification looked right while the sealed value itself
+was lost — derivation masquerading as persistence.
+
+**Integrity gap.** `computeChainHash()`'s canonical form
+(`evidence_id, org_id, case_ref, evidence_tag, uploader_id, created_at`)
+excluded `binding_kind`, so relabelling a record's namespace passed chain
+verification. In PostgreSQL the append-only trigger blocked in-place
+UPDATEs (compensating control); JSON mode had none.
+
+**Fix shape.** Additive migration 022 (nullable + CHECK), INSERT/SELECT
+wiring, v2 canonical hash for kind-bearing seals, dual-form verification
+(v2-or-v1 kind-bearing, v1-only legacy). Key constraint discovered in
+testing: Phase-2-window records carry a kind but v1 hashes — strict
+v2-only verification breaks them ("chain verification failed before
+append"), hence dual acceptance with a documented bounded residual
+(kind-addition to legacy records is shape-identical to a genuine
+Phase-2-window record; trigger + audit log compensate).
+
+**Harness lesson.** @electric-sql/pglite-socket serves a single connection
+by default (`--max-connections`); the store pool (max 3, 10s connect
+timeout) fails concurrent load queries against it. Local proof used a
+pool-max-1 wrapper around `pg.Pool` (temp-only, `/tmp`, never shipped).
+The committed CI test needs no such shim — real PostgreSQL 16/17.

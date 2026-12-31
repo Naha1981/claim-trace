@@ -75,3 +75,21 @@ defect-register.md (P0–P3) · this plan trio · git diff inventory in PR.
 Branch note: this Arena session is pinned to `arena/81bbfd0f-claim-trace`;
 Phase 2 commits therefore stack on PR #187 rather than a new branch (the
 session cannot create branches). PR #187 history is preserved.
+
+## Phase 2.1 — evidence metadata integrity (CT-UX-006d)
+
+- [x] **P2.1-1 PostgreSQL persistence:** migration 022 (nullable
+  `binding_kind` + CHECK enum) in `CORE_STORE_MIGRATIONS`; INSERT binds the
+  sealed kind; SELECT mapper restores whitelisted values only; legacy rows
+  remain NULL and verify as v1.
+- [x] **P2.1-2 Chain integrity:** v2 canonical hash covers `binding_kind`
+  for new seals; dual-form verification (v2-or-v1 / v1-only) — no historical
+  evidence invalidated or rehashed; bounded residual documented.
+- [x] **P2.1-3 Regression tests:** `vaultBinding.test.ts` (tamper, legacy
+  known-answer, mixed chain) + `server/evidenceBindingPg.test.ts` (restart
+  round-trip claim/policy/synthetic/consent, CHECK + trigger refusals,
+  audit/display agreement) wired into CI postgres-integration (PG 16/17).
+  Local real-engine proof green; **closure pending CI PG 16/17 run**.
+- [x] **P2.1-4 Gates/docs:** tsc, ESLint, `npm audit` re-measured; security +
+  architecture reports and defect register updated; planning trio updated.
+  Full suite / ci-gates figures recorded at commit time.

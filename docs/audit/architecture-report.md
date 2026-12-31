@@ -156,3 +156,30 @@ vulnerabilities. The vault presents the three binding namespaces by label
 without navigation or workflow changes. No schema migration was needed —
 `binding_kind` rides on the record and is derived from the books for older
 records; Postgres rows simply recompute it on read via the same fallback.
+
+## 12. Phase 2.1 update (2026-12-24) — binding_kind persistence + hash v2
+
+Supersedes the Phase 2 note that no schema migration was needed. Re-deriving
+the classification from the books on read is derivation, not persistence,
+and the chain hash did not cover the field; both are corrected:
+
+- **Schema:** migration 022 adds nullable `evidence_items.binding_kind`
+  (CHECK-limited to `claim|policy|synthetic`) via `CORE_STORE_MIGRATIONS` —
+  additive, idempotent at startup, existing rows untouched (NULL = legacy).
+  Rollback-safe both ways: older binaries omit the column on INSERT (NULL)
+  and ignore it on read; new binaries migrate before first use.
+- **Store:** append INSERT binds the sealed kind as parameter `$17`; the
+  `SELECT *` load mapper restores only whitelisted enum values. JSON-file
+  and workspace serialisation already carried the field and are unchanged;
+  API snapshots were already consistent.
+- **Chain:** `computeChainHash()` emits the v2 canonical form
+  (`v:2` + `binding_kind`) when a kind is present, v1 otherwise.
+  `verifyEvidenceChain()` accepts v2-or-v1 for kind-bearing records
+  (Phase-2-window records sealed with v1 hashes keep verifying) and v1-only
+  for legacy records. No rehash/repair of history is performed or required;
+  repair paths that recompute hashes from record fields now naturally
+  produce v2 for kind-bearing records if ever invoked.
+- **Tests:** `vaultBinding.test.ts` (hash-level, incl. hand-computed v1
+  known-answer) and `server/evidenceBindingPg.test.ts` (real PostgreSQL
+  restart round-trip; runs in CI on PostgreSQL 16 and 17). Local proof used
+  a temp-only PGlite-socket harness outside the repo — no dependency added.

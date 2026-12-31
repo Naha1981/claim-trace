@@ -111,3 +111,31 @@
 - Branch note: Arena sessions are pinned to branch
   `arena/81bbfd0f-claim-trace`, so Phase 2 commits stack on the same branch
   as PR #187 (history preserved; no second branch can be created here).
+
+## Phase 2.1 — evidence metadata integrity (2026-12-24)
+
+- Owner review of Phase 2: `binding_kind` was sealed in memory + audit but
+  had no PostgreSQL column and was outside the chain hash. Registered as
+  CT-UX-006d (P2) in `docs/audit/defect-register.md`.
+- Migration 022: nullable `evidence_items.binding_kind` + CHECK
+  (`claim|policy|synthetic`); wired through append INSERT (`$17`), load
+  mapper (whitelist-restore), and `CORE_STORE_MIGRATIONS` (idempotent at
+  startup). Seed rows stay legacy NULL — no history rewritten.
+- Chain hash v2: kind-bearing records seal with `v:2` + `binding_kind`;
+  verification is dual-form (v2 or v1 for kind-bearing; v1-only legacy), so
+  historical evidence verifies untouched and nothing was rehashed.
+- Tests: `vaultBinding.test.ts` (v2 tamper invalidates; hand-computed v1
+  known-answer; Phase-2-window record; mixed chain) and
+  `server/evidenceBindingPg.test.ts` (real PostgreSQL restart round-trip —
+  runs in CI postgres-integration on PG 16+17; skips locally without
+  `CT_TEST_PG_URL`). Local proof via temp-only PGlite harness (not shipped):
+  claim/policy/synthetic survive restart, chain valid, audit agrees,
+  legacy rows verify. Local harness note: PGlite-socket serves one
+  connection — pool forced to max=1 for the proof only; real PostgreSQL
+  unaffected.
+- Gates: tsc clean (after typing the test's pool handle), ESLint 0 errors,
+  `npm audit` 0. Full suite / ci-gates re-run recorded in security-audit
+  Phase 2.1 addendum. **Not declared fixed until CI PostgreSQL 16/17 passes.**
+- Branch note: PR #187 was merged upstream (2026-12-31) while this session
+  remains pinned to `arena/81bbfd0f-claim-trace`; Phase 2.1 commits stack
+  here and need a follow-up PR/fresh branch decision from the owner.

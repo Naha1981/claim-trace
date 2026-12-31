@@ -79,6 +79,20 @@ export function computeContentHash(contentSummary: string): string {
   return sha256Hex(contentSummary);
 }
 
+/**
+ * Chain-hash canonical metadata, versioned (Phase 2.1):
+ * - v1 (legacy): records sealed before `binding_kind` existed hash exactly
+ *   the metadata below — unchanged, so historical chains still verify and
+ *   are never rehashed.
+ * - v2: records sealed with a `binding_kind` hash the same metadata plus
+ *   `v: 2` and the binding kind, so altering the classification after
+ *   sealing breaks verification.
+ * `computeChainHash` selects by the presence of `binding_kind` in its
+ * parameters. `verifyEvidenceChain` accepts either form (see there), which
+ * keeps pre-kind records and Phase-2-window records (kind present, hashed
+ * v1) verifiable forever, while v2-sealed records fail closed on any kind
+ * alteration or removal. Nothing is ever rehashed to migrate a record.
+ */
 export function computeChainHash(params: {
   prev_chain_hash: string;
   sha256_content: string;
@@ -88,15 +102,30 @@ export function computeChainHash(params: {
   evidence_tag: EvidenceTag;
   uploader_id: string;
   created_at: string;
+  binding_kind?: string;
 }): string {
-  const canonicalMetadata = JSON.stringify({
-    evidence_id: params.evidence_id,
-    org_id: params.org_id,
-    case_ref: params.case_ref,
-    evidence_tag: params.evidence_tag,
-    uploader_id: params.uploader_id,
-    created_at: params.created_at,
-  });
+  const bindingKind = typeof params.binding_kind === 'string' && params.binding_kind.length > 0 ? params.binding_kind : null;
+  const canonicalMetadata = JSON.stringify(
+    bindingKind
+      ? {
+          v: 2,
+          evidence_id: params.evidence_id,
+          org_id: params.org_id,
+          case_ref: params.case_ref,
+          binding_kind: bindingKind,
+          evidence_tag: params.evidence_tag,
+          uploader_id: params.uploader_id,
+          created_at: params.created_at,
+        }
+      : {
+          evidence_id: params.evidence_id,
+          org_id: params.org_id,
+          case_ref: params.case_ref,
+          evidence_tag: params.evidence_tag,
+          uploader_id: params.uploader_id,
+          created_at: params.created_at,
+        },
+  );
   return sha256Hex(
     `${params.prev_chain_hash}|${params.sha256_content}|${canonicalMetadata}`,
   );
@@ -176,7 +205,14 @@ export function verifyEvidenceChain(
       };
     }
 
-    const expectedChainHash = computeChainHash({
+    // Backwards-compatible verification (Phase 2.1): a record verifies when
+    // its sealed hash matches the v2 canonical form (binding_kind included)
+    // or the legacy v1 form. Records sealed before binding_kind existed
+    // have no kind and match only v1; records sealed in the Phase-2 window
+    // carry a kind but were hashed v1 and also match; records sealed now
+    // hash v2, so altering or removing their kind matches neither form and
+    // fails. New seals always use v2 (see computeChainHash).
+    const hashParams = {
       prev_chain_hash: item.prev_chain_hash,
       sha256_content: item.sha256_content,
       evidence_id: item.evidence_id,
@@ -185,9 +221,12 @@ export function verifyEvidenceChain(
       evidence_tag: item.evidence_tag,
       uploader_id: item.uploader_id,
       created_at: item.created_at,
-    });
+    };
+    const expectedChainHashes = item.binding_kind
+      ? [computeChainHash({ ...hashParams, binding_kind: item.binding_kind }), computeChainHash(hashParams)]
+      : [computeChainHash(hashParams)];
 
-    if (item.chain_hash !== expectedChainHash) {
+    if (!expectedChainHashes.includes(item.chain_hash)) {
       return {
         merkle_root: merkleRoot,
         valid: false,
