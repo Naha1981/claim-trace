@@ -143,3 +143,16 @@ absolute data dir). No production deployment is part of this audit.
    for policy-bound items.
 4. (P3) Incremental `server.ts` decomposition behind existing tests — only
    when touched for other reasons; no big-bang refactor.
+
+## 11. Phase 2 update (2026-12-24)
+
+Evidence binding is now enforced in three layers that agree: the HTTP route
+guard (exact workspace/tenant claim), the store classifier
+(`classifyEvidenceBinding` — claim/policy books or an explicit synthetic
+declaration, `binding_kind` sealed on the record), and the ingest reference
+evaluator (all extracted references judged fail-closed). Dependency tree:
+one scoped `minimatch@^11` override takes the production audit to zero
+vulnerabilities. The vault presents the three binding namespaces by label
+without navigation or workflow changes. No schema migration was needed —
+`binding_kind` rides on the record and is derived from the books for older
+records; Postgres rows simply recompute it on read via the same fallback.

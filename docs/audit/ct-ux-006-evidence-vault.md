@@ -109,3 +109,41 @@ the test; both restored green. Pre-existing neighbours
 - No production behaviour was changed (the guard already existed); the only
   product-code change in this pass is the dependency audit patch
   (see security audit), unrelated to binding.
+
+
+## 7. Phase 2 addendum — defence-in-depth hardening (2026-12-24)
+
+The residuals from §4 are closed:
+
+- **Store-level guard (CT-UX-006a/007).** `classifyEvidenceBinding`
+  (`server/evidenceClaimBinding.ts`) now runs inside `appendEvidence` after
+  the tag/tamper/chain checks and before any original is written:
+  claim refs must be in the workspace's `claims_preview` (the one exception
+  is the vault HTTP route's tenant-verified workspace-registry proof,
+  passed explicitly), policy refs in `consent_policies`, and synthetic refs
+  only with an explicit `evidence_binding: { kind: 'synthetic' }`
+  declaration — `SYN-…` job references from the routes that validate their
+  synthetic-only boundary, or the reviewed allowlist (`SYN-RC-004`,
+  `CLM-2026-0008`). Undeclared hardcoded synthetic refs and orphans are
+  refused (`EVIDENCE_BINDING_REFUSED`, nothing appended). The resolved kind
+  is sealed as `binding_kind` and written to the audit log; the chain hash
+  inputs are unchanged. All production callers declare their kind (consent
+  `policy`, proposals/external-research/HTTP `claim`, hosted/telecom/
+  workforce `synthetic`). Proven by `server/evidenceBindingStore.test.ts`
+  (including consent simulation still sealing policy evidence) and by
+  `server/crossTenantEvidenceE2E.test.ts`; both guards mutation-checked.
+- **Ingest references (CT-UX-006b).** `evaluateIngestReferenceBinding`
+  judges every extracted reference: the selected claim must be the only
+  distinct claim-like ref (policy-first documents now seal), several
+  distinct claims refuse as ambiguous, policy-only documents must name the
+  selected claim's own policy. `suggested_case_ref` prefers the first
+  claim-like ref. Proven unit-wise (`evidenceReferenceBinding.test.ts`)
+  and over HTTP (policy-first 201, ambiguous/mismatched 422).
+- **Vault namespaces (CT-UX-006c).** Filter options and ledger rows label
+  each reference `Claim-linked` / `Policy-linked (consent)` /
+  `Synthetic test evidence`; values and filtering unchanged.
+- **Cross-tenant suite.** `server/crossTenantEvidenceE2E.test.ts`: two
+  synthetic insurer workspaces; cross-tenant manual + ingest attaches
+  refused (generic 404, nothing appended either side, no leakage in body
+  or audit log), originals downloadable only by their own organisation,
+  both chains valid.

@@ -80,3 +80,34 @@
 - `docs/audit/defect-register.md`
 - `server/evidenceBindingE2E.test.ts` (new regression test)
 - `package-lock.json` (ws audit patch only)
+
+
+## Phase 2 — defence-in-depth hardening (executed)
+
+- minimatch tree analysis (`npm ls`/`npm explain`/lockfile): flagged copies
+  traced to production `eslint`; scoped override applied
+  (`minimatch@^11.0.0 → ^11.0.31`), lockfile refreshed; fresh `npm ci` +
+  `npm audit` = **0 vulnerabilities** (prod and full). `npm audit fix` /
+  `npm update` alone changed nothing — recorded in `findings.md`.
+- Store guard: `classifyEvidenceBinding` in `appendEvidence` + `binding_kind`
+  sealed/audited; all production callers declare kinds (HTTP claim incl.
+  tenant-verified registry proof, consent policy, proposal/external claim,
+  hosted/telecom/workforce synthetic). Five existing test fixtures declare
+  synthetic bindings (intent unchanged).
+- Ingest: `evaluateIngestReferenceBinding` over all extracted refs +
+  claim-preferring suggestion + `SYN-CLM-` whole-token extraction.
+- New tests: `server/evidenceBindingStore.test.ts`,
+  `server/crossTenantEvidenceE2E.test.ts` (2 synthetic tenants, manual +
+  ingest, leakage/audit checks), `src/lib/engine/evidenceReferenceBinding.test.ts`;
+  classifier/display unit tests extended; vault badge/filter component test.
+  Mutation checks: both guards forced open → tests fail; restored green.
+- Vault: namespace labels in filter + per-row badge; consent policies wired
+  from App state. No redesign.
+- Gates measured: neighbours 89/89, 38/38, 23/23; tsc clean; ESLint clean;
+  manifests regenerated (`refresh-delivery-hashes --provenance` →
+  shipment-readiness → ai-call-inventory) after staging new files;
+  ci-gates **493/493**; full suite **3233 tests / 3221 pass / 0 fail /
+  12 skipped**; `npm audit` **0** after fresh `npm ci`.
+- Branch note: Arena sessions are pinned to branch
+  `arena/81bbfd0f-claim-trace`, so Phase 2 commits stack on the same branch
+  as PR #187 (history preserved; no second branch can be created here).

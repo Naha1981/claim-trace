@@ -119,3 +119,24 @@ explicitly separated from tenant workspaces and labelled synthetic.
 | P1 | 0 confirmed | — |
 | P2 | 2 | `minimatch` transitive advisories; store-level `case_ref` defence-in-depth |
 | P3 | 3 | extractor first-ref friction; vault filter policy pseudo-cases; hosted seal without workspace-existence check for SYN-RC-004 |
+
+
+## Phase 2 addendum (2026-12-24)
+
+- **CT-SEC-001 closed.** Produced-tree analysis pinned the flagged copies to
+  `eslint` (a production dependency) → `@eslint/config-array` /
+  `typescript-estree` → `minimatch@11.0.12` and
+  `@isaacs/nonrecursive-glob-match@1.1.0`; the `exceljs` copies at 3.1.5 /
+  5.1.9 sit outside every advisory range and were left alone. Applied the
+  smallest safe upgrade: a single version-scoped override
+  (`minimatch@^11.0.0 → ^11.0.31`) in `package.json` plus the lockfile
+  refresh (minimatch 11.0.31, nonrecursive-glob-match 1.1.14). No `--force`,
+  no new direct dependencies. Fresh `npm ci` then `npm audit` — production
+  and full trees: **0 vulnerabilities**. Optional follow-up (registered):
+  move the lint toolchain out of production dependencies.
+- **CT-UX-006a/b/c closed** — see the CT-UX-006 report §7. The evidence
+  store now refuses orphan/undeclared bindings itself, ingest judges all
+  extracted references fail-closed, and the vault labels namespaces.
+- Re-measured gates: full suite 3233 tests / 3221 pass / 0 fail / 12
+  skipped; ci-gates 493/493; tsc and ESLint clean. The summary table below
+  is superseded for P2/P3 rows by the defect register's Phase-2 section.

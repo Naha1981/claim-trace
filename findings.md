@@ -108,3 +108,65 @@ sealed; correct binds exact; chain valid. Mutation-checked both guards
   documentation + registration of P2/P3 items for owner decision.
 - Frontend (Phase 5): inspected, no code changed — the two friction items are
   registered P3 with smallest-fix sketches rather than cosmetic churn.
+
+
+## Phase 2 — defence-in-depth hardening (evidence)
+
+**Store guard design (CT-UX-006a).** `classifyEvidenceBinding` runs inside
+`appendEvidence` after tag/tamper/chain checks, before any original write.
+Declared kinds: `claim` (must be in this workspace's `claims_preview`; the
+single exception is the HTTP route's tenant-verified workspace-registry
+proof, flagged explicitly), `policy` (must be in `consent_policies`),
+`synthetic` (explicit declaration + allowlisted ref `SYN-RC-004` /
+`CLM-2026-0008`, or a `SYN-…` ref from a route that already validated its
+synthetic-only boundary — hosted executor, telecom sample, workforce).
+No declaration → inferred from the books; in neither book → refused orphan.
+Undeclared `SYN-RC-004` is refused. Resolved kind is sealed as
+`binding_kind` (chain-hash inputs unchanged, so existing chains verify) and
+audited. All seven production callers declare their kind; consent behaviour
+proven unchanged by test.
+
+**Existing-test fixtures.** Five test files appended evidence under arbitrary
+orphan refs (`SYN-ORIG-01`, `SYN-RACE`, …). They now declare
+`evidence_binding: { kind: 'synthetic' }` — the honest description of what
+those fixtures always were. No test intent changed.
+
+**Ingest evaluation (CT-UX-006b).** `evaluateIngestReferenceBinding`:
+claim-like refs present → selected must be the only distinct one
+(case-insensitive); several distinct claims → ambiguous refusal;
+policy-only → must name the selected claim's own `policy_ref`; none →
+explicit selection stands. Extractor also gained `SYN-CLM-\d+` (whole-token
+synthetic claim refs instead of a `CLM-` substring) and
+`suggested_case_ref` prefers the first claim-like ref.
+
+**Cross-tenant E2E (Task 2).** Two signup tenants + investigators, distinct
+imported claims. Cross-manual → generic 404 (body contains neither ref nor
+tenant name), cross-ingest → 404, doc/other-claim → 422 with reason,
+policy-first → 201, ambiguous → 422, originals owner-only (note: evidence
+IDs are per-workspace sequential, so the suite downloads before B seals an
+item with a colliding ID — B's own EVD-0002 is B's own original, not a leak).
+
+**minimatch (CT-SEC-001).** Flagged copies traced: `eslint` (production dep)
+→ `@eslint/config-array` + `@typescript-eslint/typescript-estree` →
+`minimatch@11.0.12`; `@isaacs/nonrecursive-glob-match@1.1.0` via minimatch
+itself. `exceljs` copies 3.1.5/5.1.9 are outside advisory ranges.
+`npm audit fix` and `npm update minimatch` both changed nothing (ranges
+already permit patched releases; npm does not move transitive pins
+unprompted). Smallest safe step: one scoped override
+`"minimatch@^11.0.0": "^11.0.31"` — lockfile-only effect (11.0.31 +
+nonrecursive 1.1.14, nested v3/v5 untouched), fresh `npm ci` clean,
+`npm audit` prod+full = 0. No `--force`, package.json +1 line.
+
+**Vault labels (CT-UX-006c).** `evidenceBindingKind/Label` in
+`evidenceDisplay.ts`; vault filter options labelled per namespace (values
+unchanged), per-row badge `data-testid="vault-binding-kind"`, consent
+policies threaded App → vault. No navigation/layout redesign.
+
+**Measured gates (Phase 2).** Targeted neighbours 89/89 + 38/38 + 23/23;
+new tests: store 1/1, cross-tenant E2E 1/1, reference-binding 6/6 (+5
+hardening), classifier 8/8, vault component 6/6 (run directly; not in the
+`npm test` glob), display 9/9 combined. Mutations: classifier forced to
+`claim` → store+classifier tests fail (5); ingest evaluator forced `ok` →
+reference tests fail (1); restored green. tsc (CI stack size) clean, ESLint
+clean on all touched files, ci-gates 493/493, full suite 3233/3221/0/12,
+`npm audit` 0 vulnerabilities (prod and full) after fresh `npm ci`.

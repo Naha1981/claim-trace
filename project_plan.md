@@ -49,3 +49,29 @@ defect-register.md (P0–P3) · this plan trio · git diff inventory in PR.
   ci-gates 493/493; tsc clean; new CT-UX-006 binding E2E mutation-checked.
 - Open register items for owner decision: CT-SEC-001 (minimatch upgrade),
   CT-UX-006a (store-level binding assertion), CT-UX-006b/c (P3 UX).
+
+
+## Phase 2 — defence-in-depth hardening (2026-12-24)
+
+- [x] **P2-1 Store-level binding guard (CT-UX-006a/007):** classifier inside
+  `appendEvidence`; claim/policy book checks; synthetic only when declared
+  (allowlist + `SYN-…` route-declared); orphans refused; `binding_kind`
+  sealed/audited; consent preserved. Tests + mutation checks green.
+- [x] **P2-2 Cross-tenant E2E:** two synthetic insurer workspaces; manual +
+  ingest cross-attaches refused generically, nothing appended, no leakage,
+  originals owner-only, both chains valid.
+- [x] **P2-3 minimatch (CT-SEC-001):** traced to production `eslint`;
+  one scoped override to 11.0.31 (+ nonrecursive 1.1.14); fresh `npm ci`;
+  `npm audit` **0 vulnerabilities** prod + full. No force upgrades.
+- [x] **P2-4 Ingest references (CT-UX-006b):** all extracted refs judged
+  fail-closed (policy-first seals; ambiguous/mismatched refuse with reason);
+  claim-preferring suggestion; `SYN-CLM-` whole-token extraction.
+- [x] **P2-5 Vault usability (CT-UX-006c):** claim/policy/synthetic labels
+  in filter (values unchanged) + per-row badge; consent policies wired.
+- [x] **P2-6 Verification:** targeted neighbours, tsc, ESLint, ci-gates
+  493/493, full suite 3233/3221/0/12, npm audit 0. Defect register and audit
+  reports updated with actual evidence.
+
+Branch note: this Arena session is pinned to `arena/81bbfd0f-claim-trace`;
+Phase 2 commits therefore stack on PR #187 rather than a new branch (the
+session cannot create branches). PR #187 history is preserved.
