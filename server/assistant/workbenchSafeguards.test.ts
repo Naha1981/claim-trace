@@ -167,3 +167,20 @@ test('workbench: unknown case in own workspace is a plain 404, never SYN-answer'
     assert.match(res.text, /not in your workspace/i);
   } finally { await r.close(); }
 });
+
+test('status reports the configured model name and host (never a key), on or off', async () => {
+  const r = await rig();
+  try {
+    const st = await r.call('GET', '/api/v1/assistant/status', MANAGER);
+    const sj = st.json as { ai_model?: { model?: string; provider_host?: string } | null; model_answers?: { enabled: boolean } };
+    assert.equal(sj.model_answers?.enabled, false, 'off by default');
+    assert.equal(sj.ai_model?.model, 'llama3.3', 'admin can see what switching on would use');
+    assert.equal(sj.ai_model?.provider_host, 'model.example.test');
+    assert.ok(!st.text.includes('x'.repeat(24)), 'no API key in the status response');
+    await r.call('POST', '/api/v1/assistant/model-toggle', ADMIN, { enabled: true });
+    const st2 = await r.call('GET', '/api/v1/assistant/status', MANAGER);
+    const sj2 = st2.json as { ai_model?: { model?: string } | null; engine?: string };
+    assert.equal(sj2.engine, 'ai_model');
+    assert.equal(sj2.ai_model?.model, 'llama3.3');
+  } finally { await r.close(); }
+});

@@ -1,6 +1,7 @@
-// AI agents (/ai-agents): Step 10 (D8) landing — one calm surface (demo cards, or the single
-// not-connected card, or connected read-only cards; see agentOps/AiWorkforceLanding). No chat
-// box and no task buttons on the landing for now; the redesign revisits them. Technical areas
+// AI agents (/ai-agents): a signed-in person lands on the AI workspace (rail + brief + thread +
+// ask box; see agentOps/AiWorkspace). Signed-out and sample-book visitors keep the Step 10 (D8)
+// landing — one calm surface (demo cards, or the single not-connected card; see
+// agentOps/AiWorkforceLanding) with no assistant API calls signed-out. Technical areas
 // sit behind "Admin" (/ai-agents/team and the tabs below):
 // New task · My agents (Assistant bots: builder, review, stop switches) · Needs you · Activity. Those areas read one overview and share one
 // task contract (src/lib/agent/taskContract.ts).
@@ -21,6 +22,7 @@ import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
 import { AgentHubOverview } from './agentOps/AgentHubOverview';
 import { AssistantLog } from './agentOps/AssistantPanel';
 import { AiWorkforceLanding } from './agentOps/AiWorkforceLanding';
+import { AiWorkspace } from './agentOps/AiWorkspace';
 import { AssistantBots } from './agentOps/AssistantBots';
 import { AssistantRegisterChecks, AssistantSchedules } from './agentOps/AssistantRegisterChecks';
 import { storedAuth } from '../lib/auth/clientAuth';
@@ -75,7 +77,11 @@ export function AIAgentsView({
   const { ov, error, busy, post } = useAgentOps(viewAs);
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
-  if (area === 'assistant') return <AiWorkforceLanding claims={claims} runs={agentRuns} proposals={agentProposals} onNavigate={onNavigate} />;
+  if (area === 'assistant') {
+    return signedIn
+      ? <AiWorkspace claims={claims} runs={agentRuns} proposals={agentProposals} onNavigate={onNavigate} />
+      : <AiWorkforceLanding claims={claims} runs={agentRuns} proposals={agentProposals} onNavigate={onNavigate} />;
+  }
   const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots' && area !== 'assistant_checks' && area !== 'assistant_schedules';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
   const siblings = HUB_TABS.filter((t) => t.group === group);

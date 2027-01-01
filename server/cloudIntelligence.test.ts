@@ -98,3 +98,15 @@ test('reply: our own 25-second deadline is named CLOUD_MODEL_TIMEOUT, so the pag
     await assert.rejects(pending, /^Error: CLOUD_MODEL_TIMEOUT$/);
   } finally { mock.timers.reset(); }
 });
+
+test('config: Google Gemini OpenAI-compatible endpoint is an accepted operator option (free-tier capable)', () => {
+  // Per-deployment operator choice today (env only); per-insurer model preferences
+  // will select from configured providers later. Keys stay out of status output.
+  const gemini = { ...ENV, CLAIMTRACE_AI_API_URL: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', CLAIMTRACE_AI_MODEL: 'gemini-2.5-flash' };
+  assert.equal(cloudModelConfig(gemini).host, 'generativelanguage.googleapis.com');
+  assert.equal(cloudModelConfig(gemini).model, 'gemini-2.5-flash');
+  const status = cloudModelStatus(gemini);
+  assert.equal(status.configured, true);
+  assert.equal(status.model, 'gemini-2.5-flash');
+  assert.ok(!JSON.stringify(status).includes(KEY), 'status never carries the key');
+});

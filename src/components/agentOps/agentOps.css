@@ -142,3 +142,25 @@
 /* Phase E: register checks (a person searches the register; the app records it) */
 .lk-url { overflow-wrap: anywhere; }
 .lk-changed { margin: 0; padding: var(--ct-space-2) var(--ct-space-3); border: 1px solid var(--ct-accent); border-left-width: 4px; border-radius: var(--ct-radius); background: var(--ct-hover-wash); color: var(--ct-ink); font-weight: 600; }
+
+/* AI workspace (signed-in landing): rail + brief cards + thread + composer */
+.aw-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ct-space-2); }
+.aw-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--ct-space-4); align-items: start; }
+.aw-rail { display: flex; flex-direction: column; gap: 2px; }
+.aw-rail button { display: flex; align-items: center; gap: var(--ct-space-2); text-align: left; background: transparent; border: 1px solid transparent; border-radius: var(--ct-radius); padding: 7px 10px; color: var(--ct-ink); font: inherit; font-size: var(--ct-text-ui); cursor: pointer; }
+.aw-rail button:hover { background: var(--ct-hover-wash); }
+.aw-rail button.is-on { background: var(--ct-hover-wash); border-color: var(--ct-rule); font-weight: 600; }
+.aw-main { display: flex; flex-direction: column; gap: var(--ct-space-4); min-width: 0; }
+.aw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--ct-space-3); }
+.aw-thread { display: flex; flex-direction: column; gap: var(--ct-space-3); }
+.aw-msg { background: var(--ct-surface); border: 1px solid var(--ct-rule); border-radius: var(--ct-radius); padding: var(--ct-space-3) var(--ct-space-4); max-width: 820px; }
+.aw-msg p { margin: 0; }
+.aw-msg-user { align-self: flex-end; background: var(--ct-hover-wash); }
+.aw-msg-error { border-color: var(--ct-red); }
+.aw-composer { display: flex; flex-direction: column; gap: var(--ct-space-3); }
+.aw-field { display: grid; gap: var(--ct-space-1); font-size: var(--ct-text-sm); color: var(--ct-muted); }
+.aw-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ct-space-2); padding: var(--ct-space-1) 0; font-size: var(--ct-text-sm); }
+@media (max-width: 900px) {
+  .aw-grid { grid-template-columns: 1fr; }
+  .aw-rail { flex-direction: row; flex-wrap: wrap; }
+}

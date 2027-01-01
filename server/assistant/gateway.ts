@@ -32,6 +32,7 @@ import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRu
 import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from '../aiDraft';
+import { cloudModelStatus } from '../cloudIntelligence';
 import { redactCaseContext } from './redact';
 import { redactPii } from '../../src/lib/voice/piiRedact';
 import { insurerData, syntheticData } from '../dataMode';
@@ -193,7 +194,9 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   // Model answers (the AI-draft path) are OFF per workspace until that insurer's own
   // administrator turns them on. Deterministic answers from the insurer's own copy are
   // not model answers and are unaffected. Default deny: anything but an explicit
-  // stored `enabled: true` counts as off.
+  // stored `enabled: true` counts as off. The stored settings object is the future
+  // per-insurer preference record (e.g. preferred_model from the operator's allowlist);
+  // API keys stay in server environment per deployment and never enter it.
   const modelAnswersOn = (ledger: AssistantLedger): boolean =>
     ledger.readMeta<{ enabled?: unknown }>('model-settings', () => ({})).enabled === true;
   const canToggleModel = (req: express.Request): boolean => {
@@ -237,10 +240,15 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     if (on && svc) { try { list = await botList(svc, s.tenant, 3_000); } catch { list = null; } }
     const modelOn = modelAnswersOn(s.ledger);
     const ai = !svc && modelOn && aiDraftReady(env).ready && authUserOf(req)?.via === 'token';
+    // The configured model (name + provider host only, never the key) so a workspace admin
+    // can see what they would be switching on. Null unless a model connection is configured.
+    const configuredModel = !svc && aiDraftReady(env).ready ? cloudModelStatus(env) : null;
+    const aiModel = configuredModel?.configured && configuredModel.model ? { model: configuredModel.model, provider_host: configuredModel.provider_host } : null;
     res.json({
       available: on && (!!svc || ai),
       reason: !on ? 'switched_off' : !svc && !ai ? (modelOn ? 'not_set_up_for_your_organisation' : 'model_off') : null,
       model_answers: { enabled: modelOn, can_toggle: canToggleModel(req) },
+      ai_model: aiModel,
       // assistant_service: this insurer's own Assistant copy. ai_model: the AI connection writes a draft for human review.
       engine: !on ? null : svc ? 'assistant_service' : ai ? 'ai_model' : null,
       setup_hint: on && !svc && !ai ? 'An administrator sets up the AI connection (Admin, AI connection) or this organisation\'s own Assistant copy. See docs/ops/GO-LIVE-MULTI-INSURER.md.' : null,
