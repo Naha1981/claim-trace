@@ -7,7 +7,8 @@ import { scanFileMarkers, type FileMarkers } from '../lib/engine/documentConsist
 import { inspectImageForensics, type ImageForensicsResult } from '../lib/engine/imageForensics';
 import { locatePdfDiscrepancyRegions, type DocumentHighlightRegion } from '../lib/engine/documentHighlights';
 import { DocumentHighlightViewer } from './DocumentHighlightViewer';
-import { PackConsistencyPanel } from './PackConsistencyPanel';
+import { PackConsistencyPanel, assessUploadedDocuments, type AssessedPack } from './PackConsistencyPanel';
+import { parseSaId } from '../lib/engine/claimDataChecks';
 
 function Markers({ m }: { m: FileMarkers }) {
   return <div data-testid="file-markers"><p><b>Fonts:</b> {m.fonts.length ? m.fonts.join(', ') : 'none listed'}{m.fonts_added_in_edit.length ? ` · added in a later edit: ${m.fonts_added_in_edit.join(', ')}` : ''}. <b>AI markers:</b> {m.ai_markers.length ? m.ai_markers.join('; ') : 'none found'}.</p>{m.notes.map(n => <p key={n}>{n}</p>)}</div>;
@@ -22,6 +23,8 @@ const grid = (flip: boolean) => Array.from({ length: 72 }, (_, i) => ((i * 37 + 
 
 export function DocForensicsLab() {
   const [pdf, setPdf] = React.useState<{ name: string; sha: string; scan: D.PdfEditScan; markers: FileMarkers; highlights: DocumentHighlightRegion[] } | null>(null);
+  const [reading, setReading] = React.useState<{ name: string; result: AssessedPack } | null>(null);
+  const [readingError, setReadingError] = React.useState('');
   const [dod, setDod] = React.useState('2026-10-02');
   const [claimDod, setClaimDod] = React.useState('2026-10-04');
   const [issued, setIssued] = React.useState('2026-11-20');
@@ -36,6 +39,16 @@ export function DocForensicsLab() {
       markers: scanFileMarkers(bytes),
       highlights: locatePdfDiscrepancyRegions({ pdfBytes: bytes, documentId: name, documentTitle: name, findings: pdfScan.findings }),
     });
+    // Also read the document itself: type, fields off the page, and the
+    // within-document findings. Best-effort: the edit scan above already ran
+    // locally; reading needs sign-in on hosts that require it.
+    setReading(null); setReadingError('');
+    try {
+      const result = await assessUploadedDocuments([{ name, bytes }]);
+      setReading({ name, result });
+    } catch (e) {
+      setReadingError(e instanceof Error ? e.message : 'The document could not be read here. Sign in and try again.');
+    }
   }
   const [img, setImg] = React.useState<{ name: string; sha: string; bytes: number; markers: FileMarkers; exif: ImageForensicsResult } | null>(null);
   async function hashImage(x: File) {
@@ -58,13 +71,17 @@ export function DocForensicsLab() {
   const dh1 = D.dHashFromGray(9, 8, grid(false)), dh2 = D.dHashFromGray(9, 8, grid(true));
   const sim = D.perceptualHashesSimilar(dh1, dh2);
   const valid = D.saIdChecksumValid(sid);
+  const parsedId = parseSaId(sid);
   return <div className="mw-page" data-testid="doc-lab">
     <h1>Document forensics</h1>
     <p className="mw-grey">Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
     <PackConsistencyPanel />
     <section className="mw-panel"><h2>PDF edit scan and file fingerprint</h2>
       <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf())}>Use the sample edited PDF</button> <button className="mw-btn" onClick={() => void fetchSamplePdf()}>Upload the sample PDF file</button>
-      {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /><Markers m={pdf.markers} />{pdf.highlights.length > 0 && <div style={{ marginTop: '0.75rem' }}><h3>Highlighted page &amp; header regions</h3><DocumentHighlightViewer regions={pdf.highlights} /></div>}</div>}
+      {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /><Markers m={pdf.markers} />{pdf.highlights.length > 0 && <div style={{ marginTop: '0.75rem' }}><h3>Highlighted page &amp; header regions</h3><DocumentHighlightViewer regions={pdf.highlights} /></div>}
+        {reading && reading.name === pdf.name && reading.result.documents[0] && <div data-testid="pdf-reading"><p><b>Read as:</b> {reading.result.documents[0].type.replace(/_/g, ' ')}{reading.result.documents[0].error ? ` (${reading.result.documents[0].error})` : ''}</p>{!reading.result.documents[0].error && Object.keys(reading.result.documents[0].fields).length > 0 && <dl>{Object.entries(reading.result.documents[0].fields).map(([k, val]) => <div key={k}><dt>{k.replace(/_/g, ' ')}</dt><dd>{val}</dd></div>)}</dl>}<Findings f={reading.result.findings} id="pdf-read-findings" /></div>}
+        {readingError && reading?.name !== pdf.name && <p data-testid="pdf-reading-error">Document reading unavailable here: {readingError}</p>}
+      </div>}
     </section>
     <section className="mw-panel" data-testid="img-panel"><h2>Photo fingerprint (SHA-256) &amp; EXIF inspection</h2>
       <input type="file" accept="image/*" aria-label="Upload a photo" onChange={e => { const x = e.target.files?.[0]; if (x) void hashImage(x); }} /> <button className="mw-btn" onClick={() => void fetchSampleImage()}>Upload the sample photo file</button>
@@ -81,7 +98,7 @@ export function DocForensicsLab() {
       <Findings f={serial} id="serial-findings" /></section>
     <section className="mw-panel"><h2>SA ID number checksum</h2>
       <label>ID number <input aria-label="ID number" value={sid} onChange={e => setSid(e.target.value)} /></label>
-      <p data-testid="id-out">{valid ? 'The check digit is consistent.' : 'The check digit does not match, an inconsistency to review. Common cause: a typing slip when the number was captured.'}</p></section>
+      <p data-testid="id-out">{!valid ? 'The check digit does not match, an inconsistency to review. Common cause: a typing slip when the number was captured.' : parsedId && !parsedId.birth_date ? `The check digit is consistent, but the first six digits (${sid.slice(0, 6)}) are not a real date of birth, an inconsistency to review.` : 'The check digit is consistent.'}</p></section>
     <section className="mw-panel"><h2>Same signature image under different doctors</h2><Findings f={sig} id="sig-findings" /></section>
     <section className="mw-panel"><h2>Image similarity (perceptual hash)</h2>
       <p data-testid="img-out">Distance {sim.distance} of 64 bits: {sim.similar ? 'visually similar, so the same photo may have been re-saved or reused. Ordinary re-saves and crops do this.' : 'not similar.'}</p></section>

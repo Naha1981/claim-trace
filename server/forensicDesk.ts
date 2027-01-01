@@ -11,6 +11,7 @@ import { createIntelligence } from '../vendor/nahalabs-intelligence/src/index';
 import { localSdkReply } from './localIntelligence';
 import { fork, type ChildProcess } from 'node:child_process';
 import { scanPdfForEdits } from '../src/lib/engine/docForensics';
+import { extractDocument, extractionFindings } from '../src/lib/document-intelligence/extract';
 import { assertEvaluationRelease } from './releasePolicy';
 import { workerHeapMb } from './memoryBudget';
 import { personKey } from './userRateLimit';
@@ -145,8 +146,12 @@ export function forensicDeskRoutes(deps: {
     const bytes = Buffer.from(req.body.base64, 'base64'); if (!bytes.length || bytes.length > 1024 * 1024 || hash(bytes) !== req.body.expected_sha256) throw new DeskError(400, 'Document integrity/size mismatch.');
     c.tx('document.processing.started', req.params.id, (s: DeskState) => { if (c.inv(s, req.params.id).documents.length >= 8) throw new DeskError(413, 'Document limit reached.'); return null; });
     let extracted: string, processing: unknown;
-    if (bytes.subarray(0, 5).toString() === '%PDF-') { extracted = await extractDeskPdf(bytes, c.signal); processing = scanPdfForEdits(bytes); }
-    else if (/\.txt$/i.test(filename)) { extracted = new TextDecoder('utf-8', { fatal: true }).decode(bytes); processing = { engine: 'UTF-8 text decoder', observations: [] }; }
+    // Record what the document IS and what it says, next to the edit scan:
+    // type + extracted fields + within-document findings (ID checksum/birth
+    // date, printed-vs-encoded birth date, invoice line maths).
+    const extractionOf = (text: string) => { const doc = extractDocument(text); return { type: doc.type, fields: doc.values, findings: extractionFindings(doc, filename) }; };
+    if (bytes.subarray(0, 5).toString() === '%PDF-') { extracted = await extractDeskPdf(bytes, c.signal); processing = { ...scanPdfForEdits(bytes), extraction: extractionOf(extracted) }; }
+    else if (/\.txt$/i.test(filename)) { extracted = new TextDecoder('utf-8', { fatal: true }).decode(bytes); processing = { engine: 'UTF-8 text decoder', observations: [], extraction: extractionOf(extracted) }; }
     else throw new DeskError(415, 'This desk currently accepts text-layer PDF and UTF-8 .txt originals. Use the existing Document Intelligence module for reviewed OCR; no fake OCR result is supplied.');
     c.check(); if (extracted.length > 64000) throw new DeskError(413, 'Extracted document exceeds review limit.');
     const record = c.tx('document.preserved', req.params.id, (s: DeskState) => { const v = c.inv(s, req.params.id); if (v.documents.length >= 8) throw new DeskError(413, 'Document limit reached.'); const d = { id: id(), filename, sha256: hash(bytes), bytes: bytes.toString('base64'), ingested_at: new Date(now()).toISOString(), collected_by: c.actor, source: 'authorised investigator upload', evidence_class: 'original_evidence', extracted_information: extracted, processing_history: [{ at: new Date(now()).toISOString(), engine: 'existing PDF.js / document-forensics rules or UTF-8', result: processing }], verification: 'UNVERIFIED' }; v.documents.push(d); return d; }); const { bytes: _bytes, ...metadata } = record; res.status(201).json(metadata);

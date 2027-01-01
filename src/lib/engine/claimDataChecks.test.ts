@@ -225,3 +225,14 @@ test('SA ID consistency: internal references are not ID numbers and are skipped'
   assert.deepEqual(saIdConsistencyLeads('SYN-INS-0001', 'female', '1990-01-15', 'IMP-SKIP'), []);
   assert.deepEqual(saIdConsistencyLeads('', undefined, undefined, 'IMP-SKIP'), []);
 });
+
+test('SA ID consistency: an impossible embedded birth date (month 13) leads even when the check digit agrees', () => {
+  // Fictional-pack pattern (Jan 2027): Luhn passes, first six digits are 63/13/22.
+  const id = syntheticValidSaId('631322020208');
+  assert.equal(saIdLuhnOk(id), true);
+  assert.equal(parseSaId(id)!.birth_date, null);
+  const out = saIdConsistencyLeads(id, undefined, undefined, 'IMP-DOB-13');
+  assert.equal(out.filter((r) => r.status === 'lead').length, 1);
+  assert.match(out[0].detail, /not a real date of birth/);
+  assert.equal(out.some((r) => r.status === 'clear'), false, 'never clears an impossible date');
+});

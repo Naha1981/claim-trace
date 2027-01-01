@@ -95,6 +95,12 @@ export function saIdConsistencyLeads(
   if (!parsed.checksum_ok) {
     out.push(lead(base, `${where}the 13-digit ID number fails its check digit, so at least one of the other digits was mistyped or transposed.`));
   }
+  // Month 13 (or day 32, or 30 February) passes Luhn on a lucky day, but the
+  // first six digits must be a date that exists. parseSaId reports null for
+  // impossible dates; that is a lead, never a silent pass.
+  if (!parsed.birth_date) {
+    out.push(lead(base, `${where}the first six digits of the ID number (${parsed.id.slice(0, 6)}) are not a real date of birth, so at least one of those digits was mistyped.`));
+  }
   const suppliedDob = (suppliedBirthDate ?? '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(suppliedDob) && parsed.birth_date && parsed.birth_date !== suppliedDob) {
     out.push(lead(base, `${where}the ID number encodes a birth date of ${parsed.birth_date}, but the file supplies ${suppliedDob}.`));
