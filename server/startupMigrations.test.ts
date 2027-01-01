@@ -35,6 +35,18 @@ test('the core store migrations create claims_preview with every column the stor
     );
     const names = cols.rows.map((r) => r.column_name);
     for (const c of ['claim_id', 'org_id', 'routing_source', 'sample_book']) assert.ok(names.includes(c), `claims_preview.${c} missing`);
+    // 022 (binding_kind) must be a no-op on the second run: column present once,
+    // and exactly one CHECK constraint with the three allowed kinds. Applying
+    // the file twice above already proves it does not error or duplicate.
+    const binding = await lite.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'evidence_items' AND column_name = 'binding_kind'",
+    );
+    assert.equal(binding.rows.length, 1, 'evidence_items.binding_kind missing after 022');
+    const checks = await lite.query<{ definition: string }>(
+      "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'evidence_items_binding_kind_check' AND conrelid = 'evidence_items'::regclass",
+    );
+    assert.equal(checks.rows.length, 1, 'binding_kind CHECK constraint missing or duplicated after running 022 twice');
+    for (const kind of ['claim', 'policy', 'synthetic']) assert.ok(checks.rows[0].definition.includes(kind), `CHECK definition lost '${kind}': ${checks.rows[0].definition}`);
   } finally { await lite.close(); }
 });
 
