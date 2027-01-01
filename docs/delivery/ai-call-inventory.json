@@ -125,7 +125,7 @@
     "scripts/e2e-intake.cjs": "8c3681a51fa853ff31e0e9f67e07740eaeffe519b212ca317c14637faaa22bf6",
     "scripts/evaluation-backup.mjs": "42ae011af0101dda01273b8e0c8cd1e7a851c99ade52acae59a044c6eb2e1d6b",
     "scripts/fetch-media-model.mjs": "66f00ee3e0c3af9342abdf812d05b6e4dc9a6b668801b13608bbf9d84aa062c0",
-    "scripts/fetch-models.mjs": "b3a15ea4d376d91dea959feb944b2975301769c8ef2cd312f88a359bf74ec074",
+    "scripts/fetch-models.mjs": "dc4580bfc2d19c8131123beb1ee7e2903d5a608c313dc0706b70d44af0a572f8",
     "scripts/financial-lifecycle-proposal.mjs": "a6b1e5f764fa8c1cb012fa5c4a85a6429f7f2e309f39405922fe590e6cd3d898",
     "scripts/findme-classify.py": "15033de392f49bd3f5d708dab077871562a9028cc44a7aad6355794f5906cc7d",
     "scripts/fixtures/claim-intelligence-ui.mjs": "4e31ade2add0764c06688e559b7133b86da9a5c95ba10799f350ddc961d1703c",
