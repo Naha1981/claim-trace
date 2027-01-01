@@ -103,13 +103,20 @@ export async function installFile(model, file, { root = ROOT, from = null, base 
       const res = await fetch(sourceUrl(model, file, base), { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok || !res.body) throw Error(`download failed: HTTP ${res.status}`);
       let seen = 0;
-      await pipeline(Readable.fromWeb(res.body), async function* (source) {
-        for await (const chunk of source) {
-          seen += chunk.length;
-          if (seen > file.bytes) throw Error('download is larger than the pinned size');
-          yield chunk;
-        }
-      }, fs.createWriteStream(tmp));
+      const out = fs.createWriteStream(tmp);
+      try {
+        await pipeline(Readable.fromWeb(res.body), async function* (source) {
+          for await (const chunk of source) {
+            seen += chunk.length;
+            if (seen > file.bytes) throw Error('download is larger than the pinned size');
+            yield chunk;
+          }
+        }, out);
+      } finally {
+        // A failed pipeline can reject while the file is still being opened. Wait until it is
+        // closed, or the clean-up below runs first and the temporary file appears afterwards.
+        if (!out.closed) await new Promise((resolve) => out.once('close', resolve));
+      }
     }
     const problem = await checkFile(tmp, file);
     if (problem) throw Error(`verification failed: ${problem}`);

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { createHash } from 'node:crypto';
+import { createHash, pbkdf2 } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { readManifest, installFile, checkFile, sourceUrl } from '../scripts/fetch-models.mjs';
 
@@ -88,6 +88,23 @@ test('install: a tampered, truncated or oversized download never lands at the de
       assert.deepEqual(fs.readdirSync(path.join(root, 'models')), [], `${label}: nothing left behind`);
     } finally { await srv.close(); }
   }
+});
+
+test('install: an oversized download leaves no temporary file, even when the file is slow to open', async () => {
+  const good = Buffer.from('expected bytes '.repeat(500));
+  const srv = await serve((_req, res) => res.end(Buffer.concat([good, Buffer.from('extra')])));
+  try {
+    const file = { path: 'w.bin', dest: 'models/w.bin', bytes: good.length, sha256: sha(good) };
+    for (let i = 0; i < 25; i++) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-fetch-'));
+      // Keep the shared thread pool busy so that opening the temporary file is delayed.
+      const busy = Array.from({ length: 8 }, () => new Promise((resolve) => pbkdf2('a', 'b', 4000, 64, 'sha512', resolve)));
+      await assert.rejects(installFile(model(file), file, { root, base: srv.base, log: quiet }), /larger than the pinned size/);
+      await Promise.all(busy);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.deepEqual(fs.readdirSync(path.join(root, 'models')), [], `run ${i}: nothing left behind`);
+    }
+  } finally { await srv.close(); }
 });
 
 test('install: an existing file that does not match its pin is replaced, not trusted', async () => {
