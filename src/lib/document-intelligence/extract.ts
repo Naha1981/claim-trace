@@ -73,6 +73,14 @@ export function parseRandValue(raw: string | undefined): number | null {
 
 const norm = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
+const TITLE_PHRASES: Record<Exclude<RecognisedDocumentType, 'unknown'>, string[]> = {
+  death_certificate: ['death certificate', 'notification of death', 'death registration'],
+  id_document: ['smart id', 'identity document', 'id card'],
+  bank_statement: ['bank statement'],
+  invoice: ['invoice'],
+  claim_form: ['claim form'],
+};
+
 /** Keyword scoring over the whole text. A document is named only on positive evidence. */
 export function recogniseDocumentType(text: string): RecognisedDocumentType {
   const t = norm(text);
@@ -91,10 +99,18 @@ export function recogniseDocumentType(text: string): RecognisedDocumentType {
     claim_form:
       (has('claim form') ? 3 : 0) + (has('tr4716') ? 2 : 0) + (has('amount claimed') ? 1 : 0) + (has('payout bank account') ? 1 : 0),
   };
+  // A claim form's checklist mentions death certificates and BI forms, which
+  // would outscore the form itself. The document's own title (first lines)
+  // is weighted, and exact ties go to the type named earliest in the text.
+  const head = norm(text.split(/\r?\n/).slice(0, 3).join(' '));
   let best: RecognisedDocumentType = 'unknown';
   let bestScore = 2; // at least 3 points of positive evidence required
-  for (const [type, points] of Object.entries(score) as Array<[Exclude<RecognisedDocumentType, 'unknown'>, number]>) {
-    if (points > bestScore) { best = type; bestScore = points; }
+  let bestIdx = Number.POSITIVE_INFINITY;
+  for (const [type, points0] of Object.entries(score) as Array<[Exclude<RecognisedDocumentType, 'unknown'>, number]>) {
+    const phrases = TITLE_PHRASES[type];
+    const points = points0 + (phrases.some((p) => head.includes(p)) ? 4 : 0);
+    const idx = Math.min(...phrases.map((p) => { const i = t.indexOf(p); return i < 0 ? Number.POSITIVE_INFINITY : i; }));
+    if (points > bestScore || (points === bestScore && points >= 3 && idx < bestIdx)) { best = type; bestScore = points; bestIdx = idx; }
   }
   return best;
 }
@@ -278,7 +294,11 @@ export function extractionFindings(doc: ExtractedDocument, label: string): Docum
 /** Map extracted documents onto the facts the pack-consistency checks already consume. First document of each type wins. */
 export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
   const by = (t: RecognisedDocumentType) => docs.find((d) => d.type === t);
-  const form = by('claim_form'), dc = by('death_certificate'), idDoc = by('id_document'), st = by('bank_statement');
+  // Prefer a claim form that actually carries claim fields over a stray
+  // form-shaped document (e.g. a nomination mentioning "the claim form").
+  const forms = docs.filter((d) => d.type === 'claim_form');
+  const form = forms.find((d) => d.values.date_of_death || d.values.amount_claimed) ?? forms[0];
+  const dc = by('death_certificate'), idDoc = by('id_document'), st = by('bank_statement');
   const periodDates = st?.values.statement_period?.match(/\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{4}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g) ?? [];
   const idNameRaw = idDoc ? ([idDoc.values.surname, idDoc.values.names ?? idDoc.values.name].filter(Boolean).join(' ') || undefined) : undefined;
   // The pack checks compare the ID name with the PAYEE. When the uploaded ID

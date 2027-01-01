@@ -72,6 +72,17 @@ test('recognition names each document kind on positive evidence, and leaves a le
   assert.equal(recogniseDocumentType(INVOICE), 'invoice');
   assert.equal(recogniseDocumentType(CLAIM_FORM), 'claim_form');
   assert.equal(recogniseDocumentType('Dear sir,\nThank you for your letter about the policy.'), 'unknown');
+  // A claim form whose checklist mentions death certificates and BI forms is
+  // still a claim form: its own title outranks the checklist mentions.
+  const checklistForm = [
+    'FUNERAL CLAIM FORM',
+    'Fictional mock-up - SYNTHETIC',
+    'To expedite your claim, kindly forward all claim documents listed below:',
+    '1. Copy of the official death certificate. 2. Completed BI/DHA-1663 form. 3. Claimant bank statement.',
+    'Date of death  14 October 2026',
+    'Amount claimed  R50 000',
+  ].join('\n');
+  assert.equal(recogniseDocumentType(checklistForm), 'claim_form');
 });
 
 test('dates and rand amounts parse from the shapes documents actually carry', () => {
