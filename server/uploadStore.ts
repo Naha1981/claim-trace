@@ -407,6 +407,9 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       const msg = String((e as Error).message ?? '');
       if (/needs a header row and at least one claim row/.test(msg)) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS' });
       if (/^No claim reference column found/.test(msg)) return res.status(422).json({ error: `${msg.slice(0, 380)} Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN' });
+      // The PDF's text was read fine — it just is not a claims table. Say so
+      // plainly instead of the generic "could not be read" wrapper.
+      if (/text was read/.test(msg)) return res.status(422).json({ error: `${msg} Nothing was added.`, code: 'NOT_CLAIMS_TABLE' });
       res.status(400).json({ error: `${fileName} could not be read: ${msg}`.slice(0, 400) + ' Nothing was added.', code: 'FILE_UNREADABLE' });
     }
   });

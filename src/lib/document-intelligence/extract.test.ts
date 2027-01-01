@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType } from './extract';
+import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType, serialMismatchFindings } from './extract';
 import { syntheticValidSaId } from '../engine/syntheticSaId';
 
 // Fictional layouts mirror the worked-example documents (label, then value).
@@ -96,6 +96,11 @@ test('dates and rand amounts parse from the shapes documents actually carry', ()
   assert.equal(parseRandValue('-400.00'), -400);
   assert.equal(parseRandValue('R64 500'), 64500);
   assert.equal(parseRandValue('not money'), null);
+  // Shapes found by probing real-world variants of the same documents.
+  assert.equal(parseDocumentDate('22 Nov 2026'), '2026-11-22', 'abbreviated month name');
+  assert.equal(parseDocumentDate('5 Feb. 2026'), '2026-02-05', 'abbreviated month with full stop');
+  assert.equal(parseRandValue('(400,00)'), -400, 'parenthesised negative, decimal comma');
+  assert.equal(parseRandValue('R(1 000,00)'), -1000);
 });
 
 test('BI-1663 fields are pulled by label, dates normalised', () => {
@@ -179,4 +184,91 @@ test('cross-document: claim-form date of death one day off the BI-1663 fails dc_
     { label: 'the invoice', doc: extractDocument(INVOICE) },
   ]);
   assert.ok(inflated.findings.some((f) => f.summary.includes('amount claimed (R180000.00)')));
+});
+
+test('single-spaced statement lines and parenthesised negatives still read as transactions', () => {
+  const text = [
+    'Bank Statement - Payout Account',
+    'Account holder T MOKOENA',
+    'Opening balance R1 000,00',
+    '2026-11-01 Deposit 500,00 1500,00',
+    '2026-11-05 Payment (400,00) 1100,00',
+    'Closing balance R1 100,00',
+  ].join('\n');
+  const doc = extractDocument(text);
+  assert.equal(doc.type, 'bank_statement');
+  assert.equal(doc.transactions.length, 2);
+  assert.equal(doc.transactions[1].amount, -400);
+  const { pack } = assessExtractedDocuments([{ label: 'the statement', doc }]);
+  assert.equal(pack.checks.find((c) => c.id === 'running_balance')?.result, 'consistent');
+  assert.equal(pack.checks.find((c) => c.id === 'statement_total')?.result, 'consistent');
+});
+
+test('abbreviated-month and next-line certificate values are read', () => {
+  const text = [
+    'Abridged Death Certificate',
+    'Deceased',
+    'Thandiwe Mokoena',
+    'ID number',
+    ID,
+    'Date of death',
+    '22 Nov 2026',
+  ].join('\n');
+  const doc = extractDocument(text);
+  assert.equal(doc.type, 'death_certificate');
+  assert.equal(doc.values.date_of_death, '2026-11-22');
+  assert.equal(doc.values.deceased_name, 'Thandiwe Mokoena');
+});
+
+test('cause of death told two ways, and a form signed long after the death, are flagged', () => {
+  const form = [
+    'TR4716 Claim Form',
+    'Insured (deceased)  Thandiwe Mokoena',
+    `ID number  ${ID}`,
+    'Cause of death  Accident',
+    'Date of death  14 October 2026',
+    'Signature date  31 December 2026',
+  ].join('\n');
+  const { findings, pack } = assessExtractedDocuments([
+    { label: 'the claim form', doc: extractDocument(form) },
+    { label: 'the BI-1663', doc: extractDocument(BI1663.replace('22 November 2026', '14 October 2026')) },
+  ]);
+  assert.ok(findings.some((f) => f.kind === 'cause_mismatch'), 'Accident on the form vs Natural on the certificate');
+  assert.ok(findings.some((f) => f.kind === 'date_conflict' && /78 days after/.test(f.summary)), 'signed 78 days after death');
+  assert.equal(pack.checks.find((c) => c.id === 'dc_date')?.result, 'consistent');
+});
+
+test('a statement ending long before the death is flagged as stale', () => {
+  const form = [
+    'TR4716 Claim Form',
+    'Insured (deceased)  Thandiwe Mokoena',
+    'Date of death  14 October 2026',
+  ].join('\n');
+  const stale = [
+    'Bank Statement - Payout Account',
+    'Account holder  T MOKOENA',
+    'Statement period  2026-01-01 to 2026-01-31',
+    'Opening balance  R1 000,00',
+    '2026-01-10  Deposit  500,00  1500,00',
+    'Closing balance  R1 500,00',
+  ].join('\n');
+  const { findings } = assessExtractedDocuments([
+    { label: 'the claim form', doc: extractDocument(form) },
+    { label: 'the statement', doc: extractDocument(stale) },
+  ]);
+  assert.ok(findings.some((f) => f.kind === 'date_conflict' && /bank statement ends on 2026-01-31/.test(f.summary)));
+});
+
+test('per-page serials: a swapped page is flagged, identical serials stay silent', () => {
+  const pages = [
+    'BI-1663 Notification of Death\nForm serial  BI-FIC-1663-004471\nDate of death  22 November 2026',
+    'BI-1663 Notification of Death (continued)\nForm serial  BI-FIC-1663-004471',
+    'BI-1663 Notification of Death (continued)\nForm serial  BI-FIC-1663-004417',
+  ];
+  const found = serialMismatchFindings('the BI-1663', pages);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].kind, 'serial_mismatch');
+  assert.match(found[0].summary, /004471.*004417/);
+  const same = serialMismatchFindings('the BI-1663', [pages[0], pages[1]]);
+  assert.equal(same.length, 0);
 });

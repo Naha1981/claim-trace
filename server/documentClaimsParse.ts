@@ -50,7 +50,8 @@ export function tableTextToRows(text: string): { headers: string[]; rows: Array<
   return { headers, rows };
 }
 
-export async function pdfToText(buffer: Buffer, maxPages?: number): Promise<string> {
+/** Text per page, in page order — page boundaries matter for checks like per-page serials. */
+export async function pdfToTextPages(buffer: Buffer, maxPages?: number): Promise<string[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -59,7 +60,7 @@ export async function pdfToText(buffer: Buffer, maxPages?: number): Promise<stri
   });
   const doc = await loadingTask.promise;
   if (maxPages !== undefined && doc.numPages > maxPages) { await loadingTask.destroy(); throw Error('PDF_PAGE_LIMIT'); }
-  const out: string[] = [];
+  const pages: string[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
     const content = await page.getTextContent();
@@ -72,13 +73,19 @@ export async function pdfToText(buffer: Buffer, maxPages?: number): Promise<stri
       lines.get(y)!.push({ x: (item as { transform: number[] }).transform[4], str: item.str });
     }
     const sorted = [...lines.entries()].sort((a, b) => b[0] - a[0]);
+    const pageLines: string[] = [];
     for (const [, items] of sorted) {
       items.sort((a, b) => a.x - b.x);
-      out.push(items.map((i) => i.str.trim()).join('  '));
+      pageLines.push(items.map((i) => i.str.trim()).join('  '));
     }
+    pages.push(pageLines.join('\n'));
   }
   await loadingTask.destroy();
-  return out.join('\n');
+  return pages;
+}
+
+export async function pdfToText(buffer: Buffer, maxPages?: number): Promise<string> {
+  return (await pdfToTextPages(buffer, maxPages)).join('\n');
 }
 
 // Rebuilds table columns from word coordinates: OCR gives every word a

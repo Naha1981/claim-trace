@@ -27,6 +27,17 @@ const MONTHS: Record<string, number> = {
   january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
 };
 
+/** Full month names and their common abbreviations ("Nov", "Sept") both resolve. */
+function monthNumber(name: string): number | undefined {
+  const n = name.toLowerCase().replace(/[^a-z]/g, '');
+  if (MONTHS[n]) return MONTHS[n];
+  if (n.length >= 3) {
+    const hit = Object.entries(MONTHS).find(([full]) => full.startsWith(n));
+    if (hit) return hit[1];
+  }
+  return undefined;
+}
+
 /** A real calendar date as ISO yyyy-mm-dd, or null. Accepts ISO, SA day-first numeric, and "2 May 1979" shapes. */
 export function parseDocumentDate(raw: string | undefined): string | null {
   if (!raw) return null;
@@ -41,16 +52,14 @@ export function parseDocumentDate(raw: string | undefined): string | null {
   if (m) return real(Number(m[1]), Number(m[2]), Number(m[3]));
   m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
   if (m) return real(Number(m[3]), Number(m[2]), Number(m[1])); // South African day-first
-  const dayFirst = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  const dayFirst = s.match(/^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/);
   if (dayFirst) {
-    const name = dayFirst[2].toLowerCase();
-    const month = MONTHS[name] ?? MONTHS[name.slice(0, 3)];
+    const month = monthNumber(dayFirst[2]);
     if (month) return real(Number(dayFirst[3]), month, Number(dayFirst[1]));
   }
-  const monthFirst = s.match(/^[A-Za-z]+\s+(\d{1,2}),?\s+(\d{4})/);
+  const monthFirst = s.match(/^[A-Za-z]+\.?\s+(\d{1,2}),?\s+(\d{4})/);
   if (monthFirst) {
-    const name = (s.match(/[A-Za-z]+/)?.[0] ?? '').toLowerCase();
-    const month = MONTHS[name] ?? MONTHS[name.slice(0, 3)];
+    const month = monthNumber(s.match(/[A-Za-z]+/)?.[0] ?? '');
     if (month) return real(Number(monthFirst[2]), month, Number(monthFirst[1]));
   }
   return null;
@@ -61,8 +70,9 @@ export function parseRandValue(raw: string | undefined): number | null {
   if (raw === undefined) return null;
   let s = raw.trim().replace(/^R\s*/i, '');
   let negative = false;
+  if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1).trim(); }
+  s = s.replace(/^R\s*/i, '');
   if (/^-/.test(s)) { negative = true; s = s.slice(1); }
-  if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
   s = s.replace(/\s/g, '');
   if (/,\d{2}$/.test(s) && !/\.\d{2}$/.test(s)) s = s.replace(/,(\d{2})$/, '.$1');
   s = s.replace(/,/g, '');
@@ -74,11 +84,11 @@ export function parseRandValue(raw: string | undefined): number | null {
 const norm = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const TITLE_PHRASES: Record<Exclude<RecognisedDocumentType, 'unknown'>, string[]> = {
-  death_certificate: ['death certificate', 'notification of death', 'death registration'],
+  death_certificate: ['death certificate', 'certificate of death', 'notification of death', 'death registration'],
   id_document: ['smart id', 'identity document', 'id card'],
-  bank_statement: ['bank statement'],
+  bank_statement: ['bank statement', 'statement of account'],
   invoice: ['invoice'],
-  claim_form: ['claim form'],
+  claim_form: ['claim form', 'funeral claim'],
 };
 
 /** Keyword scoring over the whole text. A document is named only on positive evidence. */
@@ -87,17 +97,17 @@ export function recogniseDocumentType(text: string): RecognisedDocumentType {
   const has = (needle: string) => t.includes(needle);
   const score: Record<Exclude<RecognisedDocumentType, 'unknown'>, number> = {
     death_certificate:
-      (has('death certificate') ? 3 : 0) + (has('bi-1663') || has('bi-1680') || has('dha-1663') || has('dha-1680') ? 3 : 0)
-      + (has('notification of death') ? 2 : 0) + (has('registration of death') ? 2 : 0) + (has('date of death') ? 1 : 0),
+      (has('death certificate') || has('certificate of death') ? 3 : 0) + (has('bi-1663') || has('bi-1680') || has('dha-1663') || has('dha-1680') ? 3 : 0)
+      + (has('notification of death') ? 2 : 0) + (has('registration of death') || has('death registration') ? 2 : 0) + (has('date of death') ? 1 : 0),
     id_document:
       (has('smart id') ? 3 : 0) + (has('identity document') || has('id card') ? 2 : 0)
       + (has('surname') && has('date of birth') ? 2 : 0),
     bank_statement:
-      (has('bank statement') ? 3 : 0) + (has('account holder') ? 2 : 0) + (has('opening balance') ? 2 : 0) + (has('closing balance') ? 2 : 0),
+      (has('bank statement') ? 3 : 0) + (has('statement of account') ? 2 : 0) + (has('account holder') ? 2 : 0) + (has('opening balance') ? 2 : 0) + (has('closing balance') ? 2 : 0),
     invoice:
       (has('funeral invoice') ? 3 : 0) + (has('invoice total') ? 2 : 0) + (has('invoice') ? 2 : 0),
     claim_form:
-      (has('claim form') ? 3 : 0) + (has('tr4716') ? 2 : 0) + (has('amount claimed') ? 1 : 0) + (has('payout bank account') ? 1 : 0),
+      (has('claim form') ? 3 : 0) + (has('funeral claim') ? 2 : 0) + (has('tr4716') ? 2 : 0) + (has('amount claimed') ? 1 : 0) + (has('payout bank account') ? 1 : 0),
   };
   // A claim form's checklist mentions death certificates and BI forms, which
   // would outscore the form itself. The document's own title (first lines)
@@ -191,26 +201,62 @@ function valueAfterLabel(lines: string[], labels: string[]): string | undefined 
   return undefined;
 }
 
+/** Money tokens in a single-spaced line, re-joining space-separated thousands ("1 500,00"). */
+function moneyTokens(tokens: string[]): Array<{ index: number; text: string; value: number }> {
+  const out: Array<{ index: number; text: string; value: number }> = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const joined = /^\d{1,3}$/.test(tokens[i]) && tokens[i + 1] && /^\d{3}([.,]\d{2})?$/.test(tokens[i + 1])
+      ? `${tokens[i]}${tokens[i + 1]}` : null;
+    const text = joined ?? tokens[i];
+    const value = parseRandValue(text);
+    if (value !== null) { out.push({ index: i, text, value }); if (joined) i++; }
+  }
+  return out;
+}
+
 function parseStatementTransactions(lines: string[]): StatementLine[] {
   const out: StatementLine[] = [];
   for (const raw of lines) {
     const cells = raw.split(/\t|\||\s{2,}/).map((c) => c.trim()).filter(Boolean);
-    if (cells.length < 3) continue;
     const dateIdx = cells.findIndex((c) => parseDocumentDate(c) !== null);
-    if (dateIdx < 0) continue;
-    const rest = cells.slice(dateIdx + 1);
-    const amounts: Array<{ text: string; value: number }> = [];
-    for (const c of rest) {
-      const v = parseRandValue(c);
-      if (v !== null) amounts.push({ text: c, value: v });
+    if (dateIdx >= 0 && cells.length >= 3) {
+      const rest = cells.slice(dateIdx + 1);
+      const amounts: Array<{ text: string; value: number }> = [];
+      for (const c of rest) {
+        const v = parseRandValue(c);
+        if (v !== null) amounts.push({ text: c, value: v });
+      }
+      if (amounts.length) {
+        // Amount is the money token just before the balance (or the only one):
+        // a number inside the description must not be read as the amount.
+        const hasBalance = amounts.length >= 2;
+        const amountEntry = hasBalance ? amounts[amounts.length - 2] : amounts[0];
+        const balance = hasBalance ? amounts[amounts.length - 1].value : null;
+        const used = new Set([amountEntry.text, ...(hasBalance ? [amounts[amounts.length - 1].text] : [])]);
+        const description = rest.filter((c) => !used.has(c)).join(' ').trim() || 'Transaction';
+        out.push({ date: parseDocumentDate(cells[dateIdx])!, description, amount: amountEntry.value, balance });
+        continue;
+      }
     }
-    if (!amounts.length) continue;
-    const hasBalance = amounts.length >= 2;
-    const amount = (hasBalance ? amounts[0] : amounts[amounts.length - 1]).value;
-    const balance = hasBalance ? amounts[amounts.length - 1].value : null;
-    const amountText = (hasBalance ? amounts[0] : amounts[amounts.length - 1]).text;
-    const description = rest.filter((c) => c !== amountText && !(hasBalance && c === amounts[amounts.length - 1].text)).join(' ').trim() || 'Transaction';
-    out.push({ date: parseDocumentDate(cells[dateIdx])!, description, amount, balance });
+    // Fallback for single-spaced lines (one text item per line, as many PDF
+    // generators emit): tokenise. Date first (possibly "22 November 2026"),
+    // then description words, then the last one or two money tokens.
+    const tokens = raw.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length < 4) continue;
+    let date: string | null = parseDocumentDate(tokens[0]);
+    let consumed = 1;
+    if (!date && /^\d{1,2}$/.test(tokens[0]) && monthNumber(tokens[1] ?? '') && /^\d{4}$/.test(tokens[2] ?? '')) {
+      date = parseDocumentDate(`${tokens[0]} ${tokens[1]} ${tokens[2]}`);
+      consumed = 3;
+    }
+    if (!date) continue;
+    const money = moneyTokens(tokens.slice(consumed)).map((m) => ({ ...m, index: m.index + consumed }));
+    if (!money.length) continue;
+    const hasBalance = money.length >= 2;
+    const amountTok = hasBalance ? money[money.length - 2] : money[0];
+    const balanceTok = hasBalance ? money[money.length - 1] : null;
+    const description = tokens.slice(consumed, amountTok.index).join(' ').trim() || 'Transaction';
+    out.push({ date, description, amount: amountTok.value, balance: balanceTok ? balanceTok.value : null });
   }
   return out;
 }
@@ -332,11 +378,53 @@ export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
   };
 }
 
-/** Run the existing pack checks plus within-document and invoice-vs-claim money checks over extracted documents. */
+/** "Natural" vs accident/unnatural manner, from the words on the page. Unnatural is checked first: it contains "natural". */
+export function causeCategory(raw: string | undefined): 'natural' | 'unnatural' | null {
+  if (!raw) return null;
+  const s = raw.toLowerCase();
+  if (/unnatural|accident|homicide|suicide|murder/.test(s)) return 'unnatural';
+  if (/natural/.test(s)) return 'natural';
+  return null;
+}
+
+const SERIAL_LINE = /(?:serial|certificate number|cert\.?\s*no\.?|cas\s*(?:no\.?|number|ref\.?)|form\s*serial)\b[^\nA-Za-z0-9]{0,20}([A-Za-z0-9][A-Za-z0-9\-/]{2,})/i;
+
+/** Serial-like references found per page (e.g. a BI-1663 whose page 3 serial differs from pages 1–2: a swapped page). */
+export function serialsByPage(pages: string[]): string[][] {
+  return pages.map((page) => {
+    const found: string[] = [];
+    for (const line of page.split(/\r?\n/)) {
+      const m = line.match(SERIAL_LINE);
+      if (m) found.push(m[1].toUpperCase());
+    }
+    return [...new Set(found)];
+  });
+}
+
+export function serialMismatchFindings(label: string, pages: string[]): DocumentFinding[] {
+  const byPage = serialsByPage(pages)
+    .map((serials, i) => ({ page: i + 1, serials }))
+    .filter((x) => x.serials.length > 0);
+  const distinct = [...new Set(byPage.flatMap((x) => x.serials))];
+  if (byPage.length < 2 || distinct.length < 2) return [];
+  return [{
+    finding_id: fid(), kind: 'serial_mismatch', severity: 'review', evidence_class: 'verified_fact',
+    summary: `Serial numbers differ between pages of ${label} (${byPage.map((x) => `page ${x.page}: ${x.serials.join(', ')}`).join('; ')}), an inconsistency to review: a page may have been swapped or substituted.`,
+    details: { document_label: label, serials_by_page: byPage },
+    innocent_explanations: ['A multi-page form reprinted on a new serial, with one old page left in the pack.'],
+    next_human_step: 'A person checks every page against the issuing authority copy.',
+  }];
+}
+
+const daysBetween = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Run the existing pack checks plus within-document and cross-document money/date/manner checks over extracted documents. */
 export function assessExtractedDocuments(docs: Array<{ label: string; doc: ExtractedDocument }>) {
   const findings: DocumentFinding[] = [];
   for (const { label, doc } of docs) findings.push(...extractionFindings(doc, label));
   const form = docs.find((d) => d.doc.type === 'claim_form')?.doc;
+  const formLabel = docs.find((d) => d.doc.type === 'claim_form')?.label ?? 'the claim form';
+  const dcEntry = docs.find((d) => d.doc.type === 'death_certificate');
   const invoice = docs.find((d) => d.doc.type === 'invoice')?.doc;
   const claimed = parseRandValue(form?.values.amount_claimed);
   const invoiced = parseRandValue(invoice?.values.total);
@@ -349,5 +437,48 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
       next_human_step: REVIEW,
     });
   }
-  return { pack: checkPack(packFactsFromExtracted(docs.map((d) => d.doc))), findings };
+  // Manner of death must tell the same story on the form and the certificate.
+  const formCause = causeCategory(form?.values.cause_of_death);
+  const dcCause = causeCategory(dcEntry?.doc.values.cause_of_death);
+  if (formCause && dcCause && formCause !== dcCause) {
+    findings.push({
+      finding_id: fid(), kind: 'cause_mismatch', severity: 'review', evidence_class: 'verified_fact',
+      summary: `${formLabel} records the cause of death as “${form!.values.cause_of_death}” but ${dcEntry!.label} records “${dcEntry!.doc.values.cause_of_death}”, an inconsistency to review.`,
+      details: { claim_form_cause: form!.values.cause_of_death, death_certificate_cause: dcEntry!.doc.values.cause_of_death },
+      innocent_explanations: ['The manner was reclassified after a post-mortem, and one document still shows the earlier wording.'],
+      next_human_step: 'A person confirms the manner of death against the medical certificate and Home Affairs record.',
+    });
+  }
+  const facts = packFactsFromExtracted(docs.map((d) => d.doc));
+  // A claim form signed long after the death deserves a second look at its date.
+  const signed = form?.values.signature_date;
+  const dod = facts.claim.date_of_death;
+  if (signed && /^\d{4}-\d{2}-\d{2}$/.test(signed) && dod && /^\d{4}-\d{2}-\d{2}$/.test(dod)) {
+    const days = daysBetween(dod, signed);
+    if (days > 30) {
+      findings.push({
+        finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+        summary: `${formLabel} was signed on ${signed}, ${days} days after the date of death (${dod}), an inconsistency to review.`,
+        details: { signature_date: signed, date_of_death: dod, days_after_death: days },
+        innocent_explanations: ['Families often sign claim forms weeks later, once documents are gathered; the date may also have been captured wrongly.'],
+        next_human_step: REVIEW,
+      });
+    }
+  }
+  // A payee statement that ends long before the death may not show the account at claim time.
+  const periodEnd = facts.statement?.period_end;
+  const reference = dod ?? facts.claim.submitted_at;
+  if (periodEnd && reference && /^\d{4}-\d{2}-\d{2}$/.test(periodEnd) && /^\d{4}-\d{2}-\d{2}$/.test(reference)) {
+    const days = daysBetween(periodEnd, reference);
+    if (days > 92) {
+      findings.push({
+        finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+        summary: `The bank statement ends on ${periodEnd}, ${days} days before the claim event (${reference}) — older than three months, an inconsistency to review.`,
+        details: { statement_period_end: periodEnd, reference_date: reference, days_before: days },
+        innocent_explanations: ['The claimant supplied the most recent statement they had; a newer one may exist.'],
+        next_human_step: 'A person requests a current statement directly from the bank with the customer’s consent.',
+      });
+    }
+  }
+  return { pack: checkPack(facts), findings };
 }

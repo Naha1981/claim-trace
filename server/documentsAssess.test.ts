@@ -90,3 +90,44 @@ test('documents/assess refuses signed-out callers when sign-in is required, and 
     assert.match(JSON.stringify(badType.json), /Only PDF or text documents/);
   } finally { await r2.close(); }
 });
+
+async function multiPagePdfBase64(pages: string[][]): Promise<string> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  pages.forEach((lines, pi) => {
+    if (pi) doc.addPage();
+    doc.setFontSize(10);
+    lines.forEach((line, i) => doc.text(line, 10, 12 + i * 10));
+  });
+  return Buffer.from(doc.output('arraybuffer')).toString('base64');
+}
+
+test('documents/assess: a PDF with no readable text layer says so plainly instead of silently reading nothing', async () => {
+  const r = await rig(true);
+  try {
+    const blank = await pdfBase64([]);
+    const { status, json } = await r.post({ documents: [{ file_name: 'scan.pdf', content_base64: blank }] });
+    assert.equal(status, 200);
+    const docs = json.documents as Array<{ type: string; error?: string }>;
+    assert.equal(docs[0].type, 'unknown');
+    assert.match(docs[0].error ?? '', /no readable text layer/);
+  } finally { await r.close(); }
+});
+
+test('documents/assess: differing serials across pages of one PDF produce a serial-mismatch finding', async () => {
+  const r = await rig(true);
+  try {
+    const bi = await multiPagePdfBase64([
+      ['BI-1663 Notification of Death', 'Form serial  BI-FIC-1663-004471', 'Date of death  22 November 2026'],
+      ['BI-1663 Notification of Death (continued)', 'Form serial  BI-FIC-1663-004471'],
+      ['BI-1663 Notification of Death (continued)', 'Form serial  BI-FIC-1663-004417'],
+    ]);
+    const { status, json } = await r.post({ documents: [{ file_name: '02_death_certificate.pdf', content_base64: bi }] });
+    assert.equal(status, 200);
+    const findings = json.findings as Array<{ kind: string; summary: string }>;
+    const serial = findings.find((f) => f.kind === 'serial_mismatch');
+    assert.ok(serial, 'page 3 serial differs from pages 1-2');
+    assert.match(serial.summary, /004471/);
+    assert.match(serial.summary, /004417/);
+  } finally { await r.close(); }
+});
