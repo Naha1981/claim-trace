@@ -1,17 +1,17 @@
 # Performance proof (sample data)
 
-Measured 2026-11-29T05:10:39.216Z with `npx tsx scripts/perf-proof.mts` (v22.23.5, linux x64, 260 MB RSS at end).
+Measured 2027-01-01T10:07:16.245Z with `npx tsx scripts/perf-proof.mts` (v22.22.3, linux x64, 622 MB RSS at end).
 Synthetic data only; every number below is from a real timed run, not a target.
 
 ## 1. 100k-row ingest
 - Rows: 100,000 (8.7 MB synthetic CSV)
 - Path: `ingestCsvText` (header mapping, canonicalisation, duplicate-row removal, date parsing) in `src/lib/engine/claimsFileIngest.ts`
-- Wall time: 584 ms (171,160 rows/s)
+- Wall time: 3,665 ms (27,282 rows/s)
 
 ## 2. Batch scoring
 - Corpus: 100,000 claims as in-memory facts
 - Checks: 50 full duplicate checks through `runDuplicateCheck` (identifier matching + trigram similarity + `classifyScore` banding)
-- Total: 536 ms; average 10.72 ms per check; worst 26 ms
+- Total: 1,801 ms; average 36.02 ms per check; worst 314 ms
 
 ## Reading these numbers
 - Ingest throughput shows a one-off 100k-row book loads in seconds, not minutes.
