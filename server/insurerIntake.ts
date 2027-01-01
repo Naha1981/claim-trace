@@ -17,7 +17,8 @@ import {
 import type { PullForQueue } from './uploadStore';
 import { ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows } from '../src/lib/engine/leakageEngine';
-import { documentToRows } from './documentClaimsParse';
+import { documentToRows, pdfToText } from './documentClaimsParse';
+import { assessExtractedDocuments, extractDocument } from '../src/lib/document-intelligence/extract';
 import { loginRequired } from './loginPolicy';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf, sameSecret } from './auth';
@@ -374,6 +375,42 @@ export function intakeRoutes() {
       logIntakeEvent(tenant, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
+  });
+
+  // Claim-document reading (fictional-pack finding 6/7, Jan 2027): recognises
+  // each uploaded document, pulls its named fields, and runs the existing
+  // pack-consistency + ID checks on the extracted facts. Stateless by design:
+  // nothing is stored, no claim is created — the caller gets back what was
+  // read so a person can review it against the originals.
+  const assessLimit = rateLimit({ windowMs: 10 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many documents. Wait a few minutes and try again.' } });
+  r.post('/documents/assess', assessLimit, async (req, res) => {
+    if (loginRequired() && !tenantOf(req)) return res.status(401).json({ error: 'Sign in to read claim documents here.', code: 'SIGN_IN_REQUIRED' });
+    const docsIn = (req.body as { documents?: unknown })?.documents;
+    if (!Array.isArray(docsIn) || !docsIn.length || docsIn.length > 8) return res.status(400).json({ error: 'Send between 1 and 8 documents.' });
+    const documents: Array<{ file_name: string; type: string; fields: Record<string, string>; transactions: number; error?: string }> = [];
+    const assessed: Array<{ label: string; doc: ReturnType<typeof extractDocument> }> = [];
+    for (const entry of docsIn as Array<{ file_name?: unknown; content_base64?: unknown }>) {
+      const fileName = String(entry?.file_name ?? 'document').slice(0, 160);
+      const b64 = String(entry?.content_base64 ?? '');
+      if (!b64) return res.status(400).json({ error: 'File content is required' });
+      if (b64.length > MAX_FILE_BASE64_CHARS) return res.status(413).json({ error: 'File too large (10 MB)' });
+      const buffer = strictBase64(b64);
+      if (!buffer) return res.status(400).json(BAD_BASE64);
+      let text: string;
+      try {
+        if (/\.pdf$/i.test(fileName)) text = await pdfToText(buffer, 10);
+        else if (/\.txt$/i.test(fileName)) text = buffer.toString('utf8');
+        else { documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'Only PDF or text documents can be read here.' }); continue; }
+      } catch {
+        documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'This PDF could not be read (it may be damaged, or a scan without a text layer).' });
+        continue;
+      }
+      const doc = extractDocument(text.slice(0, 64_000));
+      assessed.push({ label: fileName, doc });
+      documents.push({ file_name: fileName, type: doc.type, fields: doc.values, transactions: doc.transactions.length });
+    }
+    const { pack, findings } = assessExtractedDocuments(assessed);
+    res.json({ documents, pack, findings });
   });
 
   r.post('/file', async (req, res) => {

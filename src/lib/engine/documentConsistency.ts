@@ -62,7 +62,9 @@ export function checkPack(f: PackFacts): PackVerdict {
 
   if (st) {
     const sum = st.lines.reduce((t, l) => t + cents(l.amount), 0);
-    if (st.opening_balance == null || st.closing_balance == null) {
+    if (!st.lines.length) {
+      add({ id: 'statement_total', group: 'Bank statement', label: 'Opening plus transactions equals closing', result: 'cannot_verify', detail: 'No transaction lines were read, so the arithmetic cannot be checked.', next_step: 'Ask the bank for the full statement, or confirm the account directly with the bank.' });
+    } else if (st.opening_balance == null || st.closing_balance == null) {
       add({ id: 'statement_total', group: 'Bank statement', label: 'Opening plus transactions equals closing', result: 'cannot_verify', detail: 'The opening or closing balance is missing.', next_step: 'Ask the bank for the full statement, or confirm the account directly with the bank.' });
     } else {
       const computed = cents(st.opening_balance) + sum;
