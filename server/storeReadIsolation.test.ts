@@ -80,10 +80,10 @@ test('retained original read returns detached metadata and independent verified 
   const bytes = Buffer.from('synthetic retained read-isolation document');
   const binary_sha256 = createHash('sha256').update(bytes).digest('hex');
   const item = await store.appendEvidence({ case_ref: 'SYN-READ', evidence_binding: { kind: 'synthetic' }, title: 'Synthetic read test', content_summary: 'Synthetic only', evidence_tag: 'Inference', source_adapter: 'unit', uploader_id: 'synthetic', actor_role: 'head_of_forensics', access_authority: 'synthetic only', original_bytes: bytes, attachment_meta: { filename: 'synthetic.pdf', mime_type: 'application/pdf', byte_size: bytes.length, binary_sha256, capture_mode: 'drag_drop', document_class: 'Death Notice / BI-1663', pii_redactions_count: 0, extracted_refs: [], record_count: null } });
-  const view = store.readEvidenceOriginal(item.evidence_id); const before = memory(store);
+  const view = await store.readEvidenceOriginal(item.evidence_id); const before = memory(store);
   view.bytes.fill(0); vandalize(view.item);
   assert.equal(memory(store), before);
-  assert.deepEqual(store.readEvidenceOriginal(item.evidence_id).bytes, bytes);
+  assert.deepEqual((await store.readEvidenceOriginal(item.evidence_id)).bytes, bytes);
   assert(Buffer.isBuffer(view.bytes), 'download bytes retain Buffer API');
 }));
 

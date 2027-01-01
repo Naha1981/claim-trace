@@ -158,6 +158,11 @@ test('Assistant without its own service copy answers with an AI draft for human 
   const t = await serve((a) => a.use('/api/assistant', assistant(ENV, model)));
   try {
     const H = { 'content-type': 'application/json', 'x-test-user': 'ten_a|investigator|usr_i' };
+    // Model answers are off per workspace until its own administrator switches them on.
+    const st0 = await (await fetch(`${t.base}/api/assistant/status`, { headers: H })).json();
+    assert.equal(st0.available, false); assert.equal(st0.reason, 'model_off'); assert.equal(st0.model_answers.enabled, false);
+    const tog = await fetch(`${t.base}/api/assistant/model-toggle`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'ten_a|insurer_admin|usr_admin' }, body: JSON.stringify({ enabled: true }) });
+    assert.equal(tog.status, 200, await tog.text());
     const st = await (await fetch(`${t.base}/api/assistant/status`, { headers: H })).json();
     assert.equal(st.available, true);
     assert.equal(st.engine, 'ai_model');
@@ -190,6 +195,12 @@ test('Assistant AI draft: signed out gets 401 (even with sign-in switched off); 
     const anon = await fetch(`${t.base}/insurer/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     assert.equal(anon.status, 401, 'insurer data: signed out never reaches the model');
     assert.equal(calls, 0);
+    // Still off by default for this workspace: a signed-in investigator gets the plain MODEL_OFF refusal.
+    const offAsk = await fetch(`${t.base}/insurer/ask`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'ten_a|investigator|usr_i' }, body });
+    assert.equal(offAsk.status, 503); assert.equal((await offAsk.json()).code, 'MODEL_OFF');
+    assert.equal(calls, 0);
+    const tog = await fetch(`${t.base}/insurer/model-toggle`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'ten_a|insurer_admin|usr_admin' }, body: JSON.stringify({ enabled: true }) });
+    assert.equal(tog.status, 200, await tog.text());
     const real = await fetch(`${t.base}/insurer/ask`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'ten_a|investigator|usr_i' }, body });
     assert.equal(real.status, 200);
     assert.equal(calls, 1);

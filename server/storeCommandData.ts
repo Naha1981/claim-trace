@@ -3,7 +3,30 @@
  * This is not schema validation, authorisation or a command transaction.
  */
 export function cloneCommandData<T>(value: T): T {
+  if (Buffer.isBuffer(value)) return Buffer.from(structuredClone(value) as unknown as Uint8Array) as T;
   const copy = structuredClone(value);
+  // structuredClone downgrades Buffer to Uint8Array; restore Buffer-ness node
+  // by node (bytes stay independently owned) so binary payloads keep their type.
+  const repaired = new WeakSet<object>();
+  const repairBuffers = (orig: unknown, cloned: unknown): void => {
+    if (!orig || typeof orig !== 'object' || repaired.has(orig)) return;
+    repaired.add(orig);
+    if (Buffer.isBuffer(orig)) return;
+    if (ArrayBuffer.isView(orig) || orig instanceof ArrayBuffer) return;
+    if (Array.isArray(orig) && Array.isArray(cloned)) { orig.forEach((v, i) => repairBuffers(v, cloned[i])); return; }
+    if (orig instanceof Map && cloned instanceof Map) { for (const [k, v] of orig) repairBuffers(v, cloned.get(k)); return; }
+    if (orig instanceof Set && cloned instanceof Set) { return; }
+    if (orig instanceof Date || orig instanceof RegExp) return;
+    const proto = Object.getPrototypeOf(orig);
+    if (cloned && typeof cloned === 'object' && (proto === Object.prototype || proto === null)) {
+      const o = orig as Record<string, unknown>; const c = cloned as Record<string, unknown>;
+      for (const k of Object.keys(o)) {
+        if (Buffer.isBuffer(o[k]) && c[k] instanceof Uint8Array) c[k] = Buffer.from(c[k] as Uint8Array);
+        else repairBuffers(o[k], c[k]);
+      }
+    }
+  };
+  repairBuffers(value, copy);
   const seen = new WeakSet<object>();
   const inspect = (node: unknown): void => {
     if (!node || typeof node !== 'object' || seen.has(node)) return;

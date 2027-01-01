@@ -89,6 +89,15 @@ test('login, me, refresh rotation, logout', () => withServer(async () => {
   assert.equal(bad.status, 401);
 }));
 
+test('signed-out refresh with no token answers 401 JSON, never 500', () => withServer(async () => {
+  const noToken = await post('/api/v1/auth/refresh', {});
+  assert.equal(noToken.status, 401, 'an ordinary signed-out refresh call is refused cleanly');
+  assert.equal(noToken.body.error.code, 'REFRESH_INVALID');
+  const bogus = await post('/api/v1/auth/refresh', { refresh_token: 'not-a-real-token' });
+  assert.equal(bogus.status, 401);
+  assert.equal(bogus.body.error.code, 'REFRESH_INVALID');
+}));
+
 test('TOTP MFA: setup, enable with code, login requires second step', () => withServer(async () => {
   const s = await signup();
   const setup = await post('/api/v1/auth/mfa/setup', {}, s.access_token);

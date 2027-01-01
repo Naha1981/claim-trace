@@ -45,6 +45,8 @@ const outputs: Record<string, (store: NahaShieldStore) => Promise<unknown>> = {
   recordDecision: s => s.recordDecision({ target_type: 'claim_deferment', target_ref: s.getSnapshot().claims_preview[0].claim_id, selected_action: 'Synthetic review', reviewer_id: 'synthetic', reviewer_role: actor.actor_role, objective_reasons: ['Synthetic source review'] }),
   removeClaims: s => s.removeClaims([s.getSnapshot().claims_preview[0].claim_id], 'synthetic', actor.actor_role),
   appendEvidence: s => s.appendEvidence(evidenceInput()),
+  readEvidenceOriginal: async s => { const bytes = Buffer.from('synthetic retained inventory bytes'); const params = { ...evidenceInput(), original_bytes: bytes }; params.attachment_meta.binary_sha256 = createHash('sha256').update(bytes).digest('hex'); params.attachment_meta.byte_size = bytes.length; const sealed = await s.appendEvidence(params); return s.readEvidenceOriginal(sealed.evidence_id); },
+  verifyEvidenceOriginal: async s => { const bytes = Buffer.from('synthetic retained verify bytes'); const params = { ...evidenceInput(), original_bytes: bytes }; params.attachment_meta.binary_sha256 = createHash('sha256').update(bytes).digest('hex'); params.attachment_meta.byte_size = bytes.length; await s.appendEvidence(params); return s.verifyEvidenceOriginal(createHash('sha256').update(bytes).digest('hex'), bytes.length); },
   simulateTamperAttack: s => s.simulateTamperAttack(actor.actor_role, actor.actor_id),
   restoreValidChain: async s => { await s.simulateTamperAttack(actor.actor_role, actor.actor_id); return s.restoreValidChain(actor.actor_role, actor.actor_id); },
   applyConsentSimulation: s => s.applyConsentSimulation({ ...actor, policy_id: s.getSnapshot().consent_policies[0].policy_id, outcome: 'confirm', independent_contact_on_file: true, language: s.getSnapshot().consent_policies[0].preferred_language }),
@@ -119,7 +121,7 @@ test('all command result returns have a detached graph boundary', () => {
     if (!ts.isReturnStatement(statement) || !statement.expression) continue;
     assert(ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'cloneCommandData', method.name.getText(source)); count++;
   }
-  assert.equal(count, 26); // Includes the detached D6 audit export read, the addUploadedClaims merge outcome, the consent-conflict decision and the imported-record removal.
+  assert.equal(count, 30); // Includes the detached D6 audit export read, the addUploadedClaims merge outcome, the consent-conflict decision, the imported-record removal, and the retained-original reads (Phase 2.2).
 });
 
 test('noncloneable input is rejected before mutation/IO by every object-input command, without latching', () => isolated(async (store, file) => {
@@ -152,7 +154,7 @@ test('retained original input bytes remain supported after ownership cloning', (
   const result = await store.appendEvidence(params); const before = memory(store);
   bytes.fill(0); vandalize(params.attachment_meta); vandalize(result.attachment_meta);
   assert.equal(memory(store), before);
-  assert.deepEqual(store.readEvidenceOriginal(result.evidence_id).bytes, original);
+  assert.deepEqual((await store.readEvidenceOriginal(result.evidence_id)).bytes, original);
 }));
 
 test('retained command inputs/results cannot edit failed-instance memory or leak edits into the next save', t => isolated(async (store, file) => {

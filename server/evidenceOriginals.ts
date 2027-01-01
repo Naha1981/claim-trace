@@ -86,17 +86,17 @@ export class EvidenceOriginals {
 }
 
 /**
- * Recalculates every chain link, retained original binary SHA-256 on disk, and
- * recorded examination-output SHA-256 across an organisation's vault without
- * altering stored records.
+ * Recalculates every chain link, retained original binary SHA-256 (from the
+ * stored bytes, in PostgreSQL when database-backed), and recorded
+ * examination-output SHA-256 across an organisation's vault without altering
+ * stored records. Per record the original is reported verified, missing, or
+ * changed (hash_mismatch) — recomputed, never cached or assumed.
  */
-export function verifyStoreEvidenceIntegrity(
+export async function verifyStoreEvidenceIntegrity(
   store: NahaShieldStore,
-  originals = new EvidenceOriginals(),
-): EvidenceIntegritySweepResult {
+): Promise<EvidenceIntegritySweepResult> {
   const snap = store.getSnapshot();
   const chain = verifyEvidenceChain(snap.evidence_items);
-  const orgKey = snap.org_id.startsWith('ws_') ? snap.org_id : 'original';
   const checkedAt = new Date().toISOString();
 
   let originalsExpected = 0;
@@ -106,7 +106,7 @@ export function verifyStoreEvidenceIntegrity(
   let examinationHashesChecked = 0;
   let examinationHashesMismatched = 0;
 
-  const items: EvidenceItemIntegrityResult[] = snap.evidence_items.map((item) => {
+  const items: EvidenceItemIntegrityResult[] = await Promise.all(snap.evidence_items.map(async (item) => {
     const mismatchReasons: string[] = [];
     const chainLinkValid = !(!chain.valid && chain.failed_evidence_id === item.evidence_id);
     if (!chainLinkValid && chain.reason) {
@@ -127,7 +127,7 @@ export function verifyStoreEvidenceIntegrity(
           `Original marked stored on ${item.evidence_id} without a valid recorded binary_sha256`,
         );
       } else {
-        const check = originals.verify(orgKey, expectedBinarySha, item.attachment_meta?.byte_size ?? null);
+        const check = await store.verifyEvidenceOriginal(expectedBinarySha, item.attachment_meta?.byte_size ?? null);
         originalStatus = check.status;
         actualBinarySha = check.actual_sha256;
         byteSizeOnDisk = check.byte_size_on_disk;
@@ -136,7 +136,7 @@ export function verifyStoreEvidenceIntegrity(
         } else if (check.status === 'missing_original') {
           originalsMissing += 1;
           mismatchReasons.push(
-            `Retained original file missing on disk for ${item.evidence_id} (expected SHA-256 ${expectedBinarySha.slice(0, 16)}…)`,
+            `Retained original missing for ${item.evidence_id} (expected SHA-256 ${expectedBinarySha.slice(0, 16)}…)`,
           );
         } else {
           originalsMismatched += 1;
@@ -178,7 +178,7 @@ export function verifyStoreEvidenceIntegrity(
       actual_examination_sha256: actualExamSha,
       mismatch_reasons: mismatchReasons,
     };
-  });
+  }));
 
   const mismatches = items.filter((row) => row.mismatch_reasons.length > 0);
   const valid = chain.valid && mismatches.length === 0;
@@ -239,7 +239,7 @@ export function evidenceOriginalsRoutes(
     }
     try {
       const store = getStore();
-      const { bytes, item } = store.readEvidenceOriginal(String(req.params.evidenceId));
+      const { bytes, item } = await store.readEvidenceOriginal(String(req.params.evidenceId));
       await store.logAudit({
         actor_role: a.role,
         actor_id: a.userId,
@@ -286,7 +286,7 @@ export function evidenceOriginalsRoutes(
     const desk = actor(req);
     try {
       const store = getStore();
-      const integrity_sweep = verifyStoreEvidenceIntegrity(store);
+      const integrity_sweep = await verifyStoreEvidenceIntegrity(store);
       await store.logAudit({
         actor_role: (account && ORIGINAL_REVIEW_ACCOUNT_ROLES.has(account) ? account : desk.role) as RoleId,
         actor_id: desk.userId,

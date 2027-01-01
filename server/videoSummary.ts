@@ -146,7 +146,7 @@ function ffmpeg(args: string[], timeoutMs: number): Promise<void> {
 
 async function renderVideoSummary(
   spec: VideoSummarySpec,
-  readPhoto: (evidenceId: string) => Buffer,
+  readPhoto: (evidenceId: string) => Promise<Buffer>,
   outPath: string,
 ): Promise<void> {
   const canvas = await loadCanvas();
@@ -155,7 +155,7 @@ async function renderVideoSummary(
     const list: string[] = [];
     for (let i = 0; i < spec.slides.length; i++) {
       const slide = spec.slides[i];
-      const photo = slide.photoEvidenceId ? readPhoto(slide.photoEvidenceId) : undefined;
+      const photo = slide.photoEvidenceId ? await readPhoto(slide.photoEvidenceId) : undefined;
       const png = await renderSlidePng(canvas, slide, photo);
       const file = path.join(dir, `slide-${String(i).padStart(3, '0')}.png`);
       fs.writeFileSync(file, png);
@@ -205,7 +205,7 @@ export function videoSummaryRoutes(
     let cached = fs.existsSync(outPath);
     try {
       if (!cached) {
-        await renderVideoSummary(spec, (id) => store.readEvidenceOriginal(id).bytes, outPath);
+        await renderVideoSummary(spec, async (id) => (await store.readEvidenceOriginal(id)).bytes, outPath);
         const dir = path.dirname(outPath);
         for (const old of fs.readdirSync(dir)) {
           if (old.startsWith(`${path.basename(outPath).slice(0, 60)}-`) && old !== path.basename(outPath)) {

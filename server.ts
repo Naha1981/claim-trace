@@ -1411,7 +1411,7 @@ async function startServer() {
 
   app.post('/api/vault/verify', async (req, res) => {
     const actor = getActorContext(req);
-    const integrity_sweep = verifyStoreEvidenceIntegrity(store);
+    const integrity_sweep = await verifyStoreEvidenceIntegrity(store);
     const verification = integrity_sweep.chain;
     await store.logAudit({
       actor_role: actor.role,
@@ -2043,13 +2043,13 @@ async function startServer() {
   // Fail safe: any unhandled route error is logged self-hosted (stack is
   // hashed, never stored) and the caller gets a neutral 500. The claim can
   // still be worked manually.
-  app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(err); // response already started: hand to the framework default (closes the socket) instead of hanging the request
     // Request-body problems are the caller's, not ours: say what was wrong (413/400), log nothing.
-    const bodyErr = res.headersSent ? null : bodyErrorResponse(err, req.path);
+    const bodyErr = bodyErrorResponse(err, req.path);
     if (bodyErr) return res.status(bodyErr.status).json(bodyErr.body);
     const tenant = String(req.headers['x-tenant-id'] ?? 'ten_demo');
     logServerError(tenant, err?.message ?? 'unknown error', req.path, err?.stack);
-    if (res.headersSent) return;
     if (isStoreFault(err)) return res.status(503).json({ error: STORE_FAULT_MESSAGE, code: 'STORAGE_PAUSED' });
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
   });

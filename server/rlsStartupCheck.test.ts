@@ -42,7 +42,19 @@ test('a tenant table without forced row-level security stops the start-up, named
   } finally { await db.close(); }
 });
 
-test('tables with no tenant policy and no tenant column are not tenant tables; an empty database is refused', async () => {
-  assert.deepEqual(rlsGaps([{ table_name: 'lookup', rls_on: false, rls_forced: false, has_policy: false, has_tenant_column: false }]), []);
+test('unclassified tables fail closed unless explicitly approved as non-tenant; an empty database is refused', async () => {
+  const unclassified = { table_name: 'lookup', rls_on: false, rls_forced: false, has_policy: false, has_tenant_column: false };
+  // Default: fail closed — a new table with no tenant policy/column is named, not skipped.
+  assert.deepEqual(rlsGaps([unclassified]), [
+    'lookup (unclassified: it has no tenant policy and no tenant column, and is not on the approved non-tenant table list)',
+  ]);
+  // Explicitly approved non-tenant tables (with a reason) are accepted.
+  assert.deepEqual(rlsGaps([unclassified], { lookup: 'global reference data, reviewed 2026-12-24' }), []);
   await assert.rejects(assertRowLevelSecurity(async () => ({ rows: [] })), /no tenant tables were found/);
+  // And through the full assertion: an unclassified table stops insurer start-up.
+  const good = { table_name: 'claims_preview', rls_on: true, rls_forced: true, has_policy: true, has_tenant_column: true };
+  await assert.rejects(
+    assertRowLevelSecurity(async () => ({ rows: [good, unclassified] })),
+    /per-insurer separation is not enforced on 1 table: lookup \(unclassified:/,
+  );
 });

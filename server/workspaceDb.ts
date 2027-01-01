@@ -56,6 +56,21 @@ export class WorkspaceRepo {
     });
   }
 
+  /** Store one sealed original's bytes for this workspace (content-addressed; first write wins). */
+  async putOriginal(id: string, contentHash: string, bytes: Buffer): Promise<void> {
+    await scoped(this.db, { workspace: id }, (q) => q.query(
+      'INSERT INTO evidence_original_store (store_key, content_hash, bytes, byte_size) VALUES ($1, $2, $3, $4) ON CONFLICT (store_key, content_hash) DO NOTHING',
+      [id, contentHash, bytes, bytes.length]));
+  }
+
+  /** Read one sealed original's bytes for this workspace, or null when absent. RLS scope is this workspace only. */
+  async readOriginal(id: string, contentHash: string): Promise<Buffer | null> {
+    return scoped(this.db, { workspace: id }, async (q) => {
+      const r = await q.query<{ bytes: Buffer }>('SELECT bytes FROM evidence_original_store WHERE store_key = $1 AND content_hash = $2', [id, contentHash]);
+      return r.rows[0] ? Buffer.from(r.rows[0].bytes) : null;
+    });
+  }
+
   /** Round trip to the database for health checks; reads no workspace rows. */
   async ping(): Promise<void> {
     await this.db.query('SELECT 1');

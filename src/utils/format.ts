@@ -122,7 +122,7 @@ export async function apiFetch<T>(
   // Static preview mode (GitHub Pages): no server exists. State reads come from
   // the bundled snapshot; writes are simulated with clearly synthetic receipts so
   // every control still responds. Nothing here touches a real record.
-  if (import.meta.env.VITE_STATIC_PREVIEW) {
+  if (import.meta.env?.VITE_STATIC_PREVIEW) {
     const method = (options?.method ?? 'GET').toUpperCase();
     if (method === 'GET' && url === '/api/state') {
       const res = await fetch(`${import.meta.env.BASE_URL}data/state.json`, { cache: 'no-store' });

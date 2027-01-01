@@ -14,8 +14,8 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "5a5322191a7535dac6b7de255e541beea6845a3b2cf7f78399405e9a4bdf7c03",
-      "lockfile_sha256": "6ecbd3ad7337ef4fdc40b719aff74929fec49219e3411b5decf76f4df2827a59",
+      "manifest_sha256": "ade635706a6d241fe066820d930ee28e022977d59e0b02ae0c0a9dc96f89165a",
+      "lockfile_sha256": "4cf7a154c7ef757754345bbcda729c11e45635db7acd8fc25eab88e592595e95",
       "package_records": 896,
       "dependencies": [
         {
@@ -29,7 +29,7 @@
         },
         {
           "name": "@firebase/eslint-plugin-security-rules",
-          "section": "dependencies",
+          "section": "devDependencies",
           "requested": "^0.0.2",
           "version": "0.0.2",
           "license": "Apache-2.0",
@@ -290,7 +290,7 @@
         },
         {
           "name": "eslint",
-          "section": "dependencies",
+          "section": "devDependencies",
           "requested": "^10.15.0",
           "version": "10.15.0",
           "license": "MIT",

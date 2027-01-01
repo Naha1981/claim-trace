@@ -76,11 +76,13 @@ import { evaluateClaimTimers } from '../src/lib/engine/timers';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
 import { buildSeedAgentTelemetry } from '../src/lib/engine/agentAnalytics';
 import { ADAPTER_INVENTORY } from '../src/lib/adapters';
-import { EvidenceOriginals } from './evidenceOriginals';
+import { EvidenceOriginals, type OriginalFileVerifyOutcome } from './evidenceOriginals';
 
 function sha256Hex(input: string): string {
   return createHash('sha256').update(input).digest('hex');
 }
+
+const sha256Bytes = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 export interface AppStateSnapshot {
   org_id: string;
@@ -158,6 +160,7 @@ export const CORE_STORE_MIGRATIONS: readonly string[] = [
   '020_consent_facts_nullable.sql',
   '021_consent_conflict_review.sql',
   '022_evidence_binding_kind.sql',
+  '023_evidence_originals_store.sql',
 ];
 
 
@@ -2074,11 +2077,92 @@ export class NahaShieldStore {
     return cloneCommandData(mergeOutcome);
   }
 
-  readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
+  // Sealed originals: PostgreSQL is the durable home whenever the store is
+  // database-backed, so bytes survive a redeploy (a fresh container reads
+  // them back). The content-addressed files remain only for the JSON-file
+  // mode, and as a read-through fallback: a byte string found on disk in
+  // database mode is copied into PostgreSQL on first read, never the other
+  // way round. Every read recomputes SHA-256 from the stored bytes.
+  private postgresOriginals(): boolean { return Boolean(this.pool || this.wsRepo); }
+
+  private async putOriginalToPostgres(contentHash: string, bytes: Buffer): Promise<void> {
+    if (this.pool) {
+      await this.pool.query(
+        'INSERT INTO evidence_original_store (store_key, content_hash, bytes, byte_size) VALUES ($1, $2, $3, $4) ON CONFLICT (store_key, content_hash) DO NOTHING',
+        [this.workspaceId, contentHash, bytes, bytes.length],
+      );
+      return;
+    }
+    if (this.wsRepo) await this.wsRepo.putOriginal(this.workspaceId, contentHash, bytes);
+  }
+
+  private async readOriginalFromPostgres(contentHash: string): Promise<Buffer | null> {
+    if (this.pool) {
+      const r = await this.pool.query<{ bytes: Buffer }>(
+        'SELECT bytes FROM evidence_original_store WHERE store_key = $1 AND content_hash = $2',
+        [this.workspaceId, contentHash],
+      );
+      return r.rows[0] ? Buffer.from(r.rows[0].bytes) : null;
+    }
+    if (this.wsRepo) return this.wsRepo.readOriginal(this.workspaceId, contentHash);
+    return null;
+  }
+
+  /** Validate (size + SHA-256, as the file store always did) and durably store one original's bytes. */
+  private async putEvidenceOriginal(contentHash: string, bytes: Uint8Array): Promise<void> {
+    if (!bytes.length || bytes.length > 5 * 1024 * 1024 || sha256Bytes(bytes) !== contentHash) throw Error('Original evidence hash or size mismatch');
+    const buf = Buffer.from(bytes);
+    if (this.postgresOriginals()) { await this.putOriginalToPostgres(contentHash, buf); return; }
+    this.originals.put(this.workspaceId, contentHash, buf);
+  }
+
+  /** Read one original's bytes, recomputing SHA-256. Falls back to a pre-existing disk file in database mode and copies it into PostgreSQL. */
+  private async readEvidenceOriginalBytes(contentHash: string): Promise<Buffer> {
+    if (this.postgresOriginals()) {
+      const fromDb = await this.readOriginalFromPostgres(contentHash);
+      if (fromDb) {
+        if (sha256Bytes(fromDb) !== contentHash) throw Error('Original evidence integrity check failed');
+        return fromDb;
+      }
+      // Pre-existing disk file (sealed before originals moved to PostgreSQL):
+      // serve it and copy it into the durable store, so it survives the next redeploy.
+      const fromDisk = this.originals.read(this.workspaceId, contentHash);
+      await this.putOriginalToPostgres(contentHash, fromDisk);
+      return fromDisk;
+    }
+    return this.originals.read(this.workspaceId, contentHash);
+  }
+
+  /** Verify one retained original against its sealed hash: verified, missing, or changed. Always recomputes from stored bytes. */
+  async verifyEvidenceOriginal(contentHash: string, expectedByteSize?: number | null): Promise<OriginalFileVerifyOutcome> {
+    this.assertUsable();
+    const outcome = (bytes: Buffer | null): OriginalFileVerifyOutcome => {
+      if (!bytes) return { status: 'missing_original', expected_sha256: contentHash, actual_sha256: null, byte_size_on_disk: null };
+      const actual = sha256Bytes(bytes);
+      const sizeMismatch = typeof expectedByteSize === 'number' && bytes.length !== expectedByteSize;
+      return actual === contentHash && !sizeMismatch
+        ? { status: 'verified', expected_sha256: contentHash, actual_sha256: actual, byte_size_on_disk: bytes.length }
+        : { status: 'hash_mismatch', expected_sha256: contentHash, actual_sha256: actual, byte_size_on_disk: bytes.length };
+    };
+    if (this.postgresOriginals()) {
+      const fromDb = await this.readOriginalFromPostgres(contentHash);
+      if (fromDb) return cloneCommandData(outcome(fromDb));
+      const disk = this.originals.verify(this.workspaceId, contentHash, expectedByteSize);
+      if (disk.status !== 'missing_original' && disk.actual_sha256 === contentHash) {
+        // Genuine bytes found on disk: move them into PostgreSQL now.
+        try { await this.putOriginalToPostgres(contentHash, this.originals.read(this.workspaceId, contentHash)); } catch { /* read-back stays honest below */ }
+      }
+      return cloneCommandData(disk);
+    }
+    return cloneCommandData(this.originals.verify(this.workspaceId, contentHash, expectedByteSize));
+  }
+
+  async readEvidenceOriginal(evidenceId: string): Promise<{ bytes: Buffer; item: EvidenceItemRecord }> {
     this.assertUsable();
     const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
     if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
-    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item: structuredClone(item) };
+    const bytes = await this.readEvidenceOriginalBytes(item.attachment_meta.binary_sha256);
+    return cloneCommandData({ bytes, item });
   }
 
   // One append at a time. The next evidence id and prev_chain_hash are read
@@ -2170,7 +2254,7 @@ export class NahaShieldStore {
       });
 
       if (params.attachment_meta && params.original_bytes) {
-        this.originals.put(this.workspaceId, params.attachment_meta.binary_sha256, params.original_bytes);
+        await this.putEvidenceOriginal(params.attachment_meta.binary_sha256, params.original_bytes);
       }
       const originalStored = Boolean(params.attachment_meta && params.original_bytes);
 
