@@ -149,8 +149,14 @@ export async function documentToRows(buffer: Buffer, fileName: string): Promise<
       const table = tableTextToRows(text);
       return { kind: 'pdf-text', ...table, pages_or_engine: 'pdfjs text layer' };
     } catch {
-      // A scanned PDF has no text layer: fall through to OCR page images.
-      throw new Error('This PDF has no readable text layer (it is probably a scan). Export the pages as images (PNG/JPG) and upload those: OCR reads them.');
+      // Two different failures used to share one message (fictional-pack run,
+      // Jan 2027): a scanned PDF with no text at all, and an ordinary readable
+      // document (death certificate, statement, invoice) that simply is not a
+      // claims table. Reporting the second as "probably a scan" sends the user
+      // to OCR for a file the reader already read perfectly.
+      const readable = text.replace(/\s/g, '').length;
+      if (readable < 40) throw new Error('This PDF has no readable text layer (it is probably a scan). Export the pages as images (PNG/JPG) and upload those: OCR reads them.');
+      throw new Error(`This PDF's text was read (${readable} characters), but it is not a claims table: no claim reference column was found. Upload a claims table (CSV, Excel, or a PDF table with a claim number column), or use Document forensics / the claim pack check for a single claim document.`);
     }
   }
   if (/\.(png|jpe?g|webp|bmp|gif|tiff?)$/.test(lower)) {

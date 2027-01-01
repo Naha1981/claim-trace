@@ -31,6 +31,35 @@ test('PDF edit detection: incremental updates + ModDate/CreationDate mismatch', 
   }
 });
 
+test('PDF dates: escaped-colon form D\\072... is read, and a modification months after creation is a lead', () => {
+  // Fictional-pack pattern (Jan 2027): Canva-written files escape the colon as
+  // \072. A plain "D:" reader sees no dates at all (Created n/a) and both date
+  // checks stay silent on the whole family.
+  const late = scanPdfForEdits(makePdf({ updates: 0, producer: 'Canva', creation: 'D\\07220260527091200', mod: 'D\\07220261025120000' }));
+  assert.equal(late.creation_date, '2026-05-27');
+  assert.equal(late.mod_date, '2026-10-25');
+  assert.equal(late.producer, 'Canva');
+  const mismatch = late.findings.find((f) => f.kind === 'pdf_date_mismatch');
+  assert.ok(mismatch, 'five-months-later modification is flagged');
+  assert.match(mismatch.summary, /modified 151 days after it was created/);
+  assert.equal(mismatch.details.days_after_creation, 151);
+
+  const soon = scanPdfForEdits(makePdf({ updates: 0, creation: 'D\\07220261001090000', mod: 'D\\07220261020150000' }));
+  assert.equal(soon.creation_date, '2026-10-01');
+  assert.equal(soon.mod_date, '2026-10-20');
+  assert.equal(soon.findings.length, 0, 'a routine re-save within a month is not flagged');
+});
+
+test('serial findings: an ID with a valid check digit but an impossible birth date (month 13) is flagged', () => {
+  const impossible = syntheticValidSaId('631322020208'); // YYMMDD = 63/13/22: checksum right, date impossible
+  assert.ok(saIdChecksumValid(impossible), 'fixture really does pass Luhn');
+  const findings = serialFindings({ claim_id: 'SYN-1', document_label: 'the ID document', sa_id_number: impossible });
+  assert.ok(!findings.some((f) => f.kind === 'invalid_id_checksum'), 'checksum itself agrees');
+  const dob = findings.find((f) => f.kind === 'invalid_id_birth_date');
+  assert.ok(dob, 'impossible birth date is its own finding');
+  assert.match(dob.summary, /631322.*not a real date of birth/);
+});
+
 test('dHash: identical images match, a one-pixel change stays within threshold, different content does not', () => {
   const w = 36, h = 24;
   const base = new Uint8Array(w * h);

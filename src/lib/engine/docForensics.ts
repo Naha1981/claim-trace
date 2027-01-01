@@ -3,6 +3,7 @@
 // person to review, never a verdict and never the word "forged". Each finding
 // carries an evidence class and an innocent explanation. Nothing here blocks
 // a claim by itself.
+import { parseSaId } from './claimDataChecks';
 
 export type EvidenceClass = 'verified_fact' | 'documented_allegation' | 'inference' | 'hypothesis' | 'unknown';
 
@@ -15,6 +16,7 @@ export interface DocumentFinding {
     | 'date_conflict'
     | 'serial_mismatch'
     | 'invalid_id_checksum'
+    | 'invalid_id_birth_date'
     | 'signature_reuse'
     | 'balance_math_mismatch';
   severity: 'info' | 'review' | 'priority_review';
@@ -44,9 +46,15 @@ const readInfoField = (text: string, field: string): string | undefined => {
   const m = text.match(new RegExp(`/${field}\\s*\\(([^)]{0,120})\\)`));
   return m?.[1];
 };
+// PDF literal strings escape characters as \DDD (octal): real-world generators
+// (Canva and others) write the date colon as \072, i.e. D\07220260527... A
+// reader that only accepts the plain "D:" form silently reads no date at all
+// on that whole family of files (verified on a fictional test pack, Jan 2027).
+const unescapePdfString = (s: string): string =>
+  s.replace(/\\([0-7]{1,3})/g, (_m, o: string) => String.fromCharCode(parseInt(o, 8))).replace(/\\(.)/g, '$1');
 // PDF dates look like D:YYYYMMDDHHmmSS... -> YYYY-MM-DD for comparison.
 const pdfDateToIso = (d: string | undefined): string | undefined => {
-  const m = d?.match(/^D:(\d{4})(\d{2})(\d{2})/);
+  const m = d ? unescapePdfString(d).match(/^D:(\d{4})(\d{2})(\d{2})/) : null;
   return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
 };
 
@@ -80,6 +88,25 @@ export function scanPdfForEdits(pdfBytes: Uint8Array): PdfEditScan {
       innocent_explanations: ['Wrong device clock on the machine that created or edited the file is common.'],
       next_human_step: review,
     });
+  }
+  // The mirror case matters more for claims: a file changed long after it was
+  // issued (fictional-pack fault 07: created 27 May, modified 25 Oct). Saving
+  // a clean document legitimately updates ModDate, so only a long gap is a
+  // lead — and the summary asks the question, it does not answer it.
+  if (cIso && mIso && mIso > cIso) {
+    const days = Math.round((Date.parse(`${mIso}T00:00:00Z`) - Date.parse(`${cIso}T00:00:00Z`)) / 86_400_000);
+    if (days > 30) {
+      findings.push({
+        finding_id: fid(), kind: 'pdf_date_mismatch', severity: 'review', evidence_class: 'verified_fact',
+        summary: `The PDF was modified ${days} days after it was created (${cIso} to ${mIso}), an inconsistency to review: was this document changed after it was issued?`,
+        details: { producer, creation_date: cIso, mod_date: mIso, days_after_creation: days },
+        innocent_explanations: [
+          'The document was re-saved or re-issued later and the later version was uploaded to the claim.',
+          'A form-filler, scanner or e-signature tool updated the file when it was prepared for upload.',
+        ],
+        next_human_step: review,
+      });
+    }
   }
   return { incremental_update_count: incrementalUpdates, producer, creation_date: cIso, mod_date: mIso, findings };
 }
@@ -223,6 +250,20 @@ export function serialFindings(f: SerialFacts): DocumentFinding[] {
       details: { document_label: f.document_label },
       innocent_explanations: ['OCR misread or a capturing typo; a digit transposition is the most common cause.'],
       next_human_step: 'A person re-checks the ID number against the physical document.',
+    });
+  }
+  // A correct check digit does not make the number a real ID: the first six
+  // digits must also be a date that exists (month 13 passes Luhn happily).
+  // parseSaId already reports birth_date null for impossible dates; surface
+  // it as its own finding instead of letting the checksum pass stand alone.
+  const parsedId = f.sa_id_number ? parseSaId(f.sa_id_number) : null;
+  if (parsedId && !parsedId.birth_date) {
+    out.push({
+      finding_id: fid(), kind: 'invalid_id_birth_date', severity: 'review', evidence_class: 'verified_fact',
+      summary: `The SA ID number on ${f.document_label} starts with ${parsedId.id.slice(0, 6)}, which is not a real date of birth, an inconsistency to review.`,
+      details: { document_label: f.document_label, id_first_six_digits: parsedId.id.slice(0, 6) },
+      innocent_explanations: ['A capturing typo in the birth-date digits; the check digit was then recomputed or coincidentally still agrees.'],
+      next_human_step: 'A person re-checks the ID number against the physical document and confirms with Home Affairs.',
     });
   }
   return out;

@@ -17,6 +17,16 @@ test('a clean pack agrees with itself, and still says that is not proof', () => 
   assert.match(v.text, /does not prove/);
 });
 
+test('an ID whose first six digits are not a real date (month 13) is inconsistent even though its check digit passes', () => {
+  const impossible = syntheticValidSaId('631322020208'); // 63/13/22, Luhn-valid
+  const v = checkPack({ claim, id_document: { id_number: impossible, name: 'Thandi Dlamini' } });
+  const byId = Object.fromEntries(v.checks.map((c) => [c.id, c]));
+  assert.equal(byId.id_check_digit.result, 'consistent', 'the check digit itself really does agree');
+  assert.equal(byId.id_birth.result, 'inconsistent');
+  assert.match(byId.id_birth.detail, /not a real date of birth/);
+  assert.equal(v.verdict, 'inconsistent');
+});
+
 test('an edited statement line, another holder and a male ID digit are all caught', () => {
   const edited = lines.map((l, i) => (i === 2 ? { ...l, amount: 16800 } : l)); // salary changed, balances left alone
   const v = checkPack({ claim, statement: { account_holder: 'Joe Soap', account_number: '62123456789', opening_balance: 1000, closing_balance: 8780.5, lines: edited }, id_document: { id_number: syntheticValidSaId('850412512308'), name: 'Thandi Dlamini', gender: 'Female' } });

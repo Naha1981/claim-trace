@@ -83,6 +83,22 @@ test('documentToRows gives a plain instruction for scanned PDFs without a text l
   await assert.rejects(() => documentToRows(buffer, 'scan.pdf'), /no readable text layer/i);
 });
 
+test('documentToRows: a readable PDF that is not a claims table says its text WAS read (fictional-pack finding 1)', async () => {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  doc.setFontSize(10);
+  doc.text('Notification of Death (fictional mock-up)', 10, 12);
+  doc.text('Deceased full names  Fictional Person', 10, 22);
+  doc.text('Date of death  14 October 2026', 10, 32);
+  doc.text('Cause of death  Natural causes (fictional)', 10, 42);
+  const buffer = Buffer.from(doc.output('arraybuffer'));
+  const err = await documentToRows(buffer, '02_death_certificate.pdf').then(() => null, (e: Error) => e);
+  assert.ok(err, 'a non-table document is still refused by intake');
+  assert.match(err.message, /text was read \(\d+ characters\)/);
+  assert.doesNotMatch(err.message, /no readable text layer/i, 'must not blame a missing text layer');
+  assert.match(err.message, /not a claims table/);
+});
+
 test('tsvToColumnText rebuilds columns from word coordinates', () => {
   // TSV shape tesseract returns: word rows with block-par-line and x/y.
   // Word gaps ~20px, column gaps 90px+. Fictional values.
