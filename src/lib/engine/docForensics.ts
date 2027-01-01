@@ -18,6 +18,7 @@ export interface DocumentFinding {
     | 'invalid_id_checksum'
     | 'invalid_id_birth_date'
     | 'signature_reuse'
+    | 'cause_mismatch'
     | 'balance_math_mismatch';
   severity: 'info' | 'review' | 'priority_review';
   evidence_class: EvidenceClass;

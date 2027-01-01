@@ -30,7 +30,7 @@ export function DocForensicsLab() {
   const [issued, setIssued] = React.useState('2026-11-20');
   const [sid, setSid] = React.useState(() => syntheticValidSaId('800101500908'));
   const [ser, setSer] = React.useState('DC-77120'); const [ref, setRef] = React.useState('DC-77102');
-  async function scan(name: string, bytes: Uint8Array) {
+  async function scan(name: string, bytes: Uint8Array, readDocument = true) {
     const pdfScan = D.scanPdfForEdits(bytes);
     setPdf({
       name,
@@ -41,8 +41,10 @@ export function DocForensicsLab() {
     });
     // Also read the document itself: type, fields off the page, and the
     // within-document findings. Best-effort: the edit scan above already ran
-    // locally; reading needs sign-in on hosts that require it.
+    // locally; reading needs sign-in on hosts that require it. The built-in
+    // sample bytes are not a real PDF, so they skip the server reader.
     setReading(null); setReadingError('');
+    if (!readDocument) return;
     try {
       const result = await assessUploadedDocuments([{ name, bytes }]);
       setReading({ name, result });
@@ -77,7 +79,7 @@ export function DocForensicsLab() {
     <p className="mw-grey">Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
     <PackConsistencyPanel />
     <section className="mw-panel"><h2>PDF edit scan and file fingerprint</h2>
-      <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf())}>Use the sample edited PDF</button> <button className="mw-btn" onClick={() => void fetchSamplePdf()}>Upload the sample PDF file</button>
+      <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf(), false)}>Use the sample edited PDF</button> <button className="mw-btn" onClick={() => void fetchSamplePdf()}>Upload the sample PDF file</button>
       {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /><Markers m={pdf.markers} />{pdf.highlights.length > 0 && <div style={{ marginTop: '0.75rem' }}><h3>Highlighted page &amp; header regions</h3><DocumentHighlightViewer regions={pdf.highlights} /></div>}
         {reading && reading.name === pdf.name && reading.result.documents[0] && <div data-testid="pdf-reading"><p><b>Read as:</b> {reading.result.documents[0].type.replace(/_/g, ' ')}{reading.result.documents[0].error ? ` (${reading.result.documents[0].error})` : ''}</p>{!reading.result.documents[0].error && Object.keys(reading.result.documents[0].fields).length > 0 && <dl>{Object.entries(reading.result.documents[0].fields).map(([k, val]) => <div key={k}><dt>{k.replace(/_/g, ' ')}</dt><dd>{val}</dd></div>)}</dl>}<Findings f={reading.result.findings} id="pdf-read-findings" /></div>}
         {readingError && reading?.name !== pdf.name && <p data-testid="pdf-reading-error">Document reading unavailable here: {readingError}</p>}

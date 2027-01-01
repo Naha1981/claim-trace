@@ -17,8 +17,8 @@ import {
 import type { PullForQueue } from './uploadStore';
 import { ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows } from '../src/lib/engine/leakageEngine';
-import { documentToRows, pdfToText } from './documentClaimsParse';
-import { assessExtractedDocuments, extractDocument } from '../src/lib/document-intelligence/extract';
+import { documentToRows, pdfToTextPages } from './documentClaimsParse';
+import { assessExtractedDocuments, extractDocument, serialMismatchFindings } from '../src/lib/document-intelligence/extract';
 import { loginRequired } from './loginPolicy';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf, sameSecret } from './auth';
@@ -389,6 +389,7 @@ export function intakeRoutes() {
     if (!Array.isArray(docsIn) || !docsIn.length || docsIn.length > 8) return res.status(400).json({ error: 'Send between 1 and 8 documents.' });
     const documents: Array<{ file_name: string; type: string; fields: Record<string, string>; transactions: number; error?: string }> = [];
     const assessed: Array<{ label: string; doc: ReturnType<typeof extractDocument> }> = [];
+    const pageFindings: ReturnType<typeof serialMismatchFindings> = [];
     for (const entry of docsIn as Array<{ file_name?: unknown; content_base64?: unknown }>) {
       const fileName = String(entry?.file_name ?? 'document').slice(0, 160);
       const b64 = String(entry?.content_base64 ?? '');
@@ -397,20 +398,26 @@ export function intakeRoutes() {
       const buffer = strictBase64(b64);
       if (!buffer) return res.status(400).json(BAD_BASE64);
       let text: string;
+      let pages: string[] | null = null;
       try {
-        if (/\.pdf$/i.test(fileName)) text = await pdfToText(buffer, 10);
+        if (/\.pdf$/i.test(fileName)) { pages = await pdfToTextPages(buffer, 10); text = pages.join('\n'); }
         else if (/\.txt$/i.test(fileName)) text = buffer.toString('utf8');
         else { documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'Only PDF or text documents can be read here.' }); continue; }
       } catch {
         documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'This PDF could not be read (it may be damaged, or a scan without a text layer).' });
         continue;
       }
+      if (text.replace(/\s/g, '').length < 40) {
+        documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'This PDF has no readable text layer (it is probably a scan). Nothing was read from it.' });
+        continue;
+      }
       const doc = extractDocument(text.slice(0, 64_000));
       assessed.push({ label: fileName, doc });
+      if (pages) pageFindings.push(...serialMismatchFindings(fileName, pages));
       documents.push({ file_name: fileName, type: doc.type, fields: doc.values, transactions: doc.transactions.length });
     }
     const { pack, findings } = assessExtractedDocuments(assessed);
-    res.json({ documents, pack, findings });
+    res.json({ documents, pack, findings: [...findings, ...pageFindings] });
   });
 
   r.post('/file', async (req, res) => {
