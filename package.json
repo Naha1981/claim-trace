@@ -21,7 +21,6 @@
     "gate:lock": "node scripts/check-lock.mjs && playwright test -c playwright.config.ts tests/e2e/checks.spec.ts tests/e2e/features.spec.ts tests/e2e/tenant.spec.ts"
   },
   "dependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/noto-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -37,7 +36,6 @@
     "d3": "^7.9.2",
     "dejavu-fonts-ttf": "^2.37.3",
     "dotenv": "^17.2.3",
-    "eslint": "^10.15.0",
     "exceljs": "4.4.0",
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.6",
@@ -63,6 +61,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@playwright/test": "^1.65.1",
     "@types/adm-zip": "^0.5.8",
     "@types/d3": "^7.4.3",
@@ -75,6 +74,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
+    "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "26.1.0",
     "license-checker": "^25.0.1",

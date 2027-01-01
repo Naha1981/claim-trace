@@ -29,3 +29,24 @@ __pycache__/
 /server/*.built.mjs
 /server/*.built.mjs.map
 /server/built-chunks/
+
+# QA walkthrough scratch at the repo root (screenshots, worked-example PDFs,
+# ad-hoc patches): evidence from manual sessions, never shipped (2026 torture-test cleanup).
+/*.png
+/*.jpg
+/*.jpeg
+/*.pdf
+/*.patch
+/claim-removal-screenshots/
+/consent-screenshots/
+/consent-conflict-screenshots/
+/consent-correction-screenshots/
+/consent-hardening-screenshots/
+/lumen-screenshots/
+/lumen-proof-screenshots/
+/vault-upgrade-persist/
+/withdrawal-screenshots/
+/reports/prior-79230e0/
+/lumen-agents-architecture.md
+/master-reference-extracted.txt
+/sa-master-reference*.md
