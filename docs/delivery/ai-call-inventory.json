@@ -455,6 +455,8 @@
     "src/components/agentOps/AgentHubOverview.tsx": "3f0ccd23847a20acc6981db7562f4dc68450bc24f7b476ebf73a3f352a7f396f",
     "src/components/agentOps/AgentRoster.tsx": "6e4c9681b2f1ed2b3da4da20bc6235bb5ae927897906e2213079888ff51b2950",
     "src/components/agentOps/AiWorkforceLanding.tsx": "d9d16b40306bbf373ef25628ddb13261daa60ba989b57977bd4b8edab8be1988",
+    "src/components/agentOps/AiWorkspace.tsx": "5e12157e5aa336844566e9ee28ae2c266da62643a9d40989509b63b974cbc7bf",
+    "src/components/agentOps/AiWorkspaceLogic.ts": "4ab498cb6acbefae2714942d411e8c61033128248be1fdd9888ae4f0ead8278d",
     "src/components/agentOps/ApprovalsPanel.tsx": "110acd5ef959791bd66c356fcac5fcc076fef6a6c33fa524f41d807e218d292b",
     "src/components/agentOps/AssistantBots.tsx": "9f80cfa3bacc343c62f38acd68eabe55da24e8a28745d739caa7b3d9a0913d8a",
     "src/components/agentOps/AssistantPanel.tsx": "8d13d796fe5b2c06c32d53b0c60e15be7d2ad42c674d60480e857f5579fa6d4a",
