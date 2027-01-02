@@ -21,6 +21,11 @@ export interface ExtractedDocument {
   transactions: StatementLine[];
   /** Invoice line-item amounts in rand, when read (excludes the total line). */
   invoiceLineAmounts: number[];
+  /** Fields whose label was found but whose value could not be read (the text
+   * beside the label was another label, or not a date/amount where one was
+   * required). Omitted from `values`; surfaced as info findings so the reader
+   * says plainly what it could not read instead of inventing a value. */
+  unreadLabels?: string[];
 }
 
 const MONTHS: Record<string, number> = {
@@ -180,8 +185,31 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
 const DATE_KEYS = new Set(['date_of_birth', 'date_of_death', 'date_of_issue', 'service_date', 'signature_date']);
 const MONEY_KEYS = new Set(['opening_balance', 'closing_balance', 'total', 'amount_claimed']);
 
+// Every label phrase any extractor looks for, plus the usual neighbours on
+// two-column forms. A candidate value that is itself one of these strings is
+// never a value: on a two-column layout the text after a label in reading
+// order is routinely the NEXT label, and accepting it silently corrupts
+// every downstream check (id_number "Date of birth", payee "Cause of death").
+const EXTRA_KNOWN_LABELS = [
+  'sex', 'age', 'marital status', 'nationality', 'country of birth', 'country of residence',
+  'occupation', 'title', 'initials', 'relationship', 'code', 'branch name', 'branch code',
+  'name of bank', 'name of account holder', 'payable to', 'account type', 'signature',
+  'postal code', 'contact number', 'cell number', 'telephone number', 'employer',
+];
+export const KNOWN_LABELS: string[] = [...new Set([
+  ...Object.values(LABELS).flatMap((m) => Object.values(m).flat()),
+  ...EXTRA_KNOWN_LABELS,
+])].sort((a, b) => b.length - a.length);
+
+/** True when the candidate text is (or starts with) a known form label rather than a value. */
+export function isKnownLabelText(candidate: string): boolean {
+  const n = norm(candidate).replace(/:$/, '');
+  return KNOWN_LABELS.some((l) => n === l || n.startsWith(`${l} `) || n.startsWith(`${l}:`));
+}
+
 /** Value on the same line after a label ("ID number  7905…"), matched on whitespace/case-normalised text. */
-function valueAfterLabel(lines: string[], labels: string[]): string | undefined {
+function valueAfterLabel(lines: string[], labels: string[]): { value?: string; unread?: boolean } {
+  let unread = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const lower = norm(line);
@@ -190,15 +218,22 @@ function valueAfterLabel(lines: string[], labels: string[]): string | undefined 
         // The normalised line starts with the label's words, so the value is
         // whatever words follow them on the original line.
         const rest = line.trim().split(/\s+/).slice(label.split(' ').length).join(' ').replace(/^[:\-]+/, '').trim();
-        if (rest) return rest;
+        if (rest) {
+          if (isKnownLabelText(rest)) { unread = true; continue; }
+          return { value: rest };
+        }
         // Label stands alone: the value may be on the next line, but never
-        // swallow a banner/footer line as if it were the value.
+        // swallow a banner/footer line — or the next label — as the value.
         const next = lines[i + 1]?.trim();
-        if (next && !/synthetic|fictional demonstration/i.test(next)) return next;
+        if (next && !/synthetic|fictional demonstration/i.test(next)) {
+          if (isKnownLabelText(next)) { unread = true; continue; }
+          return { value: next };
+        }
+        unread = true;
       }
     }
   }
-  return undefined;
+  return unread ? { unread: true } : {};
 }
 
 /** Money tokens in a single-spaced line, re-joining space-separated thousands ("1 500,00"). */
@@ -265,15 +300,24 @@ export function extractDocument(text: string): ExtractedDocument {
   const type = recogniseDocumentType(text);
   const lines = text.split(/\r?\n/);
   const values: Record<string, string> = {};
+  const unreadLabels: string[] = [];
   if (type !== 'unknown') {
     for (const [key, labels] of Object.entries(LABELS[type])) {
-      let value = valueAfterLabel(lines, labels);
-      if (value === undefined) continue;
+      const { value: rawValue, unread } = valueAfterLabel(lines, labels);
+      if (rawValue === undefined) { if (unread) unreadLabels.push(key); continue; }
+      let value = rawValue;
       if (key === 'id_number' || key === 'claimant_id_number') {
-        const digits = value.replace(/[\s-]/g, '').match(/\d{13}/)?.[0] ?? value;
-        value = digits;
+        // A passport number is a legitimate ID-field value; only SA ID digits
+        // get normalised. (A value that was really the next label was already
+        // rejected by the guard in valueAfterLabel.)
+        value = value.replace(/[\s-]/g, '').match(/\d{13}/)?.[0] ?? value;
       }
-      if (DATE_KEYS.has(key)) value = parseDocumentDate(value) ?? value;
+      if (DATE_KEYS.has(key)) {
+        const iso = parseDocumentDate(value);
+        if (!iso) { unreadLabels.push(key); continue; }
+        value = iso;
+      }
+      if (MONEY_KEYS.has(key) && parseRandValue(value) === null) { unreadLabels.push(key); continue; }
       if (key === 'invoice_number') value = value.match(/^[A-Za-z0-9][A-Za-z0-9\-/]*/)?.[0] ?? value;
       if (key === 'bank_account' || key === 'account_number') value = value.replace(/\s+/g, ' ').trim();
       values[key] = value;
@@ -282,7 +326,12 @@ export function extractDocument(text: string): ExtractedDocument {
     // even when the label layout differs from the maps above.
     if (!values.id_number && type !== 'bank_statement') {
       const found = text.replace(/[\s-]/g, ' ').match(/\b\d{13}\b/)?.[0];
-      if (found) values.id_number = found;
+      if (found) {
+        values.id_number = found;
+        // The digits were found after all — the field is read, not unread.
+        const at = unreadLabels.indexOf('id_number');
+        if (at >= 0) unreadLabels.splice(at, 1);
+      }
     }
   }
   const transactions = type === 'bank_statement' ? parseStatementTransactions(lines) : [];
@@ -295,7 +344,7 @@ export function extractDocument(text: string): ExtractedDocument {
       if (amount !== null && amount > 0 && !/^(invoice|deceased|service)/i.test(line.trim())) invoiceLineAmounts.push(amount);
     }
   }
-  return { type, values, transactions, invoiceLineAmounts };
+  return { type, values, transactions, invoiceLineAmounts, ...(unreadLabels.length ? { unreadLabels } : {}) };
 }
 
 let seq = 0;
@@ -305,6 +354,15 @@ const REVIEW = 'A person reviews the source document and the claim file side by 
 /** Findings from one document alone: ID checksum/birth date, printed-vs-encoded birth date, invoice line maths. */
 export function extractionFindings(doc: ExtractedDocument, label: string): DocumentFinding[] {
   const out: DocumentFinding[] = [...serialFindings({ claim_id: '', document_label: label, sa_id_number: doc.values.id_number })];
+  for (const key of doc.unreadLabels ?? []) {
+    out.push({
+      finding_id: fid(), kind: 'field_unread', severity: 'info', evidence_class: 'verified_fact',
+      summary: `${label}: the label for “${key.replace(/_/g, ' ')}” was found but no readable value sits beside it, so that field was left unread. Checks that need it will report cannot verify.`,
+      details: { document_label: label, field: key },
+      innocent_explanations: ['The value may sit in a box or column that the text reading could not pair with its label.'],
+      next_human_step: 'A person reads the field off the document itself.',
+    });
+  }
   const idNumber = doc.values.id_number;
   const printedDob = doc.values.date_of_birth;
   if (idNumber && printedDob && /^\d{4}-\d{2}-\d{2}$/.test(printedDob)) {

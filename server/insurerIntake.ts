@@ -17,7 +17,7 @@ import {
 import type { PullForQueue } from './uploadStore';
 import { ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows } from '../src/lib/engine/leakageEngine';
-import { documentToRows, pdfToTextPages } from './documentClaimsParse';
+import { documentToRows, extractPdfText } from './documentClaimsParse';
 import { assessExtractedDocuments, extractDocument, serialMismatchFindings } from '../src/lib/document-intelligence/extract';
 import { loginRequired } from './loginPolicy';
 import { rateLimit } from 'express-rate-limit';
@@ -387,7 +387,7 @@ export function intakeRoutes() {
     if (loginRequired() && !tenantOf(req)) return res.status(401).json({ error: 'Sign in to read claim documents here.', code: 'SIGN_IN_REQUIRED' });
     const docsIn = (req.body as { documents?: unknown })?.documents;
     if (!Array.isArray(docsIn) || !docsIn.length || docsIn.length > 8) return res.status(400).json({ error: 'Send between 1 and 8 documents.' });
-    const documents: Array<{ file_name: string; type: string; fields: Record<string, string>; transactions: number; error?: string }> = [];
+    const documents: Array<{ file_name: string; type: string; fields: Record<string, string>; transactions: number; error?: string; pages_read?: number; chars_extracted?: number }> = [];
     const assessed: Array<{ label: string; doc: ReturnType<typeof extractDocument> }> = [];
     const pageFindings: ReturnType<typeof serialMismatchFindings> = [];
     for (const entry of docsIn as Array<{ file_name?: unknown; content_base64?: unknown }>) {
@@ -399,22 +399,37 @@ export function intakeRoutes() {
       if (!buffer) return res.status(400).json(BAD_BASE64);
       let text: string;
       let pages: string[] | null = null;
+      let pagesRead: number | undefined;
+      let charsExtracted: number | undefined;
       try {
-        if (/\.pdf$/i.test(fileName)) { pages = await pdfToTextPages(buffer, 10); text = pages.join('\n'); }
+        if (/\.pdf$/i.test(fileName)) {
+          // A real extraction pass over every page. Accepted when any page
+          // yields a non-whitespace run of more than 40 characters; the
+          // counts ride along so an empty result is diagnosable, and a
+          // thrown error is reported as itself — never inferred as a scan.
+          const extracted = await extractPdfText(buffer, 10);
+          pages = extracted.pages;
+          pagesRead = extracted.pages.length;
+          charsExtracted = extracted.totalChars;
+          text = pages.join('\n');
+          if (!extracted.readable) {
+            documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, pages_read: pagesRead, chars_extracted: charsExtracted, error: `This PDF has no readable text layer: extraction returned no readable text on any of the ${pagesRead} page(s) read (${charsExtracted} characters extracted in total). Nothing was read from it.` });
+            continue;
+          }
+        }
         else if (/\.txt$/i.test(fileName)) text = buffer.toString('utf8');
         else { documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'Only PDF or text documents can be read here.' }); continue; }
-      } catch {
-        documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'This PDF could not be read (it may be damaged, or a scan without a text layer).' });
-        continue;
-      }
-      if (text.replace(/\s/g, '').length < 40) {
-        documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, error: 'This PDF has no readable text layer (it is probably a scan). Nothing was read from it.' });
+      } catch (e) {
+        const msg = (e as Error).message === 'PDF_PAGE_LIMIT'
+          ? 'This PDF has more than 10 pages, the limit for reading here. Split it into smaller PDFs.'
+          : `This PDF could not be read: ${(e as Error).message}`;
+        documents.push({ file_name: fileName, type: 'unknown', fields: {}, transactions: 0, pages_read: pagesRead ?? 0, chars_extracted: charsExtracted ?? 0, error: msg });
         continue;
       }
       const doc = extractDocument(text.slice(0, 64_000));
       assessed.push({ label: fileName, doc });
       if (pages) pageFindings.push(...serialMismatchFindings(fileName, pages));
-      documents.push({ file_name: fileName, type: doc.type, fields: doc.values, transactions: doc.transactions.length });
+      documents.push({ file_name: fileName, type: doc.type, fields: doc.values, transactions: doc.transactions.length, ...(pagesRead !== undefined ? { pages_read: pagesRead, chars_extracted: charsExtracted } : {}) });
     }
     const { pack, findings } = assessExtractedDocuments(assessed);
     res.json({ documents, pack, findings: [...findings, ...pageFindings] });

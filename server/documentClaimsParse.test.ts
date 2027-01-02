@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tableTextToRows, pdfToText, documentToRows, tsvToColumnText } from './documentClaimsParse';
+import { tableTextToRows, pdfToText, pdfToTextPages, extractPdfText, documentToRows, tsvToColumnText } from './documentClaimsParse';
+import { syntheticValidSaId } from '../src/lib/engine/syntheticSaId';
+
+// Built at run time, never stored literally: the repo gate refuses any
+// stored checksum-valid ID number (syntheticSaId.test.ts).
+const COLUMN_TEST_ID = syntheticValidSaId('790502461208');
 
 // Text shapes a PDF text layer or OCR would produce. All values fictional.
 
@@ -119,4 +124,72 @@ test('tsvToColumnText rebuilds columns from word coordinates', () => {
 
 test('documentToRows rejects unsupported types', async () => {
   await assert.rejects(() => documentToRows(Buffer.from('x'), 'notes.docx'), /Supported documents/);
+});
+
+// Two-column form (labels left, values right, value baselines offset a few
+// points below the label baselines — the usual table-cell offset). A plain
+// y-grouping emits every label as its own line followed by the next label;
+// the reader must pair by column position so "ID number" meets its value.
+async function buildTwoColumnPdf(): Promise<Buffer> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  doc.setFontSize(10);
+  doc.text('BI-1663 Notification of Death', 10, 12);
+  const rows: Array<[string, string]> = [
+    ['Deceased full names', 'Thandiwe Mokoena'],
+    ['ID number', COLUMN_TEST_ID],
+    ['Date of birth', '2 May 1979'],
+    ['Date of death', '22 November 2026'],
+    ['Sex', 'F'],
+    ['Cause of death', 'Natural causes'],
+  ];
+  rows.forEach(([label, value], i) => {
+    const y = 30 + i * 14;
+    doc.text(label, 10, y);
+    doc.text(value, 130, y + 5);
+  });
+  return Buffer.from(doc.output('arraybuffer'));
+}
+
+test('two-column PDF: labels pair with the value on the same row, by column position', async () => {
+  const pages = await pdfToTextPages(await buildTwoColumnPdf());
+  const text = pages.join('\n');
+  assert.ok(text.includes(`ID number  ${COLUMN_TEST_ID}`), `ID label must sit with its value, got:\n${text}`);
+  assert.ok(text.includes('Date of death  22 November 2026'));
+  assert.ok(text.includes('Sex  F'));
+  assert.ok(!/^ID number$/m.test(text), 'the ID label must not stand alone');
+});
+
+test('extractPdfText reports pages read, characters per page, and readability', async () => {
+  const blank = await extractPdfText(await buildClaimsPdf().then(async () => {
+    const { jsPDF } = await import('jspdf');
+    const doc = new jsPDF();
+    return Buffer.from(doc.output('arraybuffer'));
+  }));
+  assert.equal(blank.pages.length, 1);
+  assert.equal(blank.totalChars, 0);
+  assert.equal(blank.readable, false);
+
+  const real = await extractPdfText(await buildTwoColumnPdf());
+  assert.equal(real.readable, true);
+  assert.ok(real.charsPerPage[0] > 40);
+  assert.equal(real.totalChars, real.charsPerPage.reduce((a, b) => a + b, 0));
+});
+
+test('documentToRows: a PDF extraction failure reports the error itself, never a guessed scan', async () => {
+  const err = await documentToRows(Buffer.from('%PDF- not a real pdf at all'), 'broken.pdf').then(() => null, (e: Error) => e);
+  assert.ok(err);
+  assert.match(err.message, /could not be read:/);
+  assert.doesNotMatch(err.message, /probably a scan/i);
+  assert.doesNotMatch(err.message, /no readable text layer/i);
+});
+
+test('documentToRows: the no-text report states pages read and characters extracted', async () => {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  doc.text('', 10, 10);
+  const err = await documentToRows(Buffer.from(doc.output('arraybuffer')), 'blank.pdf').then(() => null, (e: Error) => e);
+  assert.ok(err);
+  assert.match(err.message, /no readable text layer: extraction returned no text on any of the 1 page\(s\) read \(0 characters in total\)/);
+  assert.doesNotMatch(err.message, /probably a scan/i);
 });
