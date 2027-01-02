@@ -11,7 +11,13 @@ import { checkPack, namesAgree, type PackFacts, type StatementLine } from '../en
 import { serialFindings, type DocumentFinding } from '../engine/docForensics';
 import { parseSaId } from '../engine/claimDataChecks';
 
-export type RecognisedDocumentType = 'death_certificate' | 'id_document' | 'bank_statement' | 'invoice' | 'claim_form' | 'unknown';
+export type RecognisedDocumentType =
+  | 'death_certificate' | 'id_document' | 'bank_statement' | 'invoice' | 'claim_form'
+  | 'beneficiary_nomination' | 'medical_certificate' | 'burial_order' | 'third_party_payment_declaration'
+  | 'saps_report' | 'postmortem_report' | 'policy_schedule' | 'physician_statement' | 'employer_details'
+  | 'birth_certificate' | 'student_proof' | 'marriage_certificate' | 'divorce_decree'
+  | 'letters_of_executorship' | 'will' | 'trust_deed' | 'deed_of_cession' | 'proof_of_residence'
+  | 'unknown';
 
 export interface ExtractedDocument {
   type: RecognisedDocumentType;
@@ -78,6 +84,10 @@ export function parseRandValue(raw: string | undefined): number | null {
   if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1).trim(); }
   s = s.replace(/^R\s*/i, '');
   if (/^-/.test(s)) { negative = true; s = s.slice(1); }
+  // SA statements mark direction in words: "33 250,00 CR" (credit) / "12 400,00 DR".
+  s = s.replace(/\s*(CR|DR)\s*$/i, (_m, dir: string) => { if (/DR/i.test(dir)) negative = true; return ''; });
+  if (/^DR\s+/i.test(s)) { negative = true; s = s.replace(/^DR\s+/i, ''); }
+  else s = s.replace(/^CR\s+/i, '');
   s = s.replace(/\s/g, '');
   if (/,\d{2}$/.test(s) && !/\.\d{2}$/.test(s)) s = s.replace(/,(\d{2})$/, '.$1');
   s = s.replace(/,/g, '');
@@ -94,7 +104,35 @@ const TITLE_PHRASES: Record<Exclude<RecognisedDocumentType, 'unknown'>, string[]
   bank_statement: ['bank statement', 'statement of account'],
   invoice: ['invoice'],
   claim_form: ['claim form', 'funeral claim'],
+  beneficiary_nomination: ['beneficiary nomination', 'nomination and amendment', 'amendment history'],
+  medical_certificate: ['medical certificate of cause of death', 'medical certificate'],
+  burial_order: ['burial order'],
+  third_party_payment_declaration: ['third-party payment declaration', 'third party payment declaration', 'payment declaration'],
+  saps_report: ['saps accident report', 'accident report', 'saps report'],
+  postmortem_report: ['post-mortem', 'postmortem', 'forensic pathology'],
+  policy_schedule: ['policy schedule', 'schedule of benefits'],
+  physician_statement: ['attending physician statement', 'physician statement', 'attending physician'],
+  employer_details: ['employer details', 'payslip', 'pay slip'],
+  birth_certificate: ['birth certificate', 'unabridged birth'],
+  student_proof: ['student registration', 'disability proof', 'registration proof'],
+  marriage_certificate: ['marriage certificate', 'customary marriage'],
+  divorce_decree: ['divorce decree', 'decree of divorce', 'divorce order'],
+  letters_of_executorship: ['letters of executorship', 'executorship'],
+  will: ['last will and testament', 'will and testament'],
+  trust_deed: ['trust deed', 'letters of authority'],
+  deed_of_cession: ['deed of cession'],
+  proof_of_residence: ['proof of residence', 'proof of address'],
 };
+
+/** Titles that settle the type on their own in the first lines: these
+ * documents routinely mention the type they were previously mistaken for
+ * (a burial order references the death certificate; a payment declaration
+ * carries an invoice reference), so keyword scoring alone misnames them. */
+const EARLY_TITLE_TYPES: Array<{ type: Exclude<RecognisedDocumentType, 'unknown'>; phrases: string[] }> = [
+  { type: 'burial_order', phrases: ['burial order'] },
+  { type: 'third_party_payment_declaration', phrases: ['payment declaration'] },
+  { type: 'beneficiary_nomination', phrases: ['beneficiary nomination'] },
+];
 
 /** Keyword scoring over the whole text. A document is named only on positive evidence. */
 export function recogniseDocumentType(text: string): RecognisedDocumentType {
@@ -113,11 +151,50 @@ export function recogniseDocumentType(text: string): RecognisedDocumentType {
       (has('funeral invoice') ? 3 : 0) + (has('invoice total') ? 2 : 0) + (has('invoice') ? 2 : 0),
     claim_form:
       (has('claim form') ? 3 : 0) + (has('funeral claim') ? 2 : 0) + (has('tr4716') ? 2 : 0) + (has('amount claimed') ? 1 : 0) + (has('payout bank account') ? 1 : 0),
+    beneficiary_nomination:
+      (has('beneficiary nomination') ? 3 : 0) + (has('amendment history') ? 2 : 0) + (has('nominated beneficiary') || has('new beneficiary') ? 2 : 0) + (has('beneficiary') && has('policy number') ? 1 : 0),
+    medical_certificate:
+      (has('medical certificate') ? 3 : 0) + (has('cause of death') ? 1 : 0) + (has('certifying practitioner') || has('medical practitioner') ? 1 : 0),
+    burial_order:
+      (has('burial order') ? 3 : 0) + (has('order for burial') ? 2 : 0) + (has('cemetery') ? 1 : 0),
+    third_party_payment_declaration:
+      (has('payment declaration') ? 3 : 0) + (has('declarant') ? 2 : 0) + (has('third-party') || has('third party') ? 1 : 0),
+    saps_report:
+      (has('saps') ? 2 : 0) + (has('cas number') || has('cas no') ? 2 : 0) + (has('accident report') ? 2 : 0) + (has('investigating officer') ? 1 : 0),
+    postmortem_report:
+      (has('post-mortem') || has('postmortem') ? 3 : 0) + (has('manner of death') ? 2 : 0) + (has('forensic') ? 1 : 0),
+    policy_schedule:
+      (has('policy schedule') ? 3 : 0) + (has('sum assured') ? 2 : 0) + (has('inception date') ? 1 : 0),
+    physician_statement:
+      (has('attending physician') ? 3 : 0) + (has('physician statement') ? 3 : 0) + (has('diagnosis') ? 1 : 0) + (has('application date') ? 1 : 0),
+    employer_details:
+      (has('payslip') || has('pay slip') ? 3 : 0) + (has('employer') && has('employee number') ? 2 : 0) + (has('gross') && has('deductions') ? 2 : 0),
+    birth_certificate:
+      (has('birth certificate') ? 3 : 0) + (has('unabridged') ? 2 : 0) + (has('registering office') ? 1 : 0),
+    student_proof:
+      (has('student registration') ? 3 : 0) + (has('disability proof') || has('registration proof') ? 2 : 0) + (has('registrar') ? 1 : 0) + (has('accreditation') ? 1 : 0),
+    marriage_certificate:
+      (has('marriage certificate') ? 3 : 0) + (has('customary marriage') ? 2 : 0) + (has('spouse') ? 1 : 0),
+    divorce_decree:
+      (has('decree of divorce') ? 3 : 0) + (has('divorce decree') || has('divorce order') ? 3 : 0) + (has('case number') && has('court') ? 1 : 0),
+    letters_of_executorship:
+      (has('letters of executorship') ? 3 : 0) + (has('executor') ? 1 : 0) + (has('master') && has('estate') ? 1 : 0),
+    will:
+      (has('last will') || has('will and testament') ? 3 : 0) + (has('testator') ? 2 : 0) + (has('witness') ? 1 : 0),
+    trust_deed:
+      (has('trust deed') ? 3 : 0) + (has('letters of authority') ? 2 : 0) + (has('trustee') ? 1 : 0),
+    deed_of_cession:
+      (has('deed of cession') ? 3 : 0) + (has('cession') ? 2 : 0) + (has('lender') ? 1 : 0),
+    proof_of_residence:
+      (has('proof of residence') ? 3 : 0) + (has('guardianship') ? 1 : 0) + (has('consent') && has('cell') ? 1 : 0),
   };
   // A claim form's checklist mentions death certificates and BI forms, which
   // would outscore the form itself. The document's own title (first lines)
   // is weighted, and exact ties go to the type named earliest in the text.
   const head = norm(text.split(/\r?\n/).slice(0, 3).join(' '));
+  for (const early of EARLY_TITLE_TYPES) {
+    if (early.phrases.some((p) => head.includes(p))) return early.type;
+  }
   let best: RecognisedDocumentType = 'unknown';
   let bestScore = 2; // at least 3 points of positive evidence required
   let bestIdx = Number.POSITIVE_INFINITY;
@@ -150,13 +227,15 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
     id_number: ['id number'],
     date_of_birth: ['date of birth'],
     gender: ['gender', 'sex'],
+    nationality: ['nationality'],
+    marital_status: ['marital status'],
   },
   bank_statement: {
     account_holder: ['account holder', 'account name'],
     account_number: ['account number'],
     account_type: ['account type'],
-    opening_balance: ['opening balance'],
-    closing_balance: ['closing balance'],
+    opening_balance: ['opening balance', 'balance brought forward', 'brought forward', 'opening bal', 'b/fwd'],
+    closing_balance: ['closing balance', 'carried forward', 'balance carried forward', 'closing bal', 'c/fwd', 'final balance'],
     statement_period: ['statement period', 'period'],
   },
   invoice: {
@@ -178,12 +257,173 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
     payee_name: ['payee', 'beneficiary', 'claimant'],
     bank_account: ['payout bank account', 'bank account'],
     amount_claimed: ['amount claimed', 'claim amount'],
-    signature_date: ['signature date', 'date signed', 'signed'],
+    signature_date: ['signature date', 'date signed', 'signed', 'date'],
+    nationality: ['nationality'],
+    marital_status: ['marital status'],
+  },
+  beneficiary_nomination: {
+    beneficiary_name: ['beneficiary full names', 'new beneficiary', 'nominated beneficiary', 'beneficiary name', 'beneficiary'],
+    previous_beneficiary: ['previous beneficiary', 'former beneficiary'],
+    date_of_change: ['date of change', 'date of amendment', 'amendment date', 'effective date'],
+    nomination_date: ['date of nomination', 'nomination date'],
+    channel: ['nomination channel', 'channel', 'method of nomination'],
+    policy_number: ['policy number', 'policy no'],
+  },
+  medical_certificate: {
+    deceased_name: ['deceased full names', 'name of deceased', 'deceased', 'patient name', 'patient'],
+    date_of_death: ['date of death'],
+    place_of_death: ['place of death'],
+    cause_of_death: ['cause of death', 'underlying cause', 'immediate cause'],
+    certifier: ['certifying practitioner', 'medical practitioner', 'certified by', 'doctor', 'physician'],
+    registration_number: ['registration number', 'mp number', 'practice number', 'hpcsa number'],
+    date_of_certification: ['date of certification', 'date certified', 'certification date'],
+  },
+  burial_order: {
+    deceased_name: ['deceased full names', 'name of deceased', 'deceased'],
+    id_number: ['id number'],
+    date_of_death: ['date of death'],
+    burial_date: ['date of burial', 'burial date'],
+    cemetery: ['cemetery', 'place of burial', 'burial place'],
+    order_number: ['burial order number', 'order number', 'order no'],
+    issuing_authority: ['issuing authority', 'issued by'],
+  },
+  third_party_payment_declaration: {
+    declarant: ['name of declarant', 'declarant', 'declared by'],
+    payer: ['third party', 'payer', 'paid by'],
+    reference: ['payment reference', 'reference'],
+    amount: ['amount paid', 'payment amount', 'amount'],
+    policy_number: ['policy number', 'policy no'],
+    beneficiary_name: ['paid to', 'beneficiary', 'payee'],
+    declaration_date: ['date of declaration', 'declaration date', 'date'],
+  },
+  saps_report: {
+    cas_number: ['cas number', 'cas no', 'cas ref', 'docket number', 'docket no'],
+    accident_date: ['date of accident', 'accident date', 'date of incident', 'incident date'],
+    place: ['place of accident', 'place of incident', 'place'],
+    investigating_officer: ['investigating officer', 'officer in charge', 'reported by'],
+    deceased_name: ['deceased full names', 'deceased'],
+    description: ['description', 'circumstances'],
+  },
+  postmortem_report: {
+    deceased_name: ['deceased full names', 'deceased', 'subject'],
+    postmortem_date: ['date of post-mortem', 'post-mortem date', 'date of postmortem', 'examination date'],
+    cas_number: ['cas number', 'cas no'],
+    manner_of_death: ['manner of death', 'manner'],
+    cause_of_death: ['cause of death'],
+    findings: ['post-mortem findings', 'examination findings', 'findings'],
+  },
+  policy_schedule: {
+    policy_number: ['policy number', 'policy no'],
+    policyholder: ['policyholder', 'policy holder', 'main member', 'insured member'],
+    inception_date: ['inception date', 'commencement date', 'start date', 'effective date'],
+    sum_assured: ['sum assured', 'sum insured', 'cover amount', 'benefit amount'],
+    premium: ['monthly premium', 'premium'],
+    waiting_period: ['waiting period'],
+    lapse_date: ['lapse date', 'date of lapse'],
+    reinstatement_date: ['reinstatement date', 'date of reinstatement'],
+    policy_status: ['policy status', 'status'],
+  },
+  physician_statement: {
+    applicant_name: ['applicant name', 'name of applicant', 'patient name', 'applicant'],
+    diagnosis: ['diagnosis', 'diagnoses', 'condition'],
+    diagnosis_date: ['date of diagnosis', 'diagnosis date'],
+    application_date: ['application date', 'date of application'],
+    medical_history: ['medical history', 'previous illness', 'disclosure'],
+    certifier: ['attending physician', 'physician', 'doctor'],
+  },
+  employer_details: {
+    employer_name: ['name of employer', 'employer name', 'employer'],
+    employee_number: ['employee number', 'payroll number', 'staff number'],
+    employee_name: ['name of employee', 'employee name', 'employee'],
+    gross_pay: ['gross pay', 'gross earnings', 'total earnings', 'gross'],
+    deductions: ['total deductions', 'deductions'],
+    net_pay: ['net pay', 'take-home pay', 'net earnings', 'net'],
+    contact_domain: ['email domain', 'contact domain', 'email'],
+  },
+  birth_certificate: {
+    child_name: ['full names of child', 'name of child', 'child full names', 'child'],
+    child_id_number: ['child id number', 'id number of child'],
+    father_name: ['full names of father', 'name of father', 'father'],
+    father_id_number: ['father id number', 'id number of father'],
+    mother_name: ['full names of mother', 'name of mother', 'mother'],
+    mother_id_number: ['mother id number', 'id number of mother'],
+    date_of_birth: ['date of birth'],
+    registration_date: ['date of registration', 'registration date', 'registered on'],
+    registering_office: ['registering office', 'office of registration', 'registration office'],
+  },
+  student_proof: {
+    institution: ['institution name', 'tertiary institution', 'institution', 'university', 'college'],
+    student_name: ['student name', 'full names of student', 'student'],
+    registration_date: ['date of registration', 'registration date'],
+    letter_date: ['letter date', 'date'],
+    registrar_contact: ['registrar contact', 'registrar', 'contact person'],
+    accreditation: ['accredited by', 'accreditation'],
+  },
+  marriage_certificate: {
+    spouse1_name: ['full names of spouse 1', 'first spouse', 'spouse 1', 'husband', 'groom'],
+    spouse1_id_number: ['spouse 1 id number', 'husband id number', 'id number of spouse 1'],
+    spouse2_name: ['full names of spouse 2', 'second spouse', 'spouse 2', 'wife', 'bride'],
+    spouse2_id_number: ['spouse 2 id number', 'wife id number', 'id number of spouse 2'],
+    marriage_date: ['date of marriage', 'marriage date'],
+    marriage_place: ['place of marriage', 'married at', 'place'],
+    affidavit_date: ['date of affidavit', 'affidavit date'],
+  },
+  divorce_decree: {
+    case_number: ['case number', 'case no', 'court case number'],
+    court: ['court name', 'court'],
+    order_date: ['date of decree', 'decree date', 'date of order', 'order date'],
+    party1_name: ['plaintiff', 'applicant', 'first party'],
+    party1_id_number: ['plaintiff id number', 'applicant id number'],
+    party2_name: ['defendant', 'respondent', 'second party'],
+    party2_id_number: ['defendant id number', 'respondent id number'],
+  },
+  letters_of_executorship: {
+    masters_office: ["master's office", 'masters office', 'office of the master', 'master of the high court'],
+    appointment_date: ['date of appointment', 'appointment date'],
+    executor_name: ['appointed executor', 'executor name', 'executor'],
+    estate_account: ['estate account number', 'estate account', 'estate number', 'estate file number'],
+    deceased_name: ['deceased full names', 'name of deceased', 'deceased'],
+  },
+  will: {
+    testator_name: ['name of testator', 'testator', 'i the undersigned'],
+    signature_date: ['date signed', 'date of signing', 'signed at', 'date'],
+    witness1_name: ['first witness', 'witness 1'],
+    witness2_name: ['second witness', 'witness 2'],
+    beneficiaries: ['beneficiaries', 'beneficiary'],
+    policy_proceeds_clause: ['policy proceeds', 'insurance proceeds', 'proceeds of the policy'],
+  },
+  trust_deed: {
+    trust_name: ['name of trust', 'trust name'],
+    trustee_names: ['first trustee', 'trustees', 'trustee'],
+    appointment_date: ['date of appointment', 'appointment date'],
+    resignation_date: ['date of resignation', 'resignation date'],
+    trust_account: ['trust bank account', 'trust account number', 'trust account'],
+  },
+  deed_of_cession: {
+    lender_name: ['name of lender', 'lender', 'cessionary'],
+    cession_date: ['date of cession', 'cession date', 'date'],
+    settlement_amount: ['settlement amount', 'release amount', 'settlement sum'],
+    release_letter: ['release letter', 'letter of release'],
+  },
+  proof_of_residence: {
+    address: ['residential address', 'residence address', 'address'],
+    consent_signatory: ['consent signatory', 'signed by', 'consent by'],
+    cell_number: ['cell number', 'cellphone number', 'cellphone', 'contact number'],
+    guardianship_evidence: ['guardianship evidence', 'guardianship', 'guardian'],
   },
 };
 
-const DATE_KEYS = new Set(['date_of_birth', 'date_of_death', 'date_of_issue', 'service_date', 'signature_date']);
-const MONEY_KEYS = new Set(['opening_balance', 'closing_balance', 'total', 'amount_claimed']);
+const DATE_KEYS = new Set([
+  'date_of_birth', 'date_of_death', 'date_of_issue', 'service_date', 'signature_date',
+  'date_of_change', 'nomination_date', 'date_of_certification', 'burial_date', 'declaration_date',
+  'accident_date', 'postmortem_date', 'inception_date', 'lapse_date', 'reinstatement_date',
+  'diagnosis_date', 'application_date', 'registration_date', 'letter_date', 'marriage_date',
+  'affidavit_date', 'order_date', 'appointment_date', 'resignation_date', 'cession_date',
+]);
+const MONEY_KEYS = new Set([
+  'opening_balance', 'closing_balance', 'total', 'amount_claimed',
+  'sum_assured', 'premium', 'gross_pay', 'deductions', 'net_pay', 'settlement_amount', 'amount',
+]);
 
 // Every label phrase any extractor looks for, plus the usual neighbours on
 // two-column forms. A candidate value that is itself one of these strings is
@@ -193,6 +433,7 @@ const MONEY_KEYS = new Set(['opening_balance', 'closing_balance', 'total', 'amou
 const EXTRA_KNOWN_LABELS = [
   'sex', 'age', 'marital status', 'nationality', 'country of birth', 'country of residence',
   'occupation', 'title', 'initials', 'relationship', 'code', 'branch name', 'branch code',
+  'reference', 'date',
   'name of bank', 'name of account holder', 'payable to', 'account type', 'signature',
   'postal code', 'contact number', 'cell number', 'telephone number', 'employer',
 ];
@@ -207,31 +448,102 @@ export function isKnownLabelText(candidate: string): boolean {
   return KNOWN_LABELS.some((l) => n === l || n.startsWith(`${l} `) || n.startsWith(`${l}:`));
 }
 
-/** Value on the same line after a label ("ID number  7905…"), matched on whitespace/case-normalised text. */
-function valueAfterLabel(lines: string[], labels: string[]): { value?: string; unread?: boolean } {
+const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const LABEL_BOUNDARY_RES = KNOWN_LABELS.map((l) => new RegExp(`\\s+${escRe(l)}(?=[\\s:\\-]|$)`, 'i'));
+/** Lines that are titles, not data rows: short lines containing a document
+ * title phrase ("Beneficiary Nomination and Amendment History", "Funeral
+ * Invoice & Registration"). Labels matched inside them produce title
+ * fragments as values, so label searches skip these lines entirely. */
+const TITLE_PHRASE_SET = new Set(Object.values(TITLE_PHRASES).flat());
+const isTitleLine = (line: string): boolean => {
+  const n = norm(line);
+  if (!n || n.split(' ').length > 8 || /\d/.test(n)) return false;
+  for (const phrase of TITLE_PHRASE_SET) if (n.includes(phrase)) return true;
+  return false;
+};
+
+/**
+ * A value ends where the next known label begins — never take text across a
+ * label boundary. ("Radebe Names Themba Elias" -> surname "Radebe";
+ * "M Nationality RSA" -> gender "M"; "…Pretoria, Cause of death Natural
+ * causes" -> place of death "…Pretoria".)
+ */
+export function trimAtNextLabel(rest: string, ownLabels?: string[] | string): string {
+  const own = new Set(Array.isArray(ownLabels) ? ownLabels : ownLabels ? [ownLabels] : []);
+  let cut = rest.length;
+  KNOWN_LABELS.forEach((l, i) => {
+    if (own.has(l)) return;
+    const m = LABEL_BOUNDARY_RES[i].exec(rest);
+    if (m && m.index > 0 && m.index < cut) cut = m.index;
+  });
+  return rest.slice(0, cut).replace(/[\s:,;-]+$/, '').trim();
+}
+
+/**
+ * The value for a label: text after the label on the same row. Labels may
+ * start the line or sit mid-line (a second column on the same row: "Gender
+ * M Nationality RSA", "[X] Natural … Suicide claimant"). The leftmost match
+ * wins (longest label on ties). The candidate is trimmed where the next
+ * known label begins, refused when it is itself a label, and — for date and
+ * money fields — only accepted when it actually parses as one; otherwise the
+ * search continues at later occurrences instead of settling for the first
+ * look-alike. A label with no isolatable value reports `unread`.
+ */
+function valueAfterLabel(lines: string[], labels: string[], validate?: (v: string) => boolean): { value?: string; unread?: boolean } {
   let unread = false;
+  type Judge = { ok: true; value: string } | { ok: false; reason: 'empty' | 'label' | 'invalid' };
+  const judge = (candidate: string, ownLabel?: string[] | string): Judge => {
+    const trimmed = trimAtNextLabel(candidate, ownLabel);
+    if (!trimmed) return { ok: false, reason: 'empty' };
+    if (isKnownLabelText(trimmed)) return { ok: false, reason: 'label' };
+    if (validate && !validate(trimmed)) return { ok: false, reason: 'invalid' };
+    return { ok: true, value: trimmed };
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const lower = norm(line);
+    if (isTitleLine(line)) continue;
+    let best: { index: number; end: number; label: string } | undefined;
     for (const label of labels) {
-      if (lower === label || lower.startsWith(label + ' ') || lower.startsWith(label + ':')) {
-        // The normalised line starts with the label's words, so the value is
-        // whatever words follow them on the original line.
-        const rest = line.trim().split(/\s+/).slice(label.split(' ').length).join(' ').replace(/^[:\-]+/, '').trim();
-        if (rest) {
-          if (isKnownLabelText(rest)) { unread = true; continue; }
-          return { value: rest };
-        }
-        // Label stands alone: the value may be on the next line, but never
-        // swallow a banner/footer line — or the next label — as the value.
-        const next = lines[i + 1]?.trim();
-        if (next && !/synthetic|fictional demonstration/i.test(next)) {
-          if (isKnownLabelText(next)) { unread = true; continue; }
-          return { value: next };
-        }
-        unread = true;
-      }
+      const re = new RegExp(`(^|\\s)${escRe(label)}(?=[\\s:\\-]|$)`, 'i');
+      const m = re.exec(line);
+      if (!m) continue;
+      const index = m.index + (m[1] ? m[1].length : 0);
+      const end = index + label.length;
+      // "Date of death" is not the bare "Date" beside a signature; "of
+      // claimant" is not the payee label "claimant".
+      if (label === 'date' && /^\s+of\b/i.test(line.slice(end))) continue;
+      if (label === 'claimant' && /\bof\s*$/i.test(line.slice(0, index))) continue;
+      // A shorter label that is really the start of a longer known label
+      // ("Employee" in "Employee number …") belongs to that other field.
+      const after = line.slice(end).trim().toLowerCase();
+      if (KNOWN_LABELS.some((l) => l.length > label.length && l.startsWith(`${label} `) && after.startsWith(l.slice(label.length + 1)))) continue;
+      // ...or the tail of one ("beneficiary" in "Previous beneficiary …"
+      // belongs to the previous-beneficiary field, not the beneficiary field).
+      const before = line.slice(0, index).trim().toLowerCase();
+      if (KNOWN_LABELS.some((l) => l.length > label.length && l.endsWith(` ${label}`)
+        && /^(previous|former|old) /.test(l) && (before === l.slice(0, l.length - label.length - 1) || before.endsWith(` ${l.slice(0, l.length - label.length - 1)}`)))) continue;
+      if (!best || index < best.index || (index === best.index && label.length > best.label.length)) best = { index, end, label };
     }
+    if (!best) continue;
+    const atLineStart = line.slice(0, best.index).trim() === '';
+    const rest = line.slice(best.end).replace(/^[\s:\-]+/, '').trim();
+    if (rest) {
+      const judged = judge(rest, labels);
+      if (judged.ok) return { value: judged.value };
+      // A mid-line look-alike that merely fails to parse (prose mentioning
+      // the word) is not evidence the field was presented at all.
+      if (atLineStart || judged.reason !== 'invalid') unread = true;
+      continue;
+    }
+    // Label stands alone: the value may be on the next line, but never a
+    // banner/footer line or another label.
+    const next = lines[i + 1]?.trim();
+    if (next && !/synthetic|fictional demonstration/i.test(next)) {
+      const judged = judge(next, labels);
+      if (judged.ok) return { value: judged.value };
+      if (judged.reason === 'label') unread = true;
+    }
+    unread = true;
   }
   return unread ? { unread: true } : {};
 }
@@ -249,33 +561,66 @@ function moneyTokens(tokens: string[]): Array<{ index: number; text: string; val
   return out;
 }
 
-function parseStatementTransactions(lines: string[]): StatementLine[] {
-  const out: StatementLine[] = [];
+function parseStatementTransactions(lines: string[], openingBalance: number | null = null): StatementLine[] {
+  // Debit/credit column order from the header row, when the statement splits
+  // direction into two columns ("Debit | Credit | Balance" is the common SA
+  // order; some banks reverse it). Without a header, a lone amount column is
+  // signed by its own "-" / parentheses.
+  let debitFirst: boolean | null = null;
   for (const raw of lines) {
-    const cells = raw.split(/\t|\||\s{2,}/).map((c) => c.trim()).filter(Boolean);
-    const dateIdx = cells.findIndex((c) => parseDocumentDate(c) !== null);
-    if (dateIdx >= 0 && cells.length >= 3) {
+    const lower = raw.toLowerCase();
+    const d = lower.indexOf('debit');
+    const c = lower.indexOf('credit');
+    if (d >= 0 && c >= 0) { debitFirst = d < c; break; }
+  }
+  const hasDebitCredit = debitFirst !== null;
+  const explicitSign = (text: string): boolean => /^-|^-|\(|\bDR\b/.test(text.trim()) || text.trim().startsWith('(');
+  type Row = StatementLine & { ambiguous?: boolean };
+  const out: Row[] = [];
+  for (const raw of lines) {
+    const cells = raw.split(/\t|\||\s{2,}/).map((c) => c.trim());
+    const dateIdx = cells.findIndex((c) => c !== '' && parseDocumentDate(c) !== null);
+    if (dateIdx >= 0) {
       const rest = cells.slice(dateIdx + 1);
-      const amounts: Array<{ text: string; value: number }> = [];
-      for (const c of rest) {
-        const v = parseRandValue(c);
-        if (v !== null) amounts.push({ text: c, value: v });
-      }
-      if (amounts.length) {
-        // Amount is the money token just before the balance (or the only one):
-        // a number inside the description must not be read as the amount.
-        const hasBalance = amounts.length >= 2;
-        const amountEntry = hasBalance ? amounts[amounts.length - 2] : amounts[0];
-        const balance = hasBalance ? amounts[amounts.length - 1].value : null;
-        const used = new Set([amountEntry.text, ...(hasBalance ? [amounts[amounts.length - 1].text] : [])]);
-        const description = rest.filter((c) => !used.has(c)).join(' ').trim() || 'Transaction';
-        out.push({ date: parseDocumentDate(cells[dateIdx])!, description, amount: amountEntry.value, balance });
+      const parsed = rest.map((c) => (c === '' ? null : parseRandValue(c)));
+      const moneyIdxs = parsed.map((v, i) => (v !== null ? i : -1)).filter((i) => i >= 0);
+      if (moneyIdxs.length) {
+        const first = moneyIdxs[0];
+        const lastMoney = moneyIdxs[moneyIdxs.length - 1];
+        const tailCells = rest.slice(first, lastMoney + 1);
+        const tailMoney = parsed.slice(first, lastMoney + 1);
+        const balanceEntry = tailMoney[tailMoney.length - 1]!;
+        let amount: number;
+        let ambiguous = false;
+        if (hasDebitCredit && tailCells.length >= 3) {
+          // Debit and credit columns side by side (a blank cell is the empty
+          // side). Direction comes from the columns, never from guessing.
+          const debit = (debitFirst ? tailMoney[0] : tailMoney[1]) ?? 0;
+          const credit = (debitFirst ? tailMoney[1] : tailMoney[0]) ?? 0;
+          amount = credit - debit;
+        } else if (tailMoney.length >= 2) {
+          amount = tailMoney[tailMoney.length - 2] ?? 0;
+          ambiguous = hasDebitCredit && !explicitSign(rest[first + tailMoney.length - 2]);
+        } else {
+          amount = tailMoney[0]!;
+          ambiguous = hasDebitCredit;
+        }
+        const usedTexts = new Set<string>();
+        for (const t of tailCells) if (t && parseRandValue(t) !== null) usedTexts.add(t);
+        const description = rest.filter((c) => c !== '' && !usedTexts.has(c)).join(' ').trim() || 'Transaction';
+        out.push({
+          date: parseDocumentDate(cells[dateIdx])!,
+          description,
+          amount,
+          balance: tailMoney.length >= 2 ? balanceEntry : null,
+          ...(ambiguous ? { ambiguous } : {}),
+        });
         continue;
       }
     }
     // Fallback for single-spaced lines (one text item per line, as many PDF
     // generators emit): tokenise. Date first (possibly "22 November 2026"),
-    // then description words, then the last one or two money tokens.
+    // then description words, then the money tokens.
     const tokens = raw.trim().split(/\s+/).filter(Boolean);
     if (tokens.length < 4) continue;
     let date: string | null = parseDocumentDate(tokens[0]);
@@ -287,11 +632,40 @@ function parseStatementTransactions(lines: string[]): StatementLine[] {
     if (!date) continue;
     const money = moneyTokens(tokens.slice(consumed)).map((m) => ({ ...m, index: m.index + consumed }));
     if (!money.length) continue;
-    const hasBalance = money.length >= 2;
-    const amountTok = hasBalance ? money[money.length - 2] : money[0];
-    const balanceTok = hasBalance ? money[money.length - 1] : null;
-    const description = tokens.slice(consumed, amountTok.index).join(' ').trim() || 'Transaction';
-    out.push({ date, description, amount: amountTok.value, balance: balanceTok ? balanceTok.value : null });
+    let amount: number;
+    let balance: number | null = null;
+    let ambiguous = false;
+    let amountEnd: number;
+    if (hasDebitCredit && money.length >= 3) {
+      const debit = debitFirst ? money[money.length - 3].value : money[money.length - 2].value;
+      const credit = debitFirst ? money[money.length - 2].value : money[money.length - 3].value;
+      amount = credit - debit;
+      balance = money[money.length - 1].value;
+      amountEnd = money[money.length - 1].index;
+    } else if (money.length >= 2) {
+      amount = money[money.length - 2].value;
+      balance = money[money.length - 1].value;
+      amountEnd = money[money.length - 2].index;
+      ambiguous = hasDebitCredit && !explicitSign(tokens[money[money.length - 2].index]);
+    } else {
+      amount = money[0].value;
+      amountEnd = money[0].index;
+      ambiguous = hasDebitCredit;
+    }
+    const description = tokens.slice(consumed, amountEnd).join(' ').trim() || 'Transaction';
+    out.push({ date, description, amount, balance, ...(ambiguous ? { ambiguous } : {}) });
+  }
+  // A lone amount in a debit/credit statement carries no sign of its own
+  // (the blank opposite column leaves no trace in the text). Where the
+  // printed balances either side are known, the sign is arithmetic on
+  // printed numbers — balance minus previous balance — not a guess. Rows
+  // whose sign still cannot be derived keep their unsigned amount and the
+  // running-balance check will say so.
+  let prev = openingBalance;
+  for (const row of out) {
+    if (row.ambiguous && row.balance !== null && prev !== null) row.amount = Math.round((row.balance - prev) * 100) / 100;
+    if (row.balance !== null) prev = row.balance;
+    delete row.ambiguous;
   }
   return out;
 }
@@ -303,7 +677,16 @@ export function extractDocument(text: string): ExtractedDocument {
   const unreadLabels: string[] = [];
   if (type !== 'unknown') {
     for (const [key, labels] of Object.entries(LABELS[type])) {
-      const { value: rawValue, unread } = valueAfterLabel(lines, labels);
+      const validate = DATE_KEYS.has(key)
+        ? (v: string) => parseDocumentDate(v) !== null
+        : MONEY_KEYS.has(key)
+          ? (v: string) => parseRandValue(v) !== null
+          : key === 'invoice_number'
+            // "Funeral Invoice & Registration" mentions the word; the number
+            // line ("Invoice FN-2026-4471 …") carries a code-like value.
+            ? (v: string) => /^[A-Za-z0-9]/.test(v) && /\d/.test(v)
+            : undefined;
+      const { value: rawValue, unread } = valueAfterLabel(lines, labels, validate);
       if (rawValue === undefined) { if (unread) unreadLabels.push(key); continue; }
       let value = rawValue;
       if (key === 'id_number' || key === 'claimant_id_number') {
@@ -334,7 +717,7 @@ export function extractDocument(text: string): ExtractedDocument {
       }
     }
   }
-  const transactions = type === 'bank_statement' ? parseStatementTransactions(lines) : [];
+  const transactions = type === 'bank_statement' ? parseStatementTransactions(lines, parseRandValue(values.opening_balance)) : [];
   const invoiceLineAmounts: number[] = [];
   if (type === 'invoice') {
     for (const line of lines) {
@@ -353,7 +736,28 @@ const REVIEW = 'A person reviews the source document and the claim file side by 
 
 /** Findings from one document alone: ID checksum/birth date, printed-vs-encoded birth date, invoice line maths. */
 export function extractionFindings(doc: ExtractedDocument, label: string): DocumentFinding[] {
-  const out: DocumentFinding[] = [...serialFindings({ claim_id: '', document_label: label, sa_id_number: doc.values.id_number })];
+  const out: DocumentFinding[] = [];
+  // Every ID-shaped field on the document (deceased, child, parents, spouses,
+  // parties) gets the same checksum / birth-date scrutiny as the main ID.
+  for (const [key, value] of Object.entries(doc.values)) {
+    if (/id/i.test(key) && /^\d{13}$/.test(value.replace(/[\s-]/g, ''))) {
+      out.push(...serialFindings({ claim_id: '', document_label: label, sa_id_number: value.replace(/[\s-]/g, '') }));
+    }
+  }
+  if (doc.type === 'employer_details') {
+    const gross = parseRandValue(doc.values.gross_pay);
+    const deductions = parseRandValue(doc.values.deductions);
+    const net = parseRandValue(doc.values.net_pay);
+    if (gross !== null && deductions !== null && net !== null && Math.abs(gross - deductions - net) > 0.005) {
+      out.push({
+        finding_id: fid(), kind: 'balance_math_mismatch', severity: 'review', evidence_class: 'verified_fact',
+        summary: `On ${label} the gross pay (R${gross.toFixed(2)}) less deductions (R${deductions.toFixed(2)}) does not equal the net pay (R${net.toFixed(2)}), an inconsistency to review.`,
+        details: { document_label: label, gross, deductions, net },
+        innocent_explanations: ['A deduction line was missed by the text reading, or the payslip shows a different pay period.'],
+        next_human_step: REVIEW,
+      });
+    }
+  }
   for (const key of doc.unreadLabels ?? []) {
     out.push({
       finding_id: fid(), kind: 'field_unread', severity: 'info', evidence_class: 'verified_fact',
@@ -402,7 +806,9 @@ export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
   // form-shaped document (e.g. a nomination mentioning "the claim form").
   const forms = docs.filter((d) => d.type === 'claim_form');
   const form = forms.find((d) => d.values.date_of_death || d.values.amount_claimed) ?? forms[0];
-  const dc = by('death_certificate'), idDoc = by('id_document'), st = by('bank_statement');
+  // A medical certificate of cause of death is death evidence in the same
+  // slot as the BI-1663/abridged certificate when no certificate is present.
+  const dc = by('death_certificate') ?? by('medical_certificate'), idDoc = by('id_document'), st = by('bank_statement');
   const periodDates = st?.values.statement_period?.match(/\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{4}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g) ?? [];
   const idNameRaw = idDoc ? ([idDoc.values.surname, idDoc.values.names ?? idDoc.values.name].filter(Boolean).join(' ') || undefined) : undefined;
   // The pack checks compare the ID name with the PAYEE. When the uploaded ID
@@ -413,9 +819,12 @@ export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
     ? undefined
     : idNameRaw;
   return {
+    // Claim facts come from the claim form only. Falling back to the death
+    // certificate's own values compared the certificate with itself and
+    // reported "Agrees" on packs with no claim form (live pack, Jan 2027).
     claim: {
-      insured_name: form?.values.deceased_name ?? dc?.values.deceased_name,
-      date_of_death: form?.values.date_of_death ?? dc?.values.date_of_death,
+      insured_name: form?.values.deceased_name,
+      date_of_death: form?.values.date_of_death,
       submitted_at: form?.values.signature_date,
       payee_name: form?.values.payee_name,
       payee_id: form?.values.claimant_id_number ?? form?.values.id_number,
@@ -433,6 +842,7 @@ export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
     } : undefined,
     id_document: idDoc ? { id_number: idDoc.values.id_number, name: idName, gender: idDoc.values.gender, birth_date: idDoc.values.date_of_birth } : undefined,
     death_certificate: dc ? { name: dc.values.deceased_name, date_of_death: dc.values.date_of_death, issued: dc.values.date_of_issue } : undefined,
+    has_claim_form: form !== undefined,
   };
 }
 
@@ -440,6 +850,16 @@ export function packFactsFromExtracted(docs: ExtractedDocument[]): PackFacts {
 export function causeCategory(raw: string | undefined): 'natural' | 'unnatural' | null {
   if (!raw) return null;
   const s = raw.toLowerCase();
+  const word = 'unnatural|natural|accident|suicide|homicide|murder';
+  const catOf = (w: string): 'natural' | 'unnatural' => (w === 'natural' ? 'natural' : 'unnatural');
+  // Checkbox forms list every option ("[X] Natural [ ] Accident [ ] Suicide"):
+  // the marked option is the answer, not whichever word appears first.
+  const marked: Array<'natural' | 'unnatural'> = [];
+  for (const m of s.matchAll(new RegExp(`[\\[(]\\s*[x✓✔✕✗]\\s*[\\])]\\s*(${word})`, 'g'))) marked.push(catOf(m[1]));
+  if (marked.length) {
+    const distinct = new Set(marked);
+    return distinct.size === 1 ? marked[0] : null;
+  }
   if (/unnatural|accident|homicide|suicide|murder/.test(s)) return 'unnatural';
   if (/natural/.test(s)) return 'natural';
   return null;
@@ -482,7 +902,8 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
   for (const { label, doc } of docs) findings.push(...extractionFindings(doc, label));
   const form = docs.find((d) => d.doc.type === 'claim_form')?.doc;
   const formLabel = docs.find((d) => d.doc.type === 'claim_form')?.label ?? 'the claim form';
-  const dcEntry = docs.find((d) => d.doc.type === 'death_certificate');
+  const dcEntry = docs.find((d) => d.doc.type === 'death_certificate') ?? docs.find((d) => d.doc.type === 'medical_certificate');
+  const pmEntry = docs.find((d) => d.doc.type === 'postmortem_report');
   const invoice = docs.find((d) => d.doc.type === 'invoice')?.doc;
   const claimed = parseRandValue(form?.values.amount_claimed);
   const invoiced = parseRandValue(invoice?.values.total);
@@ -495,17 +916,24 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
       next_human_step: REVIEW,
     });
   }
-  // Manner of death must tell the same story on the form and the certificate.
+  // Manner of death must tell the same story on the form and the death
+  // evidence (certificate, medical certificate, post-mortem report).
   const formCause = causeCategory(form?.values.cause_of_death);
-  const dcCause = causeCategory(dcEntry?.doc.values.cause_of_death);
-  if (formCause && dcCause && formCause !== dcCause) {
-    findings.push({
-      finding_id: fid(), kind: 'cause_mismatch', severity: 'review', evidence_class: 'verified_fact',
-      summary: `${formLabel} records the cause of death as “${form!.values.cause_of_death}” but ${dcEntry!.label} records “${dcEntry!.doc.values.cause_of_death}”, an inconsistency to review.`,
-      details: { claim_form_cause: form!.values.cause_of_death, death_certificate_cause: dcEntry!.doc.values.cause_of_death },
-      innocent_explanations: ['The manner was reclassified after a post-mortem, and one document still shows the earlier wording.'],
-      next_human_step: 'A person confirms the manner of death against the medical certificate and Home Affairs record.',
-    });
+  const causeVoices: Array<{ label: string; cause: string; source: string }> = [];
+  if (dcEntry?.doc.values.cause_of_death) causeVoices.push({ label: dcEntry.label, cause: dcEntry.doc.values.cause_of_death, source: 'death_certificate_cause' });
+  if (pmEntry?.doc.values.manner_of_death) causeVoices.push({ label: pmEntry.label, cause: pmEntry.doc.values.manner_of_death, source: 'postmortem_manner' });
+  else if (pmEntry?.doc.values.cause_of_death) causeVoices.push({ label: pmEntry.label, cause: pmEntry.doc.values.cause_of_death, source: 'postmortem_cause' });
+  for (const voice of causeVoices) {
+    const voiceCause = causeCategory(voice.cause);
+    if (formCause && voiceCause && formCause !== voiceCause) {
+      findings.push({
+        finding_id: fid(), kind: 'cause_mismatch', severity: 'review', evidence_class: 'verified_fact',
+        summary: `${formLabel} records the cause of death as “${form!.values.cause_of_death}” but ${voice.label} records “${voice.cause}”, an inconsistency to review.`,
+        details: { claim_form_cause: form!.values.cause_of_death, [voice.source]: voice.cause },
+        innocent_explanations: ['The manner was reclassified after a post-mortem, and one document still shows the earlier wording.'],
+        next_human_step: 'A person confirms the manner of death against the medical certificate and Home Affairs record.',
+      });
+    }
   }
   const facts = packFactsFromExtracted(docs.map((d) => d.doc));
   // A claim form signed long after the death deserves a second look at its date.

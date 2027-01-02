@@ -21,6 +21,11 @@ export type PackFacts = {
   statement?: { account_holder?: string; account_number?: string; period_start?: string; period_end?: string; opening_balance?: number | null; closing_balance?: number | null; lines: StatementLine[] };
   id_document?: { id_number?: string; name?: string; gender?: string; birth_date?: string };
   death_certificate?: { name?: string; date_of_death?: string; issued?: string };
+  /** False only when the facts came from extracted documents with no claim
+   * form among them. The death-certificate comparisons then have no second
+   * document to compare against and must say so, never "agree" with
+   * themselves. Absent (typed claim records) keeps the generic wording. */
+  has_claim_form?: boolean;
 };
 
 export type PackVerdict = { verdict: 'inconsistent' | 'not_verified' | 'consistent'; text: string; checks: ConsistencyCheck[]; counts: Record<ConsistencyResult, number> };
@@ -123,10 +128,10 @@ export function checkPack(f: PackFacts): PackVerdict {
 
   const dc = f.death_certificate;
   if (dc) {
-    add({ id: 'dc_date', group: 'Death certificate', label: 'Date of death matches the claim', result: !isDate(dc.date_of_death) || !isDate(f.claim.date_of_death) ? 'cannot_verify' : dc.date_of_death === f.claim.date_of_death ? 'consistent' : 'inconsistent', detail: !isDate(dc.date_of_death) || !isDate(f.claim.date_of_death) ? 'A date is missing.' : dc.date_of_death === f.claim.date_of_death ? 'The dates match.' : `The certificate says ${dc.date_of_death}; the claim says ${f.claim.date_of_death}.`, next_step: dc.date_of_death !== f.claim.date_of_death ? 'Confirm the date with Home Affairs.' : 'None.' });
+    add({ id: 'dc_date', group: 'Death certificate', label: 'Date of death matches the claim', result: !isDate(dc.date_of_death) || !isDate(f.claim.date_of_death) ? 'cannot_verify' : dc.date_of_death === f.claim.date_of_death ? 'consistent' : 'inconsistent', detail: !isDate(dc.date_of_death) || !isDate(f.claim.date_of_death) ? (f.has_claim_form === false ? 'Cannot check: no claim form in the pack.' : 'A date is missing.') : dc.date_of_death === f.claim.date_of_death ? 'The dates match.' : `The certificate says ${dc.date_of_death}; the claim says ${f.claim.date_of_death}.`, next_step: dc.date_of_death !== f.claim.date_of_death ? 'Confirm the date with Home Affairs.' : 'None.' });
     if (isDate(dc.issued) && isDate(dc.date_of_death)) add({ id: 'dc_issued', group: 'Death certificate', label: 'Issued on or after the date of death', result: dc.issued! >= dc.date_of_death! ? 'consistent' : 'inconsistent', detail: dc.issued! >= dc.date_of_death! ? 'The issue date fits.' : `Issued ${dc.issued}, before the death on ${dc.date_of_death}.`, next_step: dc.issued! < dc.date_of_death! ? 'Confirm with Home Affairs.' : 'None.' });
     const nm = namesAgree(dc.name, f.claim.insured_name);
-    add({ id: 'dc_name', group: 'Death certificate', label: 'Name matches the insured person', result: nm == null ? 'cannot_verify' : nm ? 'consistent' : 'inconsistent', detail: nm == null ? 'A name is missing.' : nm ? 'The names agree.' : 'The certificate is for someone other than the insured person.', next_step: nm === false ? 'Confirm the death with Home Affairs.' : 'None.' });
+    add({ id: 'dc_name', group: 'Death certificate', label: 'Name matches the insured person', result: nm == null ? 'cannot_verify' : nm ? 'consistent' : 'inconsistent', detail: nm == null ? (f.has_claim_form === false ? 'Cannot check: no claim form in the pack.' : 'A name is missing.') : nm ? 'The names agree.' : 'The certificate is for someone other than the insured person.', next_step: nm === false ? 'Confirm the death with Home Affairs.' : 'None.' });
   }
 
   const counts = { consistent: 0, inconsistent: 0, cannot_verify: 0 };

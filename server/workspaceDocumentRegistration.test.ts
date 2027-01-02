@@ -23,6 +23,18 @@ async function withApi(fn: (call: Call, file: string) => Promise<void>) {
   try { await fn(call, file); } finally { await new Promise<void>(r => server.close(() => r())); disableWorkspacePersistence(); resetWorkspaceStore(); fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const hash = 'sha256:' + 'a'.repeat(64);
+import { syntheticValidSaId } from '../src/lib/engine/syntheticSaId';
+const READER_ID = syntheticValidSaId('790502461208');
+async function biPdfBase64(idNumber: string): Promise<string> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  doc.setFontSize(10);
+  doc.text('BI-1663 Notification of Death', 10, 12);
+  doc.text('Deceased full names  Thandiwe Mokoena', 10, 22);
+  doc.text(`ID number  ${idNumber}`, 10, 32);
+  doc.text('Date of death  22 November 2026', 10, 42);
+  return Buffer.from(doc.output('arraybuffer')).toString('base64');
+}
 async function claim(call: Call, tenant = 'SYN-document-registration-A') {
   const res = await call('POST', '/claims', { policy_id: 'SYN-document-registration-policy', claim_type: 'funeral', amount_claimed_cents: 10000 }, 'SYN-maker', tenant); assert.equal(res.status, 201); return res.body.claim_id as string;
 }
@@ -150,4 +162,42 @@ test('a generated reference collision with retained legacy history is held witho
   assert.equal((await call('POST', `/claims/${id}/documents`, { document_type: 'claim_form' })).status, 409);
   assert.deepEqual(workspaceStore.claims.get(id), before);
   assert.equal((await audit(call, id)).filter((x: any) => x.action === 'claim.document_added').length, 0);
+}));
+
+test('claim document upload runs the reader: result stored on the claim, findings surfaced', () => withApi(async call => {
+  const id = await claim(call);
+  // Checksum-invalid ID (last digit changed): extraction must surface the
+  // existing invalid_id_checksum finding on the claim itself.
+  const badId = '7905024612087';
+  const content = await biPdfBase64(badId);
+  const res = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', file_name: '02_death_certificate.pdf', content_base64: content });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.reading.document_type_read, 'death_certificate');
+  assert.equal(res.body.reading.fields.date_of_death, '2026-11-22');
+  assert.equal(res.body.reading.pages_read, 1);
+  assert.ok(res.body.findings.some((f: { kind: string }) => f.kind === 'invalid_id_checksum'), 'finding returned with the registration');
+
+  const view = await call('GET', `/claims/${id}`, undefined, 'SYN-maker');
+  assert.equal(view.status, 200);
+  const stored = view.body.documents.find((d: any) => d.document_id === res.body.document_id);
+  assert.equal(stored.reading.document_type_read, 'death_certificate', 'reading stored with the claim');
+  assert.ok(view.body.document_findings.some((f: any) => f.kind === 'invalid_id_checksum'), 'finding surfaced on the claim');
+
+  // A claim whose documents carry a good ID produces no checksum finding.
+  const id2 = await claim(call);
+  const good = await call('POST', `/claims/${id2}/documents`, { document_type: 'death_certificate', file_name: '02_death_certificate.pdf', content_base64: await biPdfBase64(READER_ID) });
+  assert.equal(good.status, 201);
+  assert.equal(good.body.reading.document_type_read, 'death_certificate');
+  assert.equal(good.body.findings, undefined);
+}));
+
+test('claim document upload: metadata-only registration unchanged; bad content refused before registration', () => withApi(async call => {
+  const id = await claim(call);
+  const meta = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: hash });
+  assert.equal(meta.status, 201);
+  assert.equal(meta.body.reading, undefined);
+  const bad = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', content_base64: '!!!not-base64!!!' });
+  assert.equal(bad.status, 400);
+  const stored = workspaceStore.claims.get(id)!;
+  assert.equal(stored.documents.length, 1, 'the refused content added no registration');
 }));
