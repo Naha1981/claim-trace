@@ -461,3 +461,205 @@ test('employer payslip arithmetic and parent-ID checks feed the existing finding
   const birthFindings = assessExtractedDocuments([{ label: 'the birth certificate', doc: birth }]).findings;
   assert.ok(birthFindings.some((f) => f.kind === 'invalid_id_checksum'), 'parent ID checksum runs through the existing check');
 });
+
+test('fault 1: section headings are never labels or values', () => {
+  const doc = extractDocument([
+    'TR4716 Claim Form',
+    'A. Policyholder / claimant / beneficiary',
+    'Policyholder surname  Mokoena',
+    'B. Details of deceased',
+    'Full names  Thandiwe Mokoena',
+    `ID number  ${ID}`,
+    'Date of death  22 November 2026',
+    'C. Settlement of benefit',
+    'Payee  Sipho Mokoena',
+    'Amount claimed  R58 000',
+  ].join('\n'));
+  assert.equal(doc.type, 'claim_form');
+  assert.equal(doc.values.payee_name, 'Sipho Mokoena', 'heading "A. Policyholder / claimant / beneficiary" must not become the payee');
+  assert.equal(doc.values.deceased_name, 'Thandiwe Mokoena', 'next-line label "Full names" must not contribute its first word');
+  const { findings } = assessExtractedDocuments([{ label: 'the claim form', doc }]);
+  assert.ok(!findings.some((f) => /account holder|dc_name/.test(f.summary)), 'no knock-on false accusations from heading fragments');
+});
+
+test('fault 2: a prose note mentioning "ID number" never beats the real label', () => {
+  const card = (id: string) => [
+    'Smart ID Card - Deceased (copy)',
+    'Surname  MOKOENA',
+    'Names  THANDIWE',
+    'Month 13 in the ID number is deliberate so no real person can hold it',
+    `ID number  ${id}`,
+    'Date of birth  2 May 1979',
+  ].join('\n');
+  const clean = extractDocument(card(ID));
+  assert.equal(clean.values.id_number, ID, 'the real label value is read');
+  assert.equal(clean.values.names, 'THANDIWE', 'the prose sentence is not swallowed as a wrapped value');
+  const cleanFindings = assessExtractedDocuments([{ label: 'the ID card', doc: clean }]).findings;
+  assert.ok(!cleanFindings.some((f) => f.kind === 'invalid_id_checksum'), 'clean card has no ID finding');
+
+  const changedDigit = ID.slice(0, 12) + String((Number(ID[12]) + 1) % 10);
+  const fault = extractDocument(card(changedDigit));
+  assert.equal(fault.values.id_number, changedDigit);
+  const faultFindings = assessExtractedDocuments([{ label: 'the ID card', doc: fault }]).findings;
+  assert.ok(faultFindings.some((f) => f.kind === 'invalid_id_checksum'), 'fault 05 (changed digit) is caught again');
+});
+
+test('fault 3: multi-part files bind fields to their own part', () => {
+  const doc = extractDocument([
+    'Passport',
+    'Surname  MOKOENA',
+    'Passport number  XH4471',
+    'Date of issue  1 March 2019',
+    'Date of expiry  28 February 2029',
+    'Visa',
+    'Visa number  V99182',
+    'Date of issue  3 March 2019',
+    'Death certificate',
+    'Deceased full names  Thandiwe Mokoena',
+    'Date of death  19 July 2026',
+    'Date of issue  24 July 2026',
+  ].join('\n'));
+  assert.equal(doc.type, 'death_certificate');
+  assert.equal(doc.values.date_of_issue, '2026-07-24', "the death certificate's own issue date, not the passport's 2019-03-01");
+  const { pack } = assessExtractedDocuments([{ label: 'the death certificate', doc }]);
+  assert.ok(!pack.checks.some((c) => c.id === 'dc_issued' && c.result === 'inconsistent'), 'no self-accusation from another part\'s date');
+
+  const noOwnDate = extractDocument([
+    'Passport', 'Date of issue  1 March 2019',
+    'Death certificate', 'Deceased full names  Thandiwe Mokoena', 'Date of death  19 July 2026',
+  ].join('\n'));
+  assert.equal(noOwnDate.values.date_of_issue, undefined, 'missing section stays unread, never substituted from the passport part');
+});
+
+test('fault 4: tabular Debit/Credit columns carry signs; a tampered balance still breaks', () => {
+  const lines = [
+    'Bank Statement - Payout Account',
+    'Account holder  Sipho Mokoena',
+    'Opening balance  R42 350,00',
+    'Date\tDescription\tDebit\tCredit\tBalance',
+    '2026-10-01\tFee reversal\t3 200,00\t\t39 150,00',
+    '2026-10-03\tSalary\t\t6 500,00\t45 650,00',
+    '2026-10-05\tGroceries\t12 400,00\t\t33 250,00',
+    '2026-10-07\tRefund\t\t8 000,00\t41 250,00',
+    '2026-10-09\tDebit order\t4 150,00\t\t37 100,00',
+    '2026-10-11\tTransfer in\t\t5 500,00\t42 600,00',
+    '2026-10-13\tCash withdrawal\t7 600,00\t\t35 000,00',
+    'Closing balance  R35 000,00',
+  ];
+  const doc = extractDocument(lines.join('\n'));
+  assert.deepEqual(doc.transactions.map((t) => t.amount), [-3200, 6500, -12400, 8000, -4150, 5500, -7600]);
+  const { pack } = assessExtractedDocuments([{ label: 'the statement', doc }]);
+  assert.equal(pack.checks.find((c) => c.id === 'statement_total')?.result, 'consistent', '42,350.00 with signed movement reconciles to 35,000.00');
+  assert.equal(pack.checks.find((c) => c.id === 'running_balance')?.result, 'consistent');
+
+  const tamperedText = lines.map((l) => l.replace('33 250,00', '23 250,00')).join('\n').replace('R35 000,00', 'R23 250,00');
+  const tampered = assessExtractedDocuments([{ label: 'the statement', doc: extractDocument(tamperedText) }]);
+  assert.equal(tampered.pack.checks.find((c) => c.id === 'running_balance')?.result, 'inconsistent', 'a changed printed balance is still caught');
+});
+
+test('fault 5a: bracketed qualifier is not the cause; bracketed annotation leaves the certifier whole', () => {
+  const doc = extractDocument([
+    'BI-1663 Notification of Death',
+    'Deceased full names  Thandiwe Mokoena',
+    `ID number  ${ID}`,
+    'Cause of death (medical practitioner)',
+    'Natural causes',
+    'Certifying practitioner  Dr Lerato Mahlangu [synthetic]',
+    'Date of death  22 November 2026',
+  ].join('\n'));
+  assert.equal(doc.values.cause_of_death, 'Natural causes');
+  assert.equal(doc.values.certifier, 'Dr Lerato Mahlangu');
+});
+
+test('fault 5b: declaration beneficiary ignores the payee-account block; authorised amount reads and compares', () => {
+  const declaration = extractDocument([
+    'Third-Party Payment Declaration',
+    'Declarant  Ubuntu Farewell Services',
+    'Payee account  Bank: Example Bank Ltd (FICTIONAL)  Account: 1000087109',
+    'Beneficiary  Sipho Mokoena',
+    'Authorised amount  R58 000',
+    'Invoice reference  PAY-2210',
+  ].join('\n'));
+  assert.equal(declaration.values.beneficiary_name, 'Sipho Mokoena');
+  assert.equal(declaration.values.amount, 'R58 000', 'authorised amount is its own comparable field');
+  assert.match(declaration.values.payee_account_number ?? '', /1000087109/);
+
+  const invoice = extractDocument([
+    'Funeral Invoice & Registration', 'Invoice FN-2026-4471', 'Invoice total  R58 000',
+  ].join('\n'));
+  const matching = assessExtractedDocuments([
+    { label: 'the declaration', doc: declaration }, { label: 'the invoice', doc: invoice },
+  ]);
+  assert.ok(!matching.findings.some((f) => /declaration amount/.test(f.summary)), 'matching amounts stay quiet');
+
+  const shortPaid = extractDocument([
+    'Third-Party Payment Declaration', 'Declarant  Ubuntu Farewell Services',
+    'Beneficiary  Sipho Mokoena', 'Authorised amount  R24 500',
+  ].join('\n'));
+  const mismatched = assessExtractedDocuments([
+    { label: 'the declaration', doc: shortPaid }, { label: 'the invoice', doc: invoice },
+  ]);
+  assert.ok(mismatched.findings.some((f) => f.kind === 'balance_math_mismatch' && /declaration amount/.test(f.summary)), 'R24,500 against a R58,000 invoice is flagged');
+});
+
+test('fault 6: policy schedule, physician statement, employer contact and nomination checks', () => {
+  const form = extractDocument([
+    'TR4716 Claim Form', 'Full names  Thandiwe Mokoena', 'Date of death  14 October 2026',
+    'Payee  Sipho Mokoena', 'Amount claimed  R58 000', 'Signature date  20 October 2026',
+  ].join('\n'));
+
+  const waiting = extractDocument([
+    'Policy Schedule and Premium Ledger', 'Policy number  SYN-5101',
+    'Inception date  1 September 2026', 'Waiting period  6 months', 'Sum assured  R60 000',
+  ].join('\n'));
+  let findings = assessExtractedDocuments([
+    { label: 'the claim form', doc: form }, { label: 'the policy schedule', doc: waiting },
+  ]).findings;
+  assert.ok(findings.some((f) => /waiting period/.test(f.summary) && /inside the waiting period/.test(f.summary)), 'death inside the waiting period is flagged');
+
+  const lapsed = extractDocument([
+    'Policy Schedule and Premium Ledger', 'Policy number  SYN-5101',
+    'Inception date  1 January 2020', 'Lapse date  1 May 2026', 'Reinstatement date  1 January 2027',
+    'Sum assured increase date  1 October 2026', 'Premium arrears  R1 500',
+  ].join('\n'));
+  findings = assessExtractedDocuments([
+    { label: 'the claim form', doc: form }, { label: 'the policy schedule', doc: lapsed },
+  ]).findings;
+  assert.ok(findings.some((f) => /not in force at the death/.test(f.summary)), 'lapsed at death is flagged');
+  assert.ok(findings.some((f) => /sum assured was increased/.test(f.summary)), 'late increase is flagged');
+  assert.ok(findings.some((f) => /arrears/.test(f.summary)), 'premium arrears are flagged');
+
+  const scheduleClean = extractDocument([
+    'Policy Schedule and Premium Ledger', 'Policy number  SYN-5101',
+    'Inception date  1 January 2020', 'Waiting period  6 months', 'Sum assured  R60 000', 'Policy status  Active',
+  ].join('\n'));
+  findings = assessExtractedDocuments([
+    { label: 'the claim form', doc: form }, { label: 'the policy schedule', doc: scheduleClean },
+  ]).findings;
+  assert.equal(findings.length, 0, 'a clean schedule raises nothing');
+
+  const physician = extractDocument([
+    'Attending Physician Statement', 'Applicant  Thandiwe Mokoena',
+    'Diagnosis  Hypertension', 'Date of diagnosis  3 March 2019',
+    'Application date  20 December 2019', 'Medical history  None',
+  ].join('\n'));
+  findings = assessExtractedDocuments([{ label: 'the physician statement', doc: physician }]).findings;
+  assert.ok(findings.some((f) => f.kind === 'date_conflict' && /before the application date/.test(f.summary)), 'pre-application diagnosis is flagged for human review, never auto-rejected');
+
+  const employerFree = extractDocument([
+    'Employer Details and Payslip', 'Employer  Fictional Logistics (Pty) Ltd',
+    'Employee number  EMP-7781', 'Gross pay  R25 000', 'Deductions  R4 000', 'Net pay  R21 000',
+    'Email  payroll.fictional@gmail.com',
+  ].join('\n'));
+  findings = assessExtractedDocuments([{ label: 'the payslip', doc: employerFree }]).findings;
+  assert.ok(findings.some((f) => f.kind === 'contact_domain_review'), 'free-mail employer contact is flagged');
+
+  const nomination = extractDocument([
+    'Beneficiary Nomination and Amendment History', 'Policy number  SYN-5101',
+    'Previous beneficiary  Old Person', 'Beneficiary  New Person', 'Date of change  18 September 2026',
+  ].join('\n'));
+  findings = assessExtractedDocuments([
+    { label: 'the claim form', doc: form }, { label: 'the nomination', doc: nomination },
+  ]).findings;
+  assert.ok(findings.some((f) => /changed the beneficiary/.test(f.summary)), 'beneficiary change shortly before death is flagged');
+});

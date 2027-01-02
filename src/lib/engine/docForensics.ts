@@ -20,7 +20,9 @@ export interface DocumentFinding {
     | 'signature_reuse'
     | 'cause_mismatch'
     | 'field_unread'
-    | 'balance_math_mismatch';
+    | 'balance_math_mismatch'
+    | 'contact_domain_review'
+    | 'nomination_review';
   severity: 'info' | 'review' | 'priority_review';
   evidence_class: EvidenceClass;
   summary: string; // neutral wording: "inconsistency to review", never an accusation
