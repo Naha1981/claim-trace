@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType, serialMismatchFindings } from './extract';
+import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType, serialMismatchFindings, isKnownLabelText } from './extract';
 import { syntheticValidSaId } from '../engine/syntheticSaId';
 
 // Fictional layouts mirror the worked-example documents (label, then value).
@@ -271,4 +271,57 @@ test('per-page serials: a swapped page is flagged, identical serials stay silent
   assert.match(found[0].summary, /004471.*004417/);
   const same = serialMismatchFindings('the BI-1663', [pages[0], pages[1]]);
   assert.equal(same.length, 0);
+});
+
+// Two-column failure shape at text level: reading order gives each label the
+// NEXT label as its "value". The guard must refuse those pairings, leave the
+// fields unread, and say so — never present a label as a value.
+test('label-as-value guard: a known label string is never accepted as a value', () => {
+  assert.equal(isKnownLabelText('Date of birth'), true);
+  assert.equal(isKnownLabelText('Sex'), true);
+  assert.equal(isKnownLabelText('Cause of death  Accident'), true);
+  assert.equal(isKnownLabelText('Thandiwe Mokoena'), false);
+  assert.equal(isKnownLabelText('Natural causes'), false);
+
+  const columnMajor = [
+    'BI-1663 Notification of Death',
+    'Deceased full names',
+    'ID number',
+    'Date of birth',
+    'Date of death',
+    'Sex',
+    'Cause of death',
+    'Thandiwe Mokoena',
+    'ABC12345 (passport)',
+    '2 May 1979',
+    '22 November 2026',
+    'Natural causes',
+  ].join('\n');
+  const doc = extractDocument(columnMajor);
+  assert.equal(doc.values.deceased_name, undefined, 'must not read "ID number" as the name');
+  assert.equal(doc.values.id_number, undefined, 'must not read "Date of birth" as the ID number');
+  assert.equal(doc.values.date_of_death, undefined, 'must not read "Sex" as the date of death');
+  assert.ok((doc.unreadLabels ?? []).includes('deceased_name'));
+  assert.ok((doc.unreadLabels ?? []).includes('id_number'));
+  assert.ok((doc.unreadLabels ?? []).includes('date_of_death'));
+
+  const { findings, pack } = assessExtractedDocuments([{ label: 'the BI-1663', doc }]);
+  assert.ok(findings.some((f) => f.kind === 'field_unread' && f.severity === 'info' && /left unread/.test(f.summary)));
+  assert.equal(pack.checks.find((c) => c.id === 'dc_date')?.result, 'cannot_verify', 'unread is reported as cannot verify, never as a fact');
+});
+
+test('two-column text with values beside labels still reads every field', () => {
+  const text = [
+    'BI-1663 Notification of Death',
+    `Deceased full names  Thandiwe Mokoena`,
+    `ID number  ${ID}`,
+    'Date of birth  2 May 1979',
+    'Date of death  22 November 2026',
+    'Sex  F',
+    'Cause of death  Natural causes',
+  ].join('\n');
+  const doc = extractDocument(text);
+  assert.equal(doc.values.id_number, ID);
+  assert.equal(doc.values.date_of_death, '2026-11-22');
+  assert.equal(doc.unreadLabels, undefined);
 });

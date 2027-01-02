@@ -19,6 +19,7 @@ export interface DocumentFinding {
     | 'invalid_id_birth_date'
     | 'signature_reuse'
     | 'cause_mismatch'
+    | 'field_unread'
     | 'balance_math_mismatch';
   severity: 'info' | 'review' | 'priority_review';
   evidence_class: EvidenceClass;
@@ -43,9 +44,29 @@ export interface PdfEditScan {
   findings: DocumentFinding[];
 }
 
+// Reads an Info-dictionary string field. Literal strings may escape their
+// parentheses (ReportLab writes e.g. "Producer (ReportLab PDF Library -
+// \(opensource\))"), which a [^)] capture truncates at the first escaped
+// close; the same value may also arrive as a hex string. An incrementally
+// updated file repeats the Info dictionary, and the LAST occurrence is the
+// current one — reading the first would report the pre-edit dates.
 const readInfoField = (text: string, field: string): string | undefined => {
-  const m = text.match(new RegExp(`/${field}\\s*\\(([^)]{0,120})\\)`));
-  return m?.[1];
+  const candidates: Array<{ index: number; value: string }> = [];
+  const literal = new RegExp(`/${field}\\s*\\(((?:\\\\.|[^()\\\\]){0,240})\\)`, 'g');
+  for (const m of text.matchAll(literal)) candidates.push({ index: m.index, value: m[1] });
+  const hex = new RegExp(`/${field}\\s*<([0-9A-Fa-f\\s]{4,480})>`, 'g');
+  for (const m of text.matchAll(hex)) {
+    const bytes = (m[1].replace(/\s/g, '').match(/../g) ?? []).map((h) => parseInt(h, 16));
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+      let decoded = '';
+      for (let i = 2; i + 1 < bytes.length; i += 2) decoded += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+      candidates.push({ index: m.index, value: decoded });
+    } else {
+      candidates.push({ index: m.index, value: String.fromCharCode(...bytes) });
+    }
+  }
+  candidates.sort((a, b) => a.index - b.index);
+  return candidates[candidates.length - 1]?.value;
 };
 // PDF literal strings escape characters as \DDD (octal): real-world generators
 // (Canva and others) write the date colon as \072, i.e. D\07220260527... A
@@ -55,7 +76,9 @@ const unescapePdfString = (s: string): string =>
   s.replace(/\\([0-7]{1,3})/g, (_m, o: string) => String.fromCharCode(parseInt(o, 8))).replace(/\\(.)/g, '$1');
 // PDF dates look like D:YYYYMMDDHHmmSS... -> YYYY-MM-DD for comparison.
 const pdfDateToIso = (d: string | undefined): string | undefined => {
-  const m = d ? unescapePdfString(d).match(/^D:(\d{4})(\d{2})(\d{2})/) : null;
+  if (!d) return undefined;
+  const plain = unescapePdfString(d);
+  const m = plain.match(/^D:(\d{4})(\d{2})(\d{2})/) ?? plain.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
 };
 
@@ -63,7 +86,8 @@ export function scanPdfForEdits(pdfBytes: Uint8Array): PdfEditScan {
   const text = new TextDecoder('latin1').decode(pdfBytes);
   const eofCount = (text.match(/%%EOF/g) ?? []).length;
   const incrementalUpdates = Math.max(0, eofCount - 1);
-  const producer = readInfoField(text, 'Producer');
+  const producerField = readInfoField(text, 'Producer');
+  const producer = producerField ? unescapePdfString(producerField) : undefined;
   const creation = readInfoField(text, 'CreationDate');
   const mod = readInfoField(text, 'ModDate');
   const findings: DocumentFinding[] = [];

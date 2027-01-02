@@ -108,9 +108,12 @@ test('documents/assess: a PDF with no readable text layer says so plainly instea
     const blank = await pdfBase64([]);
     const { status, json } = await r.post({ documents: [{ file_name: 'scan.pdf', content_base64: blank }] });
     assert.equal(status, 200);
-    const docs = json.documents as Array<{ type: string; error?: string }>;
+    const docs = json.documents as Array<{ type: string; error?: string; pages_read?: number; chars_extracted?: number }>;
     assert.equal(docs[0].type, 'unknown');
     assert.match(docs[0].error ?? '', /no readable text layer/);
+    assert.equal(docs[0].pages_read, 1, 'the extraction pass states how many pages were read');
+    assert.equal(docs[0].chars_extracted, 0, '...and how many characters came out');
+    assert.doesNotMatch(docs[0].error ?? '', /probably a scan/i, 'never infer a scan from extraction returning nothing');
   } finally { await r.close(); }
 });
 
@@ -129,5 +132,50 @@ test('documents/assess: differing serials across pages of one PDF produce a seri
     assert.ok(serial, 'page 3 serial differs from pages 1-2');
     assert.match(serial.summary, /004471/);
     assert.match(serial.summary, /004417/);
+  } finally { await r.close(); }
+});
+
+test('documents/assess: an extraction failure reports the error itself, with zero pages read', async () => {
+  const r = await rig(true);
+  try {
+    const garbage = Buffer.from('%PDF- definitely not a real pdf document').toString('base64');
+    const { status, json } = await r.post({ documents: [{ file_name: 'broken.pdf', content_base64: garbage }] });
+    assert.equal(status, 200);
+    const docs = json.documents as Array<{ type: string; error?: string; pages_read?: number }>;
+    assert.equal(docs[0].pages_read, 0);
+    assert.match(docs[0].error ?? '', /could not be read:/);
+    assert.doesNotMatch(docs[0].error ?? '', /probably a scan/i);
+  } finally { await r.close(); }
+});
+
+test('documents/assess: a two-column death certificate pairs each label with its own value', async () => {
+  const r = await rig(true);
+  try {
+    const { jsPDF } = await import('jspdf');
+    const doc = new jsPDF();
+    doc.setFontSize(10);
+    doc.text('BI-1663 Notification of Death', 10, 12);
+    const rows: Array<[string, string]> = [
+      ['Deceased full names', 'Thandiwe Mokoena'],
+      ['ID number', ID],
+      ['Date of birth', '2 May 1979'],
+      ['Date of death', '22 November 2026'],
+      ['Sex', 'F'],
+      ['Cause of death', 'Natural causes'],
+    ];
+    rows.forEach(([label, value], i) => {
+      const y = 30 + i * 14;
+      doc.text(label, 10, y);
+      doc.text(value, 130, y + 5);
+    });
+    const b64 = Buffer.from(doc.output('arraybuffer')).toString('base64');
+    const { status, json } = await r.post({ documents: [{ file_name: '02_death_certificate.pdf', content_base64: b64 }] });
+    assert.equal(status, 200);
+    const docs = json.documents as Array<{ type: string; fields: Record<string, string>; pages_read?: number }>;
+    assert.equal(docs[0].type, 'death_certificate');
+    assert.equal(docs[0].fields.id_number, ID, 'never the next label ("Date of birth")');
+    assert.equal(docs[0].fields.date_of_death, '2026-11-22', 'never the next label ("Sex")');
+    assert.equal(docs[0].fields.deceased_name, 'Thandiwe Mokoena');
+    assert.equal(docs[0].pages_read, 1);
   } finally { await r.close(); }
 });

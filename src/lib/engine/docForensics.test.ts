@@ -105,3 +105,43 @@ test('date, serial, signature, balance checks stay neutral and carry evidence cl
     assert.doesNotMatch(f.summary, /forg|fraud|fake|criminal/i);
   }
 });
+
+test('PDF Info reading: ReportLab escaped-paren Producer reads in full', () => {
+  const bytes = Buffer.from(
+    '%PDF-1.4\n1 0 obj << /Producer (ReportLab PDF Library - \\(opensource\\)) /CreationDate (D:20261229110955+00\'00\') /ModDate (D:20261229110955+00\'00\') >> endobj\ntrailer <<>>\n%%EOF',
+    'latin1',
+  );
+  const scan = scanPdfForEdits(bytes);
+  assert.equal(scan.producer, 'ReportLab PDF Library - (opensource)');
+  assert.equal(scan.creation_date, '2026-12-29');
+  assert.equal(scan.mod_date, '2026-12-29');
+});
+
+test('PDF Info reading: in an incrementally updated file the LAST Info dictionary wins', () => {
+  const bytes = Buffer.from([
+    '%PDF-1.4',
+    '1 0 obj << /Producer (Fictional Maker 1) /CreationDate (D:20260527090000) /ModDate (D:20260528090000) >> endobj',
+    'trailer <<>>',
+    '%%EOF',
+    '2 0 obj << /Producer (Fictional Maker 1) /CreationDate (D:20260527090000) /ModDate (D:20261025120000) >> endobj',
+    'trailer <<>>',
+    '%%EOF',
+  ].join('\n'), 'latin1');
+  const scan = scanPdfForEdits(bytes);
+  assert.equal(scan.creation_date, '2026-05-27');
+  assert.equal(scan.mod_date, '2026-10-25', 'the later update supersedes the original ModDate');
+  const mismatch = scan.findings.find((f) => f.kind === 'pdf_date_mismatch');
+  assert.ok(mismatch, 'modified 151 days after creation is flagged in the right direction');
+  assert.match(mismatch.summary, /modified 151 days after it was created/);
+});
+
+test('PDF Info reading: hex-string dates decode', () => {
+  const hex = (v: string) => Buffer.from(v, 'latin1').toString('hex').toUpperCase();
+  const bytes = Buffer.from(
+    `%PDF-1.4\n1 0 obj << /Producer (Fictional Maker 1) /CreationDate <${hex('D:20261101090000')}> /ModDate <${hex('D:20261001090000')}> >> endobj\ntrailer <<>>\n%%EOF`,
+    'latin1',
+  );
+  const scan = scanPdfForEdits(bytes);
+  assert.equal(scan.creation_date, '2026-11-01');
+  assert.equal(scan.mod_date, '2026-10-01');
+});

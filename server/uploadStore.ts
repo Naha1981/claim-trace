@@ -410,6 +410,8 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       // The PDF's text was read fine — it just is not a claims table. Say so
       // plainly instead of the generic "could not be read" wrapper.
       if (/text was read/.test(msg)) return res.status(422).json({ error: `${msg} Nothing was added.`, code: 'NOT_CLAIMS_TABLE' });
+      if (/no readable text layer/.test(msg)) return res.status(422).json({ error: `${msg} Nothing was added.`, code: 'NO_TEXT_LAYER' });
+      if (/^This PDF could not be read:/.test(msg)) return res.status(422).json({ error: `${msg} Nothing was added.`, code: 'PDF_UNREADABLE' });
       res.status(400).json({ error: `${fileName} could not be read: ${msg}`.slice(0, 400) + ' Nothing was added.', code: 'FILE_UNREADABLE' });
     }
   });
