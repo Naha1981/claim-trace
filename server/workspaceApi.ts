@@ -25,7 +25,7 @@ import {
 } from '../src/lib/engine/docForensics';
 import { agentIntegrityScore, providerIntegrityScore, leaderboard, type AgentFacts, type ProviderFacts, type IntegrityScore } from '../src/lib/engine/integrityScores';
 import { extractPdfText } from './documentClaimsParse';
-import { extractDocument, extractionFindings, serialMismatchFindings } from '../src/lib/document-intelligence/extract';
+import { assessExtractedDocuments, extractDocument, serialMismatchFindings, type ExtractedDocument } from '../src/lib/document-intelligence/extract';
 import { strictBase64 } from './strictBase64';
 import * as savings from './savingsLedger';
 import { redactPii } from '../src/lib/voice/piiRedact';
@@ -47,6 +47,12 @@ interface DocumentReading {
   pages_read?: number;
   chars_extracted?: number;
   error?: string;
+  file_name?: string;
+  /** Full transaction lines, so later uploads can re-run the same pack
+   * checks the pack panel runs (statement arithmetic needs the amounts,
+   * not just their count). */
+  transaction_lines?: Array<{ date: string; description: string; amount: number; balance: number | null }>;
+  invoice_line_amounts?: number[];
 }
 interface Claim {
   claim_id: string; tenant_id: string; policy_id: string; claim_type: string; status: string;
@@ -939,6 +945,14 @@ export function workspaceApiRoutes(): express.Router {
     // above already passed, so a rejected write still mutates nothing).
     let reading: DocumentReading | undefined;
     const readingFindings: DocumentFinding[] = [];
+    const unreadableFinding = (severity: 'info' | 'review', summary: string, details: Record<string, unknown>) => {
+      readingFindings.push({
+        finding_id: nid('dfind'), kind: 'document_unreadable', severity, evidence_class: 'verified_fact',
+        summary, details,
+        innocent_explanations: ['The file may be a scan or image whose text sits outside the readable text layer, or a document type the reader does not classify.'],
+        next_human_step: 'A person reads the document itself, or requests a readable copy from the sender.',
+      });
+    };
     const contentB64 = (b as { content_base64?: unknown }).content_base64;
     if (contentB64 !== undefined) {
       if (typeof contentB64 !== 'string' || contentB64.length > 14_000_000) return err(res, 413, 'DOCUMENT_CONTENT_TOO_LARGE', 'Document content is too large (10 MB limit). No registration was added.');
@@ -958,29 +972,81 @@ export function workspaceApiRoutes(): express.Router {
           text = pages.join('\n');
           if (!extracted.readable) {
             reading = { document_type_read: 'unknown', fields: {}, transactions: 0, unread_labels: [], pages_read: pagesRead, chars_extracted: charsExtracted, error: `This PDF has no readable text layer: extraction returned no readable text on any of the ${pagesRead} page(s) read (${charsExtracted} characters extracted in total).` };
+            unreadableFinding('review', `${fileName} could not be read: ${reading.error}`, { document_label: fileName, pages_read: pagesRead, chars_extracted: charsExtracted });
           }
         } else {
           text = buffer.toString('utf8');
         }
         if (!reading) {
           const doc = extractDocument(text.slice(0, 64_000));
-          readingFindings.push(...extractionFindings(doc, fileName));
           if (pages) readingFindings.push(...serialMismatchFindings(fileName, pages));
+          if (doc.type === 'unknown') {
+            unreadableFinding('info', `${fileName} could not be recognised as a claim document: ${text.trim().length} characters were read but no document type matched, so no fields were extracted.`, { document_label: fileName, chars_read: text.trim().length });
+          }
           reading = {
             document_type_read: doc.type, fields: doc.values, transactions: doc.transactions.length,
             unread_labels: doc.unreadLabels ?? [],
+            file_name: fileName,
+            transaction_lines: doc.transactions,
+            invoice_line_amounts: doc.invoiceLineAmounts,
             ...(pagesRead !== undefined ? { pages_read: pagesRead, chars_extracted: charsExtracted } : {}),
           };
         }
       } catch (e) {
         reading = { document_type_read: 'unknown', fields: {}, transactions: 0, unread_labels: [], pages_read: 0, chars_extracted: 0, error: `This PDF could not be read: ${(e as Error).message}` };
+        unreadableFinding('review', `${fileName} could not be read: ${(e as Error).message}`, { document_label: fileName });
       }
     }
     if (reading) d.reading = reading;
     refreshClock(c);
     c.documents.push(d);
-    if (readingFindings.length) c.document_findings.push(...readingFindings);
-    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type, ...(reading ? { reading_type: reading.document_type_read, finding_count: readingFindings.length } : {}) });
+    // Same reader, same checks as the pack panel: re-run the full assessment
+    // over every document on this claim that carries a reading, and append
+    // only the findings this upload produced (deduplicated by kind+summary
+    // against what is already stored, so re-running never duplicates).
+    const appendedFindings: DocumentFinding[] = [];
+    if (reading && !reading.error) {
+      const KNOWN_TYPES = new Set(['death_certificate', 'id_document', 'bank_statement', 'invoice', 'claim_form', 'beneficiary_nomination', 'medical_certificate', 'burial_order', 'third_party_payment_declaration', 'saps_report', 'postmortem_report', 'policy_schedule', 'physician_statement', 'employer_details', 'birth_certificate', 'student_proof', 'marriage_certificate', 'divorce_decree', 'letters_of_executorship', 'will', 'trust_deed', 'deed_of_cession', 'proof_of_residence']);
+      const packDocs: Array<{ label: string; doc: ExtractedDocument }> = [];
+      for (const prior of c.documents) {
+        const r = prior.reading;
+        if (!r || r.error || !KNOWN_TYPES.has(r.document_type_read)) continue;
+        packDocs.push({
+          label: r.file_name ?? prior.document_type,
+          doc: {
+            type: r.document_type_read as ExtractedDocument['type'],
+            values: r.fields, transactions: r.transaction_lines ?? [],
+            invoiceLineAmounts: r.invoice_line_amounts ?? [],
+            ...(r.unread_labels.length ? { unreadLabels: r.unread_labels } : {}),
+          },
+        });
+      }
+      if (packDocs.length) {
+        const assessed = assessExtractedDocuments(packDocs);
+        readingFindings.push(...assessed.findings);
+        for (const check of assessed.pack.checks) {
+          if (check.result !== 'inconsistent') continue;
+          readingFindings.push({
+            finding_id: nid('dfind'), kind: 'document_mismatch', severity: 'review', evidence_class: 'verified_fact',
+            summary: `${check.label}: ${check.detail}`,
+            details: { check_id: check.id, check_label: check.label },
+            innocent_explanations: ['The pack check detail explains the gap; a person reviews the source documents side by side.'],
+            next_human_step: check.next_step,
+          });
+        }
+      }
+    }
+    if (readingFindings.length) {
+      const seen = new Set(c.document_findings.map((f) => `${f.kind}|${f.summary}`));
+      for (const f of readingFindings) {
+        const key = `${f.kind}|${f.summary}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        c.document_findings.push(f);
+        appendedFindings.push(f);
+      }
+    }
+    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type, ...(reading ? { reading_type: reading.document_type_read, finding_count: appendedFindings.length } : {}) });
     // P0-1: the clock starts when the required set first completes; it is
     // never reset automatically by later uploads.
     if (!c.clock_started_at && documentSetComplete(c.required_documents, c.documents.map((x) => x.document_type))) {
@@ -989,7 +1055,7 @@ export function workspaceApiRoutes(): express.Router {
       c.clock_status = 'running';
       audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.clock_started', { reason: 'required_documents_complete', clock_due_at: c.clock_due_at });
     }
-    res.status(201).json(readingFindings.length ? { ...d, findings: readingFindings } : d);
+    res.status(201).json(appendedFindings.length ? { ...d, findings: appendedFindings } : d);
   });
 
   // 2.6b Pause the PPR clock for investigation (capped at 2 business days)

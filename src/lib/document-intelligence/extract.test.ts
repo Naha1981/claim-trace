@@ -663,3 +663,215 @@ test('fault 6: policy schedule, physician statement, employer contact and nomina
   ]).findings;
   assert.ok(findings.some((f) => /changed the beneficiary/.test(f.summary)), 'beneficiary change shortly before death is flagged');
 });
+
+const PACK_FORM = (over: string[] = []) => extractDocument([
+  'TR4716 Claim Form', 'Full names  Thandiwe Mokoena', `ID number  ${ID}`,
+  'Date of death  14 October 2026', 'Payee  Sipho Mokoena', 'Amount claimed  R58 000',
+  'Signature date  20 October 2026', ...over,
+].join('\n'));
+const PACK_CERT = (over: string[] = []) => extractDocument([
+  'BI-1663 Notification of Death', 'Deceased full names  Thandiwe Mokoena', `ID number  ${ID}`,
+  'Date of death  14 October 2026', 'Place of death  Johannesburg', ...over,
+].join('\n'));
+const hasFinding = (docs: Array<{ label: string; doc: ReturnType<typeof extractDocument> }>, re: RegExp) =>
+  assessExtractedDocuments(docs).findings.some((f) => re.test(f.summary));
+
+test('fault 6 rest: death-document disagreement and home-vs-hospital place (04/27)', () => {
+  const interim = extractDocument([
+    'BI-1663 Notification of Death', 'Deceased full names  Thandiwe Mokoena', `ID number  ${ID}`,
+    'Date of death  13 October 2026', 'Place of death  Home address, Soweto',
+  ].join('\n'));
+  const hospitalCert = extractDocument([
+    'BI-1663 Notification of Death', 'Deceased full names  Thandiwe Mokoena', `ID number  ${ID}`,
+    'Date of death  14 October 2026', 'Place of death  Helen Joseph Hospital',
+  ].join('\n'));
+  assert.ok(hasFinding([
+    { label: 'the interim proof', doc: interim }, { label: 'the death certificate', doc: hospitalCert },
+  ], /different dates of death/), 'final certificate disagreeing with interim proof is flagged');
+  assert.ok(hasFinding([
+    { label: 'the interim proof', doc: interim }, { label: 'the death certificate', doc: hospitalCert },
+  ], /home death.*hospital death/), 'home-death report vs hospital place is flagged');
+  assert.ok(!hasFinding([
+    { label: 'the death certificate', doc: PACK_CERT() },
+  ], /different dates of death|home death/), 'a single consistent certificate stays quiet');
+});
+
+test('fault 6 rest: declaration date, beneficiary and reference (08)', () => {
+  const invoice = extractDocument(['Funeral Invoice & Registration', 'Invoice FN-2026-4471', 'Invoice total  R58 000'].join('\n'));
+  const bad = extractDocument([
+    'Third-Party Payment Declaration', 'Declarant  Ubuntu Farewell Services',
+    'Beneficiary  Wrong Person', 'Authorised amount  R58 000',
+    'Payment reference  PAY-9999', 'Date of declaration  1 October 2026',
+  ].join('\n'));
+  const docs = [
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the invoice', doc: invoice }, { label: 'the declaration', doc: bad },
+  ];
+  assert.ok(hasFinding(docs, /declaration is dated .* before the date of death/), 'pre-death declaration flagged');
+  assert.ok(hasFinding(docs, /names the beneficiary as/), 'beneficiary vs payee mismatch flagged');
+  assert.ok(hasFinding(docs, /carries reference PAY-9999/), 'reference vs invoice number mismatch flagged');
+
+  const good = extractDocument([
+    'Third-Party Payment Declaration', 'Declarant  Ubuntu Farewell Services',
+    'Beneficiary  Sipho Mokoena', 'Authorised amount  R58 000',
+    'Payment reference  FN-2026-4471', 'Date of declaration  20 October 2026',
+  ].join('\n'));
+  assert.ok(!hasFinding([
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the invoice', doc: invoice }, { label: 'the declaration', doc: good },
+  ], /declaration is dated|names the beneficiary|carries reference/), 'consistent declaration stays quiet');
+});
+
+test('fault 6 rest: medical certificate cause/date/registration (10)', () => {
+  const mc = (cause: string, dod: string, reg: string) => extractDocument([
+    'Medical Certificate of Cause of Death', 'Deceased  Thandiwe Mokoena', `Date of death  ${dod}`,
+    `Cause of death  ${cause}`, 'Certifying practitioner  Dr Lerato Mahlangu', `Registration number  ${reg}`,
+  ].join('\n'));
+  const formNatural = PACK_FORM(['Cause of death  Natural causes']);
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: formNatural }, { label: 'the death certificate', doc: PACK_CERT(['Cause of death  Natural causes']) },
+    { label: 'the medical certificate', doc: mc('Accident', '14 October 2026', 'MP-0414471') },
+  ], /cause of death|records the cause/), 'medical certificate cause disagreement flagged');
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the death certificate', doc: PACK_CERT() },
+    { label: 'the medical certificate', doc: mc('Natural causes', '15 October 2026', 'MP-0414471') },
+  ], /gives the date of death as 2026-10-15/), 'medical certificate date disagreement flagged');
+  assert.ok(hasFinding([
+    { label: 'the medical certificate', doc: mc('Natural causes', '14 October 2026', 'Dr Mahlangu') },
+  ], /does not look like a practice number/), 'implausible registration format flagged');
+  assert.ok(!hasFinding([
+    { label: 'the claim form', doc: formNatural }, { label: 'the death certificate', doc: PACK_CERT(['Cause of death  Natural causes']) },
+    { label: 'the medical certificate', doc: mc('Natural causes', '14 October 2026', 'MP-0414471') },
+  ], /gives the date of death|practice number|records the cause/), 'consistent medical certificate stays quiet');
+});
+
+test('fault 6 rest: burial order, SAPS and post-mortem cross-checks (12/13/14)', () => {
+  const burial = extractDocument([
+    'Burial Order', 'Deceased  Wrong Person', `ID number  ${ID}`,
+    'Date of death  14 October 2026', 'Cemetery  Avalon Cemetery',
+  ].join('\n'));
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the death certificate', doc: PACK_CERT() }, { label: 'the burial order', doc: burial },
+  ], /burial order is for/), 'burial order name mismatch flagged');
+
+  const saps = extractDocument([
+    'SAPS Accident Report', 'CAS number  CAS 412/09/2026', 'Date of accident  20 October 2026',
+    'Accident report for Thandiwe Mokoena',
+  ].join('\n'));
+  const pm = extractDocument([
+    'Post-Mortem and Forensic Report Summary', 'Deceased  Thandiwe Mokoena',
+    'CAS number  CAS 999/01/2026', 'Manner of death  Natural', 'Date of post-mortem  10 October 2026',
+  ].join('\n'));
+  const docs = [
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the death certificate', doc: PACK_CERT(['Cause of death  Natural causes']) },
+    { label: 'the SAPS report', doc: saps }, { label: 'the post-mortem report', doc: pm },
+  ];
+  assert.ok(hasFinding(docs, /CAS number on the SAPS report .* differs/), 'CAS mismatch flagged');
+  assert.ok(hasFinding(docs, /dates the accident .* after the date of death/), 'accident after death flagged');
+  assert.ok(hasFinding(docs, /post-mortem report is dated .* before the death/), 'pre-death post-mortem flagged');
+
+  const sapsGood = extractDocument([
+    'SAPS Accident Report', 'CAS number  CAS 412/09/2026', 'Date of accident  14 October 2026',
+  ].join('\n'));
+  const pmGood = extractDocument([
+    'Post-Mortem and Forensic Report Summary', 'Deceased  Thandiwe Mokoena',
+    'CAS number  CAS 412/09/2026', 'Manner of death  Natural', 'Date of post-mortem  16 October 2026',
+  ].join('\n'));
+  assert.ok(!hasFinding([
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the death certificate', doc: PACK_CERT(['Cause of death  Natural causes']) },
+    { label: 'the SAPS report', doc: sapsGood }, { label: 'the post-mortem report', doc: pmGood },
+  ], /CAS number|dates the accident|post-mortem report is dated/), 'consistent SAPS/post-mortem stays quiet');
+});
+
+test('fault 6 rest: student letter, will, executorship, divorce, trust, cession, residence (19/24/23/22/25/26/28)', () => {
+  const base = [
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the death certificate', doc: PACK_CERT() },
+  ];
+  const studentLate = extractDocument([
+    'Student Registration Proof', 'Student  Naledi Mokoena', 'Institution  Fictional University',
+    'Letter date  20 November 2026',
+  ].join('\n'));
+  assert.ok(hasFinding([...base, { label: 'the student letter', doc: studentLate }], /student letter is dated .* after the date of death/), 'post-death student letter flagged');
+  assert.ok(hasFinding([{ label: 'the student letter', doc: studentLate }], /No registrar contact was read/), 'missing registrar contact flagged');
+
+  const will = extractDocument([
+    'Last Will and Testament', 'I the undersigned  Thandiwe Mokoena', 'Date signed  1 October 2026',
+    'First witness  Sipho Mokoena', 'Beneficiaries  Sipho Mokoena and Naledi Mokoena',
+  ].join('\n'));
+  assert.ok(hasFinding([...base, { label: 'the will', doc: will }], /was signed on .*13 days before/), 'deathbed will flagged');
+  assert.ok(hasFinding([{ label: 'the will', doc: will }], /also named among the beneficiaries/), 'witness-beneficiary flagged');
+
+  const letters = extractDocument([
+    'Letters of Executorship', 'Executor  Sipho Mokoena', 'Estate account  6222333444555',
+    'Deceased  Thandiwe Mokoena',
+  ].join('\n'));
+  const formOtherAccount = PACK_FORM(['Payout bank account  7998877665544']);
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: formOtherAccount }, { label: 'the letters', doc: letters },
+  ], /payout account differs from the estate account/), 'non-estate payout account flagged');
+
+  const divorce = extractDocument([
+    'Divorce Decree', 'Case number  1234/2025', 'Court  High Court, Pretoria',
+    'Date of decree  1 December 2026', 'Plaintiff  Kabelo Mokoena',
+  ].join('\n'));
+  assert.ok(hasFinding([...base, { label: 'the divorce decree', doc: divorce }], /divorce decree is dated .* after the date of death/), 'post-death decree flagged');
+
+  const trust = extractDocument([
+    'Trust Deed and Letters of Authority', 'Name of trust  Mokoena Family Trust',
+    'Trustee  Sipho Mokoena', 'Trust account  6222333444555',
+  ].join('\n'));
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: formOtherAccount }, { label: 'the trust deed', doc: trust },
+  ], /trustee's personal account/), 'trustee personal payout flagged');
+
+  const cession = extractDocument([
+    'Deed of Cession and Lender Release', 'Lender  Fictional Bank Ltd', 'Date of cession  8 August 2026',
+  ].join('\n'));
+  assert.ok(hasFinding([...base, { label: 'the deed of cession', doc: cession }], /cession to .* Lender|while a cession stands/), 'unreleased cession flagged');
+
+  const residence = extractDocument([
+    'Proof of Residence', 'Address  12 Fictional Street, Johannesburg',
+    'Consent signatory  Stranger Person', 'Cell number  0821234567',
+  ].join('\n'));
+  assert.ok(hasFinding([...base, { label: 'the proof of residence', doc: residence }], /not by the life assured or the claimant/), 'third-party consent flagged');
+
+  const residence2 = extractDocument([
+    'Proof of Residence', 'Address  3 Other Street, Johannesburg',
+    'Consent signatory  Thandiwe Mokoena', 'Cell number  0821234567',
+  ].join('\n'));
+  assert.ok(hasFinding([
+    { label: 'the residence one', doc: residence2 }, { label: 'the residence two', doc: residence2 },
+  ], /same cell number/), 'shared cell across documents flagged');
+
+  // Clean counterparts stay quiet.
+  const willOld = extractDocument([
+    'Last Will and Testament', 'I the undersigned  Thandiwe Mokoena', 'Date signed  4 April 2024',
+    'First witness  Jan van der Merwe', 'Beneficiaries  Sipho Mokoena and Naledi Mokoena',
+  ].join('\n'));
+  assert.ok(!hasFinding([...base, { label: 'the will', doc: willOld }], /was signed on|also named among/), 'old will with independent witnesses stays quiet');
+  const residenceGood = extractDocument([
+    'Proof of Residence', 'Address  12 Fictional Street, Johannesburg',
+    'Consent signatory  Thandiwe Mokoena', 'Cell number  0829998877',
+  ].join('\n'));
+  assert.ok(!hasFinding([...base, { label: 'the proof of residence', doc: residenceGood }], /not by the life assured/), 'life-assured consent stays quiet');
+});
+
+test('fault 6 rest: birth certificate and marriage certificate ID comparisons (18/21)', () => {
+  const formWithClaimant = PACK_FORM([`Claimant ID number  ${syntheticValidSaId('900101500908')}`]);
+  const birth = extractDocument([
+    'Unabridged Birth Certificate', 'Full names of child  Naledi Mokoena',
+    `Child ID number  ${syntheticValidSaId('150505500908')}`,
+    'Full names of father  Kabelo Mokoena', 'Registering office  Johannesburg Central',
+  ].join('\n'));
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: formWithClaimant }, { label: 'the birth certificate', doc: birth },
+  ], /child ID number differs from the claimant ID/), 'child-vs-claimant ID mismatch flagged');
+
+  const marriage = extractDocument([
+    'Marriage Certificate', 'Husband  Thandiwe Mokoena', `Husband ID number  ${syntheticValidSaId('800101500908')}`,
+    'Wife  Ayanda Mokoena', `Wife ID number  ${ID}`, 'Date of marriage  2 June 2018',
+  ].join('\n'));
+  // Wife carries the insured's own ID (runtime ID) while named differently:
+  // the husband matches the insured by name but carries a different ID.
+  assert.ok(hasFinding([
+    { label: 'the claim form', doc: PACK_FORM() }, { label: 'the marriage certificate', doc: marriage },
+  ], /first spouse .*matches the insured person by name but the ID numbers differ/), 'spouse ID mismatch flagged');
+});
