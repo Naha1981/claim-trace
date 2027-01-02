@@ -201,3 +201,70 @@ test('claim document upload: metadata-only registration unchanged; bad content r
   const stored = workspaceStore.claims.get(id)!;
   assert.equal(stored.documents.length, 1, 'the refused content added no registration');
 }));
+
+async function textPdfBase64(lines: string[]): Promise<string> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF();
+  doc.setFontSize(10);
+  lines.forEach((line, i) => doc.text(line, 10, 12 + i * 10));
+  return Buffer.from(doc.output('arraybuffer')).toString('base64');
+}
+
+test('claim document upload: a failed read is a finding and the upload is still registered', () => withApi(async call => {
+  const id = await claim(call);
+  const { jsPDF } = await import('jspdf');
+  const blank = new jsPDF(); // no text at all: no readable text layer
+  const blankB64 = Buffer.from(blank.output('arraybuffer')).toString('base64');
+  const res = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', file_name: 'scan.pdf', content_base64: blankB64 });
+  assert.equal(res.status, 201, 'the upload is never discarded because reading failed');
+  assert.equal(res.body.reading.document_type_read, 'unknown');
+  assert.ok(res.body.findings?.some((f: any) => f.kind === 'document_unreadable' && /could not be read/.test(f.summary)), 'failed read surfaces as a finding');
+
+  const textB64 = Buffer.from('just a note with no form labels at all', 'utf8').toString('base64');
+  const res2 = await call('POST', `/claims/${id}/documents`, { document_type: 'correspondence', file_name: 'note.txt', content_base64: textB64 });
+  assert.equal(res2.status, 201);
+  assert.ok(res2.body.findings?.some((f: any) => f.kind === 'document_unreadable' && /could not be recognised/.test(f.summary)), 'unrecognised content also surfaces as a finding');
+
+  const view = await call('GET', `/claims/${id}`);
+  assert.equal(view.body.documents.length, 2, 'both documents registered');
+  assert.ok(view.body.document_findings.some((f: any) => f.kind === 'document_unreadable' && /scan\.pdf/.test(f.summary)), 'finding persisted on the claim');
+}));
+
+test('claim document upload: cross-document pack checks run, deduped across uploads', () => withApi(async call => {
+  const id = await claim(call);
+  const formPdf = await textPdfBase64([
+    'TR4716 Claim Form', 'Full names  Thandiwe Mokoena', `ID number  ${READER_ID}`,
+    'Date of death  22 November 2026', 'Payee  Sipho Mokoena', 'Amount claimed  R58 000',
+  ]);
+  const first = await call('POST', `/claims/${id}/documents`, { document_type: 'claim_form', file_name: '01_claim_form.pdf', content_base64: formPdf });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.reading.document_type_read, 'claim_form');
+
+  const certPdf = await textPdfBase64([
+    'BI-1663 Notification of Death', 'Deceased full names  Thandiwe Mokoena', `ID number  ${READER_ID}`,
+    'Date of death  23 November 2026',
+  ]);
+  const second = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', file_name: '02_death_certificate.pdf', content_base64: certPdf });
+  assert.equal(second.status, 201);
+  assert.ok(second.body.findings?.some((f: any) => f.kind === 'document_mismatch' && f.details?.check_id === 'dc_date'), 'certificate-vs-claim date disagreement surfaced as a finding');
+
+  const third = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', file_name: '02_death_certificate.pdf', content_base64: certPdf });
+  assert.equal(third.status, 201);
+  const dcFindings = (third.body.findings ?? []).filter((f: any) => f.details?.check_id === 'dc_date');
+  assert.equal(dcFindings.length, 0, 're-running the assessment does not duplicate stored findings');
+
+  const view = await call('GET', `/claims/${id}`);
+  assert.equal(view.body.documents.length, 3);
+  assert.ok(view.body.documents.every((d: any) => d.reading?.document_type_read), 'every uploaded document carries its reading');
+  assert.ok(view.body.document_findings.some((f: any) => f.details?.check_id === 'dc_date'), 'finding survives on the claim');
+}));
+
+test('claim document upload: another tenant cannot see the reading or findings', () => withApi(async call => {
+  const id = await claim(call, 'SYN-document-registration-A');
+  const content = await biPdfBase64(READER_ID);
+  const up = await call('POST', `/claims/${id}/documents`, { document_type: 'death_certificate', file_name: '02_death_certificate.pdf', content_base64: content }, 'SYN-maker', 'SYN-document-registration-A');
+  assert.equal(up.status, 201);
+  const foreign = await call('GET', `/claims/${id}`, undefined, 'SYN-outsider', 'SYN-document-registration-B');
+  assert.notEqual(foreign.status, 200, 'foreign tenant is denied the claim');
+  assert.equal(JSON.stringify(foreign.body).includes('2026-11-22'), false, 'no reading leaks across tenants');
+}));

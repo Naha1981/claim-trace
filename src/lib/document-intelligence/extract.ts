@@ -1108,6 +1108,7 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
   const formLabel = docs.find((d) => d.doc.type === 'claim_form')?.label ?? 'the claim form';
   const dcEntry = docs.find((d) => d.doc.type === 'death_certificate') ?? docs.find((d) => d.doc.type === 'medical_certificate');
   const pmEntry = docs.find((d) => d.doc.type === 'postmortem_report');
+  const mcEntry = docs.find((d) => d.doc.type === 'medical_certificate');
   const invoice = docs.find((d) => d.doc.type === 'invoice')?.doc;
   const claimed = parseRandValue(form?.values.amount_claimed);
   const invoiced = parseRandValue(invoice?.values.total);
@@ -1125,6 +1126,7 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
   const formCause = causeCategory(form?.values.cause_of_death);
   const causeVoices: Array<{ label: string; cause: string; source: string }> = [];
   if (dcEntry?.doc.values.cause_of_death) causeVoices.push({ label: dcEntry.label, cause: dcEntry.doc.values.cause_of_death, source: 'death_certificate_cause' });
+  if (mcEntry && mcEntry !== dcEntry && mcEntry.doc.values.cause_of_death) causeVoices.push({ label: mcEntry.label, cause: mcEntry.doc.values.cause_of_death, source: 'medical_certificate_cause' });
   if (pmEntry?.doc.values.manner_of_death) causeVoices.push({ label: pmEntry.label, cause: pmEntry.doc.values.manner_of_death, source: 'postmortem_manner' });
   else if (pmEntry?.doc.values.cause_of_death) causeVoices.push({ label: pmEntry.label, cause: pmEntry.doc.values.cause_of_death, source: 'postmortem_cause' });
   for (const voice of causeVoices) {
@@ -1293,5 +1295,292 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
       next_human_step: REVIEW,
     });
   }
+  // Remaining pack types (04, 08, 10, 12, 13, 14, 18, 19, 21, 22, 23, 24, 25,
+  // 26, 28 — and 20/27 where the death-certificate checks already apply):
+  // every comparison fires only on positive evidence, both values read and
+  // disagreeing. A missing or unread field abstains; it never reports
+  // agreement. Fields the reader does not already extract for a type are
+  // never invented here (e.g. no ID field is read on declarations, SAPS
+  // reports or letters of executorship; no accredited-institution list,
+  // claim address, or cross-claim register exists in the pack, so those
+  // comparisons abstain and are noted in the PR).
+  const certDoc = docs.find((d) => d.doc.type === 'death_certificate')?.doc;
+  const packIdDoc = docs.find((d) => d.doc.type === 'id_document')?.doc;
+  const digitsOf = (v?: string) => (v ?? '').replace(/\D/g, '');
+  const idDisagrees = (a?: string, b?: string) => {
+    const x = digitsOf(a), y = digitsOf(b);
+    return x.length === 13 && y.length === 13 && x !== y;
+  };
+  const accountDigits = (v?: string) => { const d = digitsOf(v); return d.length >= 6 ? d : null; };
+  const mismatchFinding = (summary: string, details: Record<string, unknown>, innocent: string[]) => {
+    findings.push({ finding_id: fid(), kind: 'document_mismatch', severity: 'review', evidence_class: 'verified_fact', summary, details, innocent_explanations: innocent, next_human_step: REVIEW });
+  };
+  const dateFinding = (summary: string, details: Record<string, unknown>, innocent: string[]) => {
+    findings.push({ finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact', summary, details, innocent_explanations: innocent, next_human_step: REVIEW });
+  };
+  const deceasedName = form?.values.deceased_name ?? certDoc?.values.deceased_name;
+  const deceasedId = form?.values.id_number ?? certDoc?.values.id_number;
+  const deathDate = dod ?? certDoc?.values.date_of_death;
+  const REVIEW_NAME = 'The two documents may use different name forms (initials, maiden or married names); a person compares them against the ID document.';
+
+  // 04 BI/DHA-1680 and 27 interim proof: both read as death-certificate
+  // documents, so pairwise disagreement between death documents is the
+  // check (final certificate vs interim proof; home-death vs hospital).
+  const deathDocs = docs.filter((d) => d.doc.type === 'death_certificate');
+  const homeWords = (v?: string) => /\b(home|residence|domicile)\b/i.test(v ?? '');
+  const hospitalWords = (v?: string) => /hospital|clinic|medical centre|medical center/i.test(v ?? '');
+  for (let i = 0; i < deathDocs.length; i++) {
+    for (let j = i + 1; j < deathDocs.length; j++) {
+      const a = deathDocs[i], b = deathDocs[j];
+      if (namesAgree(a.doc.values.deceased_name, b.doc.values.deceased_name) === false) {
+        mismatchFinding(`${a.label} and ${b.label} name different deceased persons, an inconsistency to review.`, { documents: [a.label, b.label], names: [a.doc.values.deceased_name, b.doc.values.deceased_name] }, [REVIEW_NAME, 'One document may be an interim proof captured before the final certificate was issued.']);
+      }
+      if (idDisagrees(a.doc.values.id_number, b.doc.values.id_number)) {
+        mismatchFinding(`${a.label} and ${b.label} carry different ID numbers for the deceased, an inconsistency to review.`, { documents: [a.label, b.label] }, ['A digit may have been misread or captured on one document.']);
+      }
+      if (a.doc.values.date_of_death && b.doc.values.date_of_death && a.doc.values.date_of_death !== b.doc.values.date_of_death) {
+        dateFinding(`${a.label} and ${b.label} give different dates of death (${a.doc.values.date_of_death} and ${b.doc.values.date_of_death}), an inconsistency to review.`, { documents: [a.label, b.label], dates_of_death: [a.doc.values.date_of_death, b.doc.values.date_of_death] }, ['An interim proof may carry the date the death was reported rather than the date of death.']);
+      }
+      if ((homeWords(a.doc.values.place_of_death) && hospitalWords(b.doc.values.place_of_death)) || (homeWords(b.doc.values.place_of_death) && hospitalWords(a.doc.values.place_of_death))) {
+        mismatchFinding(`${a.label} and ${b.label} disagree on the place of death: one records a home death and the other a hospital death, an inconsistency to review.`, { documents: [a.label, b.label], places_of_death: [a.doc.values.place_of_death, b.doc.values.place_of_death] }, ['A person taken to hospital who died shortly after arrival may be recorded either way.']);
+      }
+    }
+  }
+
+  // 08 declaration, beyond the amount comparison above.
+  if (declaration) {
+    const dv = declaration.values;
+    const declLabel = docs.find((d) => d.doc.type === 'third_party_payment_declaration')?.label ?? 'the declaration';
+    if (isoOk(dv.declaration_date) && deathDate && dv.declaration_date! < deathDate) {
+      dateFinding(`${declLabel} is dated ${dv.declaration_date}, before the date of death (${deathDate}), an inconsistency to review.`, { declaration_date: dv.declaration_date, date_of_death: deathDate }, ['The date may be a capture or system date rather than the signing date.']);
+    }
+    if (namesAgree(dv.beneficiary_name, form?.values.payee_name) === false) {
+      mismatchFinding(`${declLabel} names the beneficiary as “${dv.beneficiary_name}” but the claim pays “${form!.values.payee_name}”, an inconsistency to review.`, { beneficiary_name: dv.beneficiary_name, payee_name: form!.values.payee_name }, [REVIEW_NAME]);
+    }
+    const normRef = (v?: string) => (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (normRef(dv.reference).length >= 4 && normRef(invoice?.values.invoice_number).length >= 4 && normRef(dv.reference) !== normRef(invoice!.values.invoice_number)) {
+      mismatchFinding(`${declLabel} carries reference ${dv.reference} but the invoice on file is numbered ${invoice!.values.invoice_number}, an inconsistency to review.`, { declaration_reference: dv.reference, invoice_number: invoice!.values.invoice_number }, ['The declaration may cite the payment reference while the invoice carries its own number.']);
+    }
+  }
+
+  // 10 medical certificate: date/name against claim and certificate, and a
+  // registration-number sanity check (no practice-place field is extracted,
+  // so no province comparison is possible).
+  if (mcEntry) {
+    const mv = mcEntry.doc.values;
+    if (isoOk(mv.date_of_death) && deathDate && mv.date_of_death !== deathDate) {
+      dateFinding(`${mcEntry.label} gives the date of death as ${mv.date_of_death}, but the pack records ${deathDate}, an inconsistency to review.`, { date_of_death: mv.date_of_death, pack_date_of_death: deathDate }, ['The certificate may record the date death was certified rather than when it occurred.']);
+    }
+    if (namesAgree(mv.deceased_name, deceasedName) === false) {
+      mismatchFinding(`${mcEntry.label} is for “${mv.deceased_name}” but the pack's deceased is “${deceasedName}”, an inconsistency to review.`, { medical_certificate_name: mv.deceased_name, deceased_name: deceasedName }, [REVIEW_NAME]);
+    }
+    const reg = mv.registration_number;
+    if (reg && (!/\d{4,}/.test(reg.replace(/[\s-]/g, '')) || parseDocumentDate(reg) !== null)) {
+      mismatchFinding(`${mcEntry.label} shows certifier registration “${reg}”, which does not look like a practice number, an inconsistency to review.`, { registration_number: reg }, ['Older or provincial registration formats may differ from the usual pattern.']);
+    }
+  }
+
+  // 12 burial order against certificate and claim.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'burial_order')) {
+    const bv = doc.values;
+    if (namesAgree(bv.deceased_name, deceasedName) === false) {
+      mismatchFinding(`${label} is for “${bv.deceased_name}” but the pack's deceased is “${deceasedName}”, an inconsistency to review.`, { burial_order_name: bv.deceased_name, deceased_name: deceasedName }, [REVIEW_NAME]);
+    }
+    if (idDisagrees(bv.id_number, deceasedId)) {
+      mismatchFinding(`${label} carries a different ID number for the deceased than the rest of the pack, an inconsistency to review.`, { burial_order_id: bv.id_number }, ['A digit may have been misread on the order.']);
+    }
+    if (isoOk(bv.date_of_death) && deathDate && bv.date_of_death !== deathDate) {
+      dateFinding(`${label} gives the date of death as ${bv.date_of_death}, but the pack records ${deathDate}, an inconsistency to review.`, { date_of_death: bv.date_of_death, pack_date_of_death: deathDate }, ['The order may repeat a capturing date.']);
+    }
+    if (isoOk(bv.burial_date) && deathDate && bv.burial_date! < deathDate) {
+      dateFinding(`${label} records burial on ${bv.burial_date}, before the death on ${deathDate}, an inconsistency to review.`, { burial_date: bv.burial_date, date_of_death: deathDate }, ['The printed date may be the issue date of the order rather than the burial date.']);
+    }
+  }
+
+  // 13 SAPS + 14 post-mortem: CAS numbers against each other, dates, names.
+  const sapsEntry = docs.find((d) => d.doc.type === 'saps_report');
+  const normCas = (v?: string) => (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (sapsEntry && pmEntry && normCas(sapsEntry.doc.values.cas_number).length >= 4 && normCas(pmEntry.doc.values.cas_number).length >= 4 && normCas(sapsEntry.doc.values.cas_number) !== normCas(pmEntry.doc.values.cas_number)) {
+    findings.push({
+      finding_id: fid(), kind: 'serial_mismatch', severity: 'review', evidence_class: 'verified_fact',
+      summary: `The CAS number on ${sapsEntry.label} (${sapsEntry.doc.values.cas_number}) differs from the CAS number on ${pmEntry.label} (${pmEntry.doc.values.cas_number}), an inconsistency to review.`,
+      details: { saps_cas_number: sapsEntry.doc.values.cas_number, postmortem_cas_number: pmEntry.doc.values.cas_number },
+      innocent_explanations: ['A second docket may have been opened at the mortuary or a neighbouring station.'],
+      next_human_step: REVIEW,
+    });
+  }
+  if (sapsEntry) {
+    const av = sapsEntry.doc.values.accident_date;
+    if (isoOk(av) && deathDate && av! > deathDate) {
+      dateFinding(`${sapsEntry.label} dates the accident ${av}, after the date of death (${deathDate}), an inconsistency to review.`, { accident_date: av, date_of_death: deathDate }, ['The report date may have been captured in place of the accident date.']);
+    }
+  }
+  if (pmEntry) {
+    const pv = pmEntry.doc.values;
+    if (isoOk(pv.postmortem_date) && deathDate && pv.postmortem_date! < deathDate) {
+      dateFinding(`${pmEntry.label} is dated ${pv.postmortem_date}, before the death on ${deathDate}, an inconsistency to review.`, { postmortem_date: pv.postmortem_date, date_of_death: deathDate }, ['The printed date may be the admission date.']);
+    }
+    if (namesAgree(pv.deceased_name, deceasedName) === false) {
+      mismatchFinding(`${pmEntry.label} is for “${pv.deceased_name}” but the pack's deceased is “${deceasedName}”, an inconsistency to review.`, { postmortem_name: pv.deceased_name, deceased_name: deceasedName }, [REVIEW_NAME]);
+    }
+    const certCause = causeCategory(certDoc?.values.cause_of_death);
+    const pmCause = causeCategory(pv.manner_of_death ?? pv.cause_of_death);
+    if (certCause && pmCause && certCause !== pmCause) {
+      findings.push({
+        finding_id: fid(), kind: 'cause_mismatch', severity: 'review', evidence_class: 'verified_fact',
+        summary: `${pmEntry.label} records the manner as “${pv.manner_of_death ?? pv.cause_of_death}” but the death certificate records “${certDoc!.values.cause_of_death}”, an inconsistency to review.`,
+        details: { postmortem_manner: pv.manner_of_death ?? pv.cause_of_death, certificate_cause: certDoc!.values.cause_of_death },
+        innocent_explanations: ['The manner was reclassified after the post-mortem, and one document shows the earlier wording.'],
+        next_human_step: 'A person confirms the manner against the medical certificate and Home Affairs record.',
+      });
+    }
+  }
+
+  // 18 birth certificate: child ID against claimant/insured where the names match.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'birth_certificate')) {
+    const bv = doc.values;
+    if (idDisagrees(bv.child_id_number, form?.values.claimant_id_number)) {
+      mismatchFinding(`${label}'s child ID number differs from the claimant ID number on the claim form, an inconsistency to review.`, { child_id_number: bv.child_id_number }, ['The child on the certificate may not be the claimant; the names should be compared.']);
+    }
+    if (namesAgree(bv.child_name, deceasedName) === true && idDisagrees(bv.child_id_number, deceasedId)) {
+      mismatchFinding(`${label}'s child (“${bv.child_name}”) matches the insured person by name but the ID numbers differ, an inconsistency to review.`, { child_name: bv.child_name, child_id_number: bv.child_id_number }, ['The birth certificate may use a late-registered ID that was later replaced.']);
+    }
+    const packIdName = packIdDoc ? [packIdDoc.values.surname, packIdDoc.values.names ?? packIdDoc.values.name].filter(Boolean).join(' ') : undefined;
+    for (const [role, nameKey, idKey] of [['father', 'father_name', 'father_id_number'], ['mother', 'mother_name', 'mother_id_number']] as const) {
+      if (namesAgree(bv[nameKey], packIdName) === true && idDisagrees(bv[idKey], packIdDoc?.values.id_number)) {
+        mismatchFinding(`${label}'s ${role} (“${bv[nameKey]}”) matches the ID document by name but the ID numbers differ, an inconsistency to review.`, { [nameKey]: bv[nameKey] }, ['A parent ID may have been reissued or captured with a typing slip.']);
+      }
+    }
+  }
+
+  // 19 student letter: letter date after death; registrar contact read?
+  // (No accredited-institution list exists in the pack, so the institution
+  // itself cannot be compared against one here.)
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'student_proof')) {
+    const sv = doc.values;
+    if (isoOk(sv.letter_date) && deathDate && sv.letter_date! > deathDate) {
+      dateFinding(`${label} is dated ${sv.letter_date}, after the date of death (${deathDate}), an inconsistency to review.`, { letter_date: sv.letter_date, date_of_death: deathDate }, ['The institution may have issued a confirmation letter after the death at the family request.']);
+    }
+    if (!sv.registrar_contact) {
+      mismatchFinding(`No registrar contact was read on ${label}, so the letter cannot be confirmed with the institution from the document itself, an inconsistency to review.`, { student_name: sv.student_name, institution: sv.institution }, ['The contact may sit in a letterhead or signature block the text reading did not pair with its label.']);
+    }
+  }
+
+  // 21 marriage certificate: spouse IDs where a spouse is the insured or claimant.
+  const marriages = docs.filter((d) => d.doc.type === 'marriage_certificate');
+  const spouseByFirstId = new Map<string, Set<string>>();
+  for (const { label, doc } of marriages) {
+    const mv = doc.values;
+    const spouses: Array<{ name?: string; id?: string; slot: string }> = [
+      { name: mv.spouse1_name, id: mv.spouse1_id_number, slot: 'first spouse' },
+      { name: mv.spouse2_name, id: mv.spouse2_id_number, slot: 'second spouse' },
+    ];
+    for (const sp of spouses) {
+      if (namesAgree(sp.name, deceasedName) === true && idDisagrees(sp.id, deceasedId)) {
+        mismatchFinding(`${label}'s ${sp.slot} (“${sp.name}”) matches the insured person by name but the ID numbers differ, an inconsistency to review.`, { spouse_name: sp.name }, ['A spouse ID may have been captured with a typing slip.']);
+      }
+      if (namesAgree(sp.name, form?.values.payee_name) === true && idDisagrees(sp.id, form?.values.claimant_id_number)) {
+        mismatchFinding(`${label}'s ${sp.slot} (“${sp.name}”) matches the payee by name but the ID number differs from the claimant ID on the claim form, an inconsistency to review.`, { spouse_name: sp.name }, ['The claimant ID on the form may carry a typing slip.']);
+      }
+    }
+    const first = digitsOf(mv.spouse1_id_number), second = digitsOf(mv.spouse2_id_number);
+    if (first.length === 13 && first === second) {
+      mismatchFinding(`${label} shows the same ID number for both spouses, an inconsistency to review.`, { spouse_id_number: mv.spouse1_id_number }, ['One spouse ID may have been captured twice in error.']);
+    }
+    if (first.length === 13 && second.length === 13) {
+      const seen = spouseByFirstId.get(first) ?? new Set<string>();
+      seen.add(second);
+      spouseByFirstId.set(first, seen);
+    }
+  }
+  for (const [firstId, seconds] of spouseByFirstId) {
+    if (seconds.size >= 2) {
+      mismatchFinding(`Marriage certificates in this pack claim different second spouses (${[...seconds].join(', ')}) for the same first-spouse ID number, an inconsistency to review.`, { first_spouse_id_number: firstId, second_spouse_id_numbers: [...seconds] }, ['A prior marriage may have ended by divorce or death; the dates and decrees should be compared.']);
+    }
+  }
+
+  // 22 divorce decree: order after death; party IDs for the insured/claimant.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'divorce_decree')) {
+    const dv = doc.values;
+    if (isoOk(dv.order_date) && deathDate && dv.order_date! > deathDate) {
+      dateFinding(`${label} is dated ${dv.order_date}, after the date of death (${deathDate}), an inconsistency to review.`, { order_date: dv.order_date, date_of_death: deathDate }, ['The printed date may be the date the order was granted versus captured.']);
+    }
+    const parties: Array<{ name?: string; id?: string; slot: string }> = [
+      { name: dv.party1_name, id: dv.party1_id_number, slot: 'first party' },
+      { name: dv.party2_name, id: dv.party2_id_number, slot: 'second party' },
+    ];
+    for (const party of parties) {
+      if (namesAgree(party.name, deceasedName) === true && idDisagrees(party.id, deceasedId)) {
+        mismatchFinding(`${label}'s ${party.slot} (“${party.name}”) matches the insured person by name but the ID numbers differ, an inconsistency to review.`, { party_name: party.name }, ['A party ID may have been captured with a typing slip.']);
+      }
+      if (namesAgree(party.name, form?.values.payee_name) === true && idDisagrees(party.id, form?.values.claimant_id_number)) {
+        mismatchFinding(`${label}'s ${party.slot} (“${party.name}”) matches the payee by name but the ID number differs from the claimant ID on the claim form, an inconsistency to review.`, { party_name: party.name }, ['The claimant ID on the form may carry a typing slip.']);
+      }
+    }
+  }
+
+  // 23 letters of executorship: deceased name; payout account vs estate account.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'letters_of_executorship')) {
+    const lv = doc.values;
+    if (namesAgree(lv.deceased_name, deceasedName) === false) {
+      mismatchFinding(`${label} is for “${lv.deceased_name}” but the pack's deceased is “${deceasedName}”, an inconsistency to review.`, { letters_deceased_name: lv.deceased_name, deceased_name: deceasedName }, [REVIEW_NAME]);
+    }
+    const estateAcc = accountDigits(lv.estate_account), claimAcc = accountDigits(form?.values.bank_account);
+    if (estateAcc && claimAcc && estateAcc !== claimAcc) {
+      mismatchFinding(`The claim's payout account differs from the estate account on ${label}, so payment may be directed to a personal account rather than the estate account, an inconsistency to review.`, { estate_account: lv.estate_account }, ['The estate account may have been replaced since the letters were issued.']);
+    }
+  }
+
+  // 24 will: signed shortly before death; witness who is also a beneficiary.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'will')) {
+    const wv = doc.values;
+    if (isoOk(wv.signature_date) && deathDate) {
+      const days = daysBetween(wv.signature_date!, deathDate);
+      if (days >= 0 && days <= 90) {
+        dateFinding(`${label} was signed on ${wv.signature_date}, ${days} days before the death on ${deathDate}, an inconsistency to review.`, { signature_date: wv.signature_date, date_of_death: deathDate }, ['People often put their affairs in order after a diagnosis or a family event.']);
+      }
+    }
+    for (const [slot, key] of [['first witness', 'witness1_name'], ['second witness', 'witness2_name']] as const) {
+      if (namesAgree(wv[key], wv.beneficiaries) === true) {
+        mismatchFinding(`${label}'s ${slot} (“${wv[key]}”) is also named among the beneficiaries, an inconsistency to review.`, { witness_name: wv[key], beneficiaries: wv.beneficiaries }, ['The will may have been executed in a jurisdiction or form where this is permitted; legal advice governs.']);
+      }
+    }
+  }
+
+  // 25 trust deed: payout to a trustee personally instead of the trust account.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'trust_deed')) {
+    const tv = doc.values;
+    const trustAcc = accountDigits(tv.trust_account), claimAcc = accountDigits(form?.values.bank_account);
+    if (trustAcc && claimAcc && trustAcc !== claimAcc && namesAgree(form?.values.payee_name, tv.trustee_names) === true) {
+      mismatchFinding(`The payee on the claim is a trustee under ${label}, but the payout account differs from the trust account on the deed, so payment may go to a trustee's personal account, an inconsistency to review.`, { trust_account: tv.trust_account }, ['The trust bank account may have changed since the deed was drawn.']);
+    }
+  }
+
+  // 26 deed of cession: cession on file, beneficiary paid, no release read.
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'deed_of_cession')) {
+    const cv = doc.values;
+    const released = /yes|attached|released|provid|enclosed/i.test(cv.release_letter ?? '');
+    if (form?.values.payee_name && !released) {
+      mismatchFinding(`${label} records a cession to ${cv.lender_name ?? 'a lender'} and no release letter was read, but the claim pays the beneficiary, an inconsistency to review: while a cession stands the lender is paid first.`, { lender_name: cv.lender_name, cession_date: cv.cession_date }, ['The loan may already have been settled and the release letter simply not included in this pack.']);
+    }
+  }
+
+  // 28 proof of residence / consent: consent signer; shared cell numbers.
+  const cellUse = new Map<string, string[]>();
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'proof_of_residence')) {
+    const pv = doc.values;
+    const signer = pv.consent_signatory;
+    if (signer && deceasedName && namesAgree(signer, deceasedName) !== true && namesAgree(signer, form?.values.payee_name) !== true) {
+      mismatchFinding(`${label}'s consent is signed by “${signer}”, not by the life assured or the claimant, an inconsistency to review.`, { consent_signatory: signer }, ['A guardian or family member may legitimately sign consent on behalf of the claimant.']);
+    }
+    const cell = digitsOf(pv.cell_number);
+    if (cell.length >= 9) cellUse.set(cell, [...(cellUse.get(cell) ?? []), label]);
+  }
+  for (const [cell, labels] of cellUse) {
+    if (labels.length >= 2) {
+      mismatchFinding(`The same cell number (${cell}) appears on ${labels.join(' and ')}, which may mean one contact is being used across claims, an inconsistency to review.`, { cell_number: cell, documents: labels }, ['Family members commonly share a contact number.']);
+    }
+  }
+
   return { pack: checkPack(facts), findings };
 }

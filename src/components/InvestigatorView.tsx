@@ -7,6 +7,7 @@ import {formatZar, formatZarCompact} from '../utils/format';
 import{fallbackBoardClaims}from'../lib/demo/investigatorBoard';
 import type {RoleId} from '../lib/engine/types';
 import { friendlyMessage } from '../lib/friendlyError';
+import { bytesToBase64, readChosenFileBytes } from '../lib/intake/readUpload';
 
 // Investigator home + case workspace from Thabiso's spec 2 section 9.
 // Sample data only. Phone rule: big numbers, one line per note, details
@@ -256,13 +257,75 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
  );
 }
 
+type ClaimDocumentView={document_id:string;document_type:string;sha256_hash?:string;reading?:{document_type_read:string;fields:Record<string,string>;transactions:number;unread_labels:string[];error?:string;pages_read?:number}};
+type ClaimFindingView={finding_id:string;kind:string;severity:string;summary:string};
+const COMMON_DOC_TYPES=['claim_form','death_certificate','id_document','bank_statement','invoice','medical_certificate','burial_order','saps_report','postmortem_report','policy_schedule','physician_statement','employer_details','birth_certificate','student_proof','marriage_certificate','divorce_decree','letters_of_executorship','will','trust_deed','deed_of_cession','proof_of_residence','beneficiary_nomination','third_party_payment_declaration'];
+
 function DocumentsPanel({role,claim}:{role:RoleId;claim:ClaimRow}){
- const[docs,setDocs]=React.useState<{document_id:string;document_type:string;sha256_hash?:string}[]>([]);
- React.useEffect(()=>{void api(role,'GET',`/api/v1/claims/${claim.claim_id}`).then((d)=>setDocs((d as ClaimRow&{documents:{document_id:string;document_type:string;sha256_hash?:string}[]}).documents??[])).catch(()=>{});},[role,claim.claim_id]);
- if(docs.length===0)return <p className="mt-2 text-slate-500">No documents on this claim.</p>;
+ const[docs,setDocs]=React.useState<ClaimDocumentView[]>([]);
+ const[findings,setFindings]=React.useState<ClaimFindingView[]>([]);
+ const[requiredDocs,setRequiredDocs]=React.useState<string[]>([]);
+ const[file,setFile]=React.useState<File|null>(null);
+ const[docType,setDocType]=React.useState('death_certificate');
+ const[busy,setBusy]=React.useState(false);
+ const[error,setError]=React.useState('');
+ const[notice,setNotice]=React.useState('');
+ const load=React.useCallback(()=>api(role,'GET',`/api/v1/claims/${claim.claim_id}`).then((d)=>{
+   const body=d as ClaimRow&{documents?:ClaimDocumentView[];document_findings?:ClaimFindingView[];required_documents?:string[]};
+   setDocs(body.documents??[]); setFindings(body.document_findings??[]); setRequiredDocs(body.required_documents??[]);
+ }).catch(()=>{}),[role,claim.claim_id]);
+ React.useEffect(()=>{void load();},[load]);
+ const typeOptions=[...new Set([...requiredDocs,...COMMON_DOC_TYPES])];
+ const attach=async(event:React.FormEvent)=>{
+   event.preventDefault(); setError(''); setNotice('');
+   if(!file){setError('Choose a document file first.');return;}
+   setBusy(true);
+   try{
+     const bytes=await readChosenFileBytes(file);
+     await api(role,'POST',`/api/v1/claims/${claim.claim_id}/documents`,{document_type:docType,file_name:file.name,content_base64:bytesToBase64(bytes)});
+     setNotice('Document attached and read. The reading and any findings are on this claim below.');
+     setFile(null);
+     await load();
+   }catch(e){setError(e instanceof Error?e.message:'The document could not be attached.');}
+   finally{setBusy(false);}
+ };
  return(
-  <ul className="mt-2 space-y-1">
-   {docs.map(d=><li key={d.document_id} className="text-slate-600">{d.document_type.replace(/_/g,' ')}{d.sha256_hash?' · hash on file':''}</li>)}
-  </ul>
+  <div className="mt-2 space-y-2">
+   <form onSubmit={attach} className="flex flex-wrap items-end gap-2">
+    <label className="text-sm text-slate-600">Document type
+     <select value={docType} onChange={e=>setDocType(e.target.value)} className="ml-2 rounded border border-slate-300 px-2 py-1">
+      {typeOptions.map(t=><option key={t} value={t}>{t.replace(/_/g,' ')}</option>)}
+     </select>
+    </label>
+    <input type="file" accept=".pdf,.txt" onChange={e=>setFile(e.target.files?.[0]??null)} className="text-sm text-slate-600" aria-label="Document file" />
+    <button type="submit" disabled={busy} className="rounded bg-slate-800 px-3 py-1 text-sm text-white disabled:opacity-50">{busy?'Attaching and reading…':'Attach and read document'}</button>
+   </form>
+   {notice&&<p role="status" className="text-sm text-emerald-700">{notice}</p>}
+   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+   {docs.length===0?<p className="text-slate-500">No documents on this claim.</p>:(
+    <ul className="space-y-2">
+     {docs.map(d=>(
+      <li key={d.document_id} className="text-slate-600">
+       <span>{d.document_type.replace(/_/g,' ')}{d.sha256_hash?' · hash on file':''}</span>
+       {d.reading?.error?<span className="block text-sm text-red-600">Could not be read — {d.reading.error}</span>:d.reading?(
+        <span className="block text-sm">
+         Read as {d.reading.document_type_read.replace(/_/g,' ')} · {Object.keys(d.reading.fields).length} field(s) read{d.reading.transactions>0?` · ${d.reading.transactions} transaction(s)`:''}{d.reading.pages_read!==undefined?` · ${d.reading.pages_read} page(s)`:''}
+         {Object.entries(d.reading.fields).slice(0,8).map(([k,v])=><span key={k} className="block text-slate-500">{k.replace(/_/g,' ')}: {v}</span>)}
+         {d.reading.unread_labels.length>0&&<span className="block text-amber-700">Label found but value unread: {d.reading.unread_labels.map(x=>x.replace(/_/g,' ')).join(', ')}</span>}
+        </span>
+       ):<span className="block text-sm text-slate-400">Registered by metadata only — not read.</span>}
+      </li>
+     ))}
+    </ul>
+   )}
+   <div>
+    <h3 className="text-sm font-semibold text-slate-700">Document findings on this claim</h3>
+    {findings.length===0?<p className="text-sm text-slate-500">No document findings recorded on this claim.</p>:(
+     <ul className="mt-1 space-y-1">
+      {findings.map(f=><li key={f.finding_id} className="text-sm text-slate-600"><span className="font-medium">{f.kind.replace(/_/g,' ')}</span> ({f.severity}) — {f.summary}</li>)}
+     </ul>
+    )}
+   </div>
+  </div>
  );
 }

@@ -22,7 +22,9 @@ export interface DocumentFinding {
     | 'field_unread'
     | 'balance_math_mismatch'
     | 'contact_domain_review'
-    | 'nomination_review';
+    | 'nomination_review'
+    | 'document_mismatch'
+    | 'document_unreadable';
   severity: 'info' | 'review' | 'priority_review';
   evidence_class: EvidenceClass;
   summary: string; // neutral wording: "inconsistency to review", never an accusation
