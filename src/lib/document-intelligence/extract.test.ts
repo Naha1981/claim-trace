@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType, serialMismatchFindings, isKnownLabelText } from './extract';
+import { assessExtractedDocuments, extractDocument, parseDocumentDate, parseRandValue, recogniseDocumentType, serialMismatchFindings, isKnownLabelText, causeCategory } from './extract';
 import { syntheticValidSaId } from '../engine/syntheticSaId';
 
 // Fictional layouts mirror the worked-example documents (label, then value).
@@ -324,4 +324,140 @@ test('two-column text with values beside labels still reads every field', () => 
   assert.equal(doc.values.id_number, ID);
   assert.equal(doc.values.date_of_death, '2026-11-22');
   assert.equal(doc.unreadLabels, undefined);
+});
+
+// Live-pack gluing shapes (Jan 2027): a value ends where the next known
+// label begins, labels may sit mid-row, and "[X]" marks the chosen option.
+test('glued rows split at label boundaries in both directions', () => {
+  const dc = extractDocument([
+    'BI-1663 Notification of Death',
+    'Deceased full names  Themba Elias Radebe',
+    `ID number  ${ID}`,
+    'Date of death  14 October 2026',
+    'Place of death  Fictional Provincial Hospital, Pretoria, Cause of death  Natural causes',
+  ].join('\n'));
+  assert.equal(dc.values.place_of_death, 'Fictional Provincial Hospital, Pretoria');
+  assert.equal(dc.values.cause_of_death, 'Natural causes');
+
+  const id = extractDocument([
+    'Smart ID Card',
+    'Surname  Radebe  Names  Themba Elias',
+    `ID number  ${ID}`,
+    'Gender  M  Nationality  RSA',
+    'Date of birth  5 March 1981',
+  ].join('\n'));
+  assert.equal(id.values.surname, 'Radebe');
+  assert.equal(id.values.names, 'Themba Elias');
+  assert.equal(id.values.gender, 'M');
+  assert.equal(id.values.nationality, 'RSA');
+
+  const st = extractDocument([
+    'Bank Statement - Payout Account',
+    'Account holder  Ubuntu Farewell Services (Pty) Ltd  Account number  1000087109',
+    'Opening balance  R1 000,00',
+    'Closing balance  R1 100,00',
+  ].join('\n'));
+  assert.equal(st.values.account_holder, 'Ubuntu Farewell Services (Pty) Ltd');
+  assert.equal(st.values.account_number, '1000087109');
+});
+
+test('bare "Date" beside "Signature of claimant" is the signature date; checkbox causes trim and mark correctly', () => {
+  const form = extractDocument([
+    'TR4716 Claim Form',
+    'Insured (deceased)  Themba Elias Radebe',
+    'Cause of death  [X] Natural [ ] Accident [ ] Suicide claimant',
+    'Date of death  14 October 2026',
+    'Signature of claimant  T E Radebe  Date  31 December 2026',
+  ].join('\n'));
+  assert.equal(form.values.cause_of_death, '[X] Natural [ ] Accident [ ] Suicide');
+  assert.equal(form.values.signature_date, '2026-12-31');
+  assert.equal(causeCategory(form.values.cause_of_death), 'natural');
+  assert.equal(causeCategory('[ ] Natural [X] Accident [ ] Suicide'), 'unnatural');
+  assert.equal(causeCategory('[X] Natural [X] Accident'), null, 'two marked options: ambiguous, say nothing');
+  assert.equal(causeCategory('Natural causes'), 'natural');
+});
+
+test('a lone death certificate is never compared with itself', () => {
+  const { pack } = assessExtractedDocuments([{ label: 'the BI-1663', doc: extractDocument(BI1663) }]);
+  const dcDate = pack.checks.find((c) => c.id === 'dc_date');
+  const dcName = pack.checks.find((c) => c.id === 'dc_name');
+  assert.equal(dcDate?.result, 'cannot_verify');
+  assert.match(dcDate?.detail ?? '', /no claim form in the pack/);
+  assert.equal(dcName?.result, 'cannot_verify');
+  assert.match(dcName?.detail ?? '', /no claim form in the pack/);
+});
+
+test('statement debit/credit columns carry the sign; CR/DR markers and balance aliases read', () => {
+  assert.equal(parseRandValue('33 250,00 CR'), 33250);
+  assert.equal(parseRandValue('12 400,00 DR'), -12400);
+  const text = [
+    'Bank Statement - Payout Account',
+    'Account holder  Ubuntu Farewell Services (Pty) Ltd',
+    'Account number  1000087109',
+    'Balance brought forward  R42 350,00',
+    'Date  Description  Debit  Credit  Balance',
+    '2026-09-01  Bank charges  3 200,00     39 150,00',
+    '2026-09-15  Premium received     6 500,00  45 650,00',
+    '2026-09-29  Salaries  12 400,00     33 250,00',
+    'Carried forward  R33 250,00',
+  ].join('\n');
+  const doc = extractDocument(text);
+  assert.equal(doc.values.opening_balance, 'R42 350,00');
+  assert.equal(doc.values.closing_balance, 'R33 250,00');
+  assert.deepEqual(doc.transactions.map((t) => t.amount), [-3200, 6500, -12400]);
+  const { pack } = assessExtractedDocuments([{ label: 'the statement', doc }]);
+  assert.equal(pack.checks.find((c) => c.id === 'statement_total')?.result, 'consistent', '42,350 - 3,200 + 6,500 - 12,400 = 33,250');
+  assert.equal(pack.checks.find((c) => c.id === 'running_balance')?.result, 'consistent');
+});
+
+test('all sixteen pack document types are recognised with fields, and the two misnamed types are fixed', () => {
+  const cases: Array<[string, string[], Record<string, string>]> = [
+    ['beneficiary_nomination', ['Beneficiary Nomination and Amendment History', 'Policy number  SYN-5101', 'Previous beneficiary  Old Person', 'Beneficiary  New Person', 'Date of change  3 September 2026'], { beneficiary_name: 'New Person', date_of_change: '2026-09-03' }],
+    ['medical_certificate', ['Medical Certificate of Cause of Death', 'Deceased  Themba Elias Radebe', 'Date of death  14 October 2026', 'Cause of death  Natural causes', 'Registration number  MP-0414471'], { cause_of_death: 'Natural causes', registration_number: 'MP-0414471' }],
+    ['saps_report', ['SAPS Accident Report', 'CAS number  CAS 412/09/2026', 'Date of accident  12 October 2026', 'Investigating officer  Sgt Dlamini'], { cas_number: 'CAS 412/09/2026', accident_date: '2026-10-12' }],
+    ['postmortem_report', ['Post-Mortem and Forensic Report Summary', 'Date of post-mortem  16 October 2026', 'Manner of death  Natural'], { postmortem_date: '2026-10-16', manner_of_death: 'Natural' }],
+    ['policy_schedule', ['Policy Schedule and Premium Ledger', 'Policy number  SYN-5101', 'Inception date  1 January 2020', 'Sum assured  R60 000'], { policy_number: 'SYN-5101', sum_assured: 'R60 000' }],
+    ['physician_statement', ['Attending Physician Statement', 'Applicant  Themba Elias Radebe', 'Diagnosis  Hypertension', 'Application date  20 December 2019'], { applicant_name: 'Themba Elias Radebe', diagnosis: 'Hypertension' }],
+    ['employer_details', ['Employer Details and Payslip', 'Employer  Fictional Logistics (Pty) Ltd', 'Employee number  EMP-7781', 'Gross pay  R25 000', 'Deductions  R4 000', 'Net pay  R21 000'], { employer_name: 'Fictional Logistics (Pty) Ltd', net_pay: 'R21 000' }],
+    ['birth_certificate', ['Unabridged Birth Certificate', 'Full names of child  Naledi Radebe', 'Date of registration  9 May 2019', 'Registering office  Johannesburg Central'], { child_name: 'Naledi Radebe', registration_date: '2019-05-09' }],
+    ['student_proof', ['Student Registration Proof', 'Student  Naledi Radebe', 'Institution  Fictional University'], { student_name: 'Naledi Radebe', institution: 'Fictional University' }],
+    ['marriage_certificate', ['Marriage Certificate', 'Husband  Kabelo Radebe', 'Wife  Ayanda Radebe', 'Date of marriage  2 June 2018'], { spouse2_name: 'Ayanda Radebe', marriage_date: '2018-06-02' }],
+    ['divorce_decree', ['Divorce Decree', 'Case number  1234/2025', 'Court  High Court, Pretoria', 'Date of order  30 May 2025'], { case_number: '1234/2025', order_date: '2025-05-30' }],
+    ['letters_of_executorship', ['Letters of Executorship', 'Executor  Sipho Radebe', 'Date of appointment  11 November 2026', 'Estate account  EST-5519'], { executor_name: 'Sipho Radebe', estate_account: 'EST-5519' }],
+    ['will', ['Last Will and Testament', 'I the undersigned  Themba Elias Radebe', 'Date signed  4 April 2024'], { testator_name: 'Themba Elias Radebe', signature_date: '2024-04-04' }],
+    ['trust_deed', ['Trust Deed and Letters of Authority', 'Name of trust  Radebe Family Trust', 'Trustee  Sipho Radebe'], { trust_name: 'Radebe Family Trust', trustee_names: 'Sipho Radebe' }],
+    ['deed_of_cession', ['Deed of Cession and Lender Release', 'Lender  Fictional Bank Ltd', 'Date of cession  8 August 2026'], { lender_name: 'Fictional Bank Ltd', cession_date: '2026-08-08' }],
+    ['proof_of_residence', ['Proof of Residence', 'Address  12 Fictional Street, Johannesburg', 'Cell number  0821234567'], { address: '12 Fictional Street, Johannesburg', cell_number: '0821234567' }],
+    ['burial_order', ['Burial Order', 'The death certificate must be presented with this order.', 'Deceased  Themba Elias Radebe', 'Date of burial  20 October 2026'], { deceased_name: 'Themba Elias Radebe', burial_date: '2026-10-20' }],
+    ['third_party_payment_declaration', ['Third-Party Payment Declaration', 'Declarant  Ubuntu Farewell Services', 'Invoice reference  PAY-2210', 'Amount paid  R58 000'], { declarant: 'Ubuntu Farewell Services', amount: 'R58 000' }],
+  ];
+  for (const [expected, lines, fields] of cases) {
+    const doc = extractDocument(lines.join('\n'));
+    assert.equal(doc.type, expected, `${expected} recognised`);
+    for (const [k, v] of Object.entries(fields)) assert.equal(doc.values[k], v, `${expected}.${k}`);
+  }
+  // The declaration's "Invoice reference" line must not become an invoice number.
+  const declaration = extractDocument(cases[cases.length - 1][1].join('\n'));
+  assert.notEqual(declaration.values.invoice_number, 'reference');
+});
+
+test('employer payslip arithmetic and parent-ID checks feed the existing findings', () => {
+  const payslip = extractDocument([
+    'Employer Details and Payslip',
+    'Employer  Fictional Logistics (Pty) Ltd',
+    'Gross pay  R25 000',
+    'Deductions  R4 000',
+    'Net pay  R21 500',
+  ].join('\n'));
+  const { findings } = assessExtractedDocuments([{ label: 'the payslip', doc: payslip }]);
+  assert.ok(findings.some((f) => f.kind === 'balance_math_mismatch' && /net pay/.test(f.summary)), '25,000 - 4,000 != 21,500');
+
+  const badFatherId = '8001015009085'; // valid-shaped, wrong check digit (gate-safe: invalid)
+  const birth = extractDocument([
+    'Unabridged Birth Certificate',
+    'Full names of child  Naledi Radebe',
+    `Father ID number  ${badFatherId}`,
+  ].join('\n'));
+  const birthFindings = assessExtractedDocuments([{ label: 'the birth certificate', doc: birth }]).findings;
+  assert.ok(birthFindings.some((f) => f.kind === 'invalid_id_checksum'), 'parent ID checksum runs through the existing check');
 });

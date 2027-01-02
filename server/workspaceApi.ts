@@ -24,6 +24,9 @@ import {
   type SignatureFact, type BankStatementFacts,
 } from '../src/lib/engine/docForensics';
 import { agentIntegrityScore, providerIntegrityScore, leaderboard, type AgentFacts, type ProviderFacts, type IntegrityScore } from '../src/lib/engine/integrityScores';
+import { extractPdfText } from './documentClaimsParse';
+import { extractDocument, extractionFindings, serialMismatchFindings } from '../src/lib/document-intelligence/extract';
+import { strictBase64 } from './strictBase64';
 import * as savings from './savingsLedger';
 import { redactPii } from '../src/lib/voice/piiRedact';
 import { resolveVoiceCommand, VOICE_COMMANDS } from '../src/lib/voice/voiceCommands';
@@ -33,6 +36,18 @@ import { readState, writeState, stateExists, quarantineState } from './stateDb';
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
 
+// What the document reader made of an uploaded file, stored with the claim
+// (item 3 of the live-pack fixes): the same reader the pack panel uses,
+// never a second one. Absent when a document was registered by metadata only.
+interface DocumentReading {
+  document_type_read: string;
+  fields: Record<string, string>;
+  transactions: number;
+  unread_labels: string[];
+  pages_read?: number;
+  chars_extracted?: number;
+  error?: string;
+}
 interface Claim {
   claim_id: string; tenant_id: string; policy_id: string; claim_type: string; status: string;
   deceased_person_id?: string; claimant_person_id?: string; date_of_death?: string;
@@ -44,7 +59,7 @@ interface Claim {
   /** F-14: bumps on every edit; PATCH with If-Match / expected_version refuses a stale write. Missing = 1. */
   version?: number;
   pauses: { paused_at: string; business_days: number; reason: string; by: string }[];
-  documents: { document_id: string; document_type: string; storage_reference?: string; sha256_hash?: string; uploaded_by?: string }[];
+  documents: { document_id: string; document_type: string; storage_reference?: string; sha256_hash?: string; uploaded_by?: string; reading?: DocumentReading }[];
   notes: { note_id: string; note_type: string; content: string; visibility: string; author_id: string; created_at: string }[];
   indicators: { indicator_id: string; rule_id: string; severity: string; status: string; summary: string }[];
   evidence_links: { evidence_id: string; link_type: string; indicator_id?: string }[];
@@ -903,8 +918,11 @@ export function workspaceApiRoutes(): express.Router {
     res.status(201).json(n);
   });
 
-  // 2.6 Add claim document
-  r.post('/claims/:claimId/documents', (req, res) => {
+  // 2.6 Add claim document. When content is supplied (content_base64), the
+  // same document reader the pack panel uses runs on it here: the result is
+  // stored on the document record and its findings join the claim's
+  // document_findings, so an insurer working a real claim sees the reading.
+  r.post('/claims/:claimId/documents', async (req, res) => {
     // Do not refresh/mutate the claim clock before validation of a rejected write.
     const got = getClaim(req, res, ['upload_claim_document'], false); if (!got) return;
     const { c } = got;
@@ -917,9 +935,52 @@ export function workspaceApiRoutes(): express.Router {
       || !requiredDocumentsFor(c.claim_type).every(type => c.required_documents.includes(type))) return err(res, 409, 'DOCUMENT_REQUIREMENTS_REVIEW_REQUIRED', 'Existing document requirements need review against the retained template baseline. No registration or clock change was made.');
     const d = registeredDocument(b, got.s.user_id);
     if (c.documents.some(existing => existing.document_id === d.document_id)) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'A generated reference conflicts with retained history. No registration was added.');
+    // Read the file content with the pack reader (all registry validation
+    // above already passed, so a rejected write still mutates nothing).
+    let reading: DocumentReading | undefined;
+    const readingFindings: DocumentFinding[] = [];
+    const contentB64 = (b as { content_base64?: unknown }).content_base64;
+    if (contentB64 !== undefined) {
+      if (typeof contentB64 !== 'string' || contentB64.length > 14_000_000) return err(res, 413, 'DOCUMENT_CONTENT_TOO_LARGE', 'Document content is too large (10 MB limit). No registration was added.');
+      const buffer = strictBase64(contentB64);
+      if (!buffer) return err(res, 400, 'INVALID_DOCUMENT_CONTENT', 'Document content is not valid base64. No registration was added.');
+      const fileName = boundedReference((b as { file_name?: unknown }).file_name) ? String((b as { file_name?: unknown }).file_name).slice(0, 160) : 'document.pdf';
+      try {
+        let text: string;
+        let pages: string[] | null = null;
+        let pagesRead: number | undefined;
+        let charsExtracted: number | undefined;
+        if (buffer.subarray(0, 5).toString('latin1') === '%PDF-' || /\.pdf$/i.test(fileName)) {
+          const extracted = await extractPdfText(buffer, 10);
+          pages = extracted.pages;
+          pagesRead = extracted.pages.length;
+          charsExtracted = extracted.totalChars;
+          text = pages.join('\n');
+          if (!extracted.readable) {
+            reading = { document_type_read: 'unknown', fields: {}, transactions: 0, unread_labels: [], pages_read: pagesRead, chars_extracted: charsExtracted, error: `This PDF has no readable text layer: extraction returned no readable text on any of the ${pagesRead} page(s) read (${charsExtracted} characters extracted in total).` };
+          }
+        } else {
+          text = buffer.toString('utf8');
+        }
+        if (!reading) {
+          const doc = extractDocument(text.slice(0, 64_000));
+          readingFindings.push(...extractionFindings(doc, fileName));
+          if (pages) readingFindings.push(...serialMismatchFindings(fileName, pages));
+          reading = {
+            document_type_read: doc.type, fields: doc.values, transactions: doc.transactions.length,
+            unread_labels: doc.unreadLabels ?? [],
+            ...(pagesRead !== undefined ? { pages_read: pagesRead, chars_extracted: charsExtracted } : {}),
+          };
+        }
+      } catch (e) {
+        reading = { document_type_read: 'unknown', fields: {}, transactions: 0, unread_labels: [], pages_read: 0, chars_extracted: 0, error: `This PDF could not be read: ${(e as Error).message}` };
+      }
+    }
+    if (reading) d.reading = reading;
     refreshClock(c);
     c.documents.push(d);
-    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type });
+    if (readingFindings.length) c.document_findings.push(...readingFindings);
+    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type, ...(reading ? { reading_type: reading.document_type_read, finding_count: readingFindings.length } : {}) });
     // P0-1: the clock starts when the required set first completes; it is
     // never reset automatically by later uploads.
     if (!c.clock_started_at && documentSetComplete(c.required_documents, c.documents.map((x) => x.document_type))) {
@@ -928,7 +989,7 @@ export function workspaceApiRoutes(): express.Router {
       c.clock_status = 'running';
       audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.clock_started', { reason: 'required_documents_complete', clock_due_at: c.clock_due_at });
     }
-    res.status(201).json(d);
+    res.status(201).json(readingFindings.length ? { ...d, findings: readingFindings } : d);
   });
 
   // 2.6b Pause the PPR clock for investigation (capped at 2 business days)
