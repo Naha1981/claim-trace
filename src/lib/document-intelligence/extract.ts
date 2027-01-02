@@ -248,7 +248,7 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
   claim_form: {
     claim_ref: ['claim number', 'claim no', 'claim reference'],
     policy_number: ['policy number'],
-    deceased_name: ['insured (deceased)', 'insured', 'deceased'],
+    deceased_name: ['insured (deceased)', 'insured', 'deceased', 'full names'],
     id_number: ['id number (as written on form)', 'id number'],
     claimant_id_number: ['claimant id number'],
     date_of_birth: ['date of birth'],
@@ -291,9 +291,11 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
     declarant: ['name of declarant', 'declarant', 'declared by'],
     payer: ['third party', 'payer', 'paid by'],
     reference: ['payment reference', 'reference'],
-    amount: ['amount paid', 'payment amount', 'amount'],
+    amount: ['authorised amount', 'authorized amount', 'amount authorised', 'amount authorized', 'amount paid', 'payment amount', 'amount'],
     policy_number: ['policy number', 'policy no'],
-    beneficiary_name: ['paid to', 'beneficiary', 'payee'],
+    beneficiary_name: ['paid to', 'beneficiary name', 'name of beneficiary', 'new beneficiary', 'nominated beneficiary', 'beneficiary', 'payee name', 'name of payee', 'payee'],
+    payee_account_number: ['payee account number', 'payee account no', 'payee account'],
+    bank_name: ['payee bank', 'bank name', 'name of bank'],
     declaration_date: ['date of declaration', 'declaration date', 'date'],
   },
   saps_report: {
@@ -322,6 +324,9 @@ const LABELS: Record<Exclude<RecognisedDocumentType, 'unknown'>, LabelMap> = {
     lapse_date: ['lapse date', 'date of lapse'],
     reinstatement_date: ['reinstatement date', 'date of reinstatement'],
     policy_status: ['policy status', 'status'],
+    premium_arrears: ['premium arrears', 'premiums in arrears', 'arrears'],
+    sum_assured_increase_date: ['sum assured increase date', 'date of sum assured increase', 'increase date'],
+    previous_sum_assured: ['previous sum assured', 'former sum assured'],
   },
   physician_statement: {
     applicant_name: ['applicant name', 'name of applicant', 'patient name', 'applicant'],
@@ -419,10 +424,12 @@ const DATE_KEYS = new Set([
   'accident_date', 'postmortem_date', 'inception_date', 'lapse_date', 'reinstatement_date',
   'diagnosis_date', 'application_date', 'registration_date', 'letter_date', 'marriage_date',
   'affidavit_date', 'order_date', 'appointment_date', 'resignation_date', 'cession_date',
+  'sum_assured_increase_date',
 ]);
 const MONEY_KEYS = new Set([
   'opening_balance', 'closing_balance', 'total', 'amount_claimed',
   'sum_assured', 'premium', 'gross_pay', 'deductions', 'net_pay', 'settlement_amount', 'amount',
+  'premium_arrears', 'previous_sum_assured',
 ]);
 
 // Every label phrase any extractor looks for, plus the usual neighbours on
@@ -436,6 +443,9 @@ const EXTRA_KNOWN_LABELS = [
   'reference', 'date',
   'name of bank', 'name of account holder', 'payable to', 'account type', 'signature',
   'postal code', 'contact number', 'cell number', 'telephone number', 'employer',
+  'payee account', 'payee account number', 'payee account no', 'payee bank',
+  'authorised amount', 'authorized amount', 'amount authorised', 'amount authorized',
+  'bank name', 'passport number', 'visa number', 'date of expiry', 'expiry date', 'place of issue',
 ];
 export const KNOWN_LABELS: string[] = [...new Set([
   ...Object.values(LABELS).flatMap((m) => Object.values(m).flat()),
@@ -462,6 +472,72 @@ const isTitleLine = (line: string): boolean => {
   return false;
 };
 
+/** Cells of a reading line: runs separated by tabs, pipes or 2+ spaces (the
+ * column joins the PDF reader emits). A label counts only at the start of a
+ * cell — the first cell of a row, or a later column cell — never as a
+ * substring inside a cell of running prose. */
+const cellsOf = (line: string): string[] => line.split(/\t|\||\s{2,}/).map((c) => c.trim()).filter((c) => c.length > 0);
+const cellStartsWith = (cellNorm: string, label: string): boolean =>
+  cellNorm === label || cellNorm.startsWith(`${label} `) || cellNorm.startsWith(`${label}:`) || cellNorm.startsWith(`${label}-`);
+const startsWithKnownLabel = (text: string): boolean => {
+  const first = cellsOf(text)[0];
+  if (!first) return false;
+  const n = norm(first);
+  return KNOWN_LABELS.some((l) => cellStartsWith(n, l));
+};
+
+/** A heading groups the fields under it; it is never a label or a value:
+ * section-letter lines ("A. Policyholder / claimant / beneficiary"), or a
+ * short line with a spaced slash between words and no value beside it. */
+const isHeadingLine = (line: string): boolean => {
+  const t = line.trim();
+  if (!t) return false;
+  if (/^[A-Z]\.\s+/.test(t)) return true;
+  const words = t.split(/\s+/).length;
+  return words <= 9 && /\s\/\s/.test(t) && !/\d/.test(t);
+};
+
+/** Section heading for splitting multi-part documents (passport + visa +
+ * death certificate pages in one file): a section letter, a title-phrase
+ * line, or a short line followed by label rows. */
+function isSectionHeading(line: string, nextLine: string | undefined): boolean {
+  const t = line.trim();
+  if (!t) return false;
+  if (/^[A-Z]\.\s+/.test(t)) return true;
+  const words = t.split(/\s+/).length;
+  if (words > 8) return false;
+  const n = norm(t);
+  for (const phrase of TITLE_PHRASE_SET) if (n.includes(phrase)) return true;
+  return words <= 3 && nextLine !== undefined && startsWithKnownLabel(nextLine);
+}
+
+const PART_KEYWORDS: Array<{ part: string; re: RegExp }> = [
+  { part: 'passport', re: /\bpassport\b/i },
+  { part: 'visa', re: /\bvisa\b/i },
+  { part: 'death certificate', re: /death certificate|certificate of death|notification of death|bi-1663|bi-1680|dha-1663|dha-1680/i },
+  { part: 'claim form', re: /\bclaim form\b/i },
+  { part: 'bank statement', re: /bank statement|statement of account/i },
+  { part: 'identity document', re: /identity document|smart id|id card/i },
+  { part: 'invoice', re: /\binvoice\b/i },
+  { part: 'medical certificate', re: /medical certificate/i },
+];
+/** A short line naming a document part ("Passport", "Visa") starts that part
+ * of a multi-part file. A label row ("Passport number …") never does. */
+const partOfHeading = (line: string): string | null => {
+  const t = line.trim();
+  if (!t || t.split(/\s+/).length > 6 || /\d/.test(t) || startsWithKnownLabel(t)) return null;
+  for (const part of PART_KEYWORDS) if (part.re.test(t)) return part.part;
+  return null;
+};
+const OWN_PART_OF_TYPE: Partial<Record<RecognisedDocumentType, string>> = {
+  death_certificate: 'death certificate',
+  medical_certificate: 'medical certificate',
+  claim_form: 'claim form',
+  bank_statement: 'bank statement',
+  id_document: 'identity document',
+  invoice: 'invoice',
+};
+
 /**
  * A value ends where the next known label begins — never take text across a
  * label boundary. ("Radebe Names Themba Elias" -> surname "Radebe";
@@ -480,68 +556,104 @@ export function trimAtNextLabel(rest: string, ownLabels?: string[] | string): st
 }
 
 /**
- * The value for a label: text after the label on the same row. Labels may
- * start the line or sit mid-line (a second column on the same row: "Gender
- * M Nationality RSA", "[X] Natural … Suicide claimant"). The leftmost match
- * wins (longest label on ties). The candidate is trimmed where the next
- * known label begins, refused when it is itself a label, and — for date and
- * money fields — only accepted when it actually parses as one; otherwise the
- * search continues at later occurrences instead of settling for the first
- * look-alike. A label with no isolatable value reports `unread`.
+ * The value for a label, bound to its label position. A label counts only
+ * at the start of a row cell (first cell of a row, or the start of a later
+ * column on the same baseline) — never inside running prose, a heading, a
+ * title line, or as the tail of a longer label. The value is the rest of
+ * that cell plus following cells on the row, trimmed where the next known
+ * label begins and never continued across a label boundary. A value may
+ * wrap onto one following line inside its own cell; that wrapped line is
+ * kept only when it does not itself start with a label/heading and the
+ * combined text still validates. A label standing alone takes its value
+ * from the next line only when that line does not start with a known
+ * label — never the next label's first word. Anything else is `unread`.
  */
-function valueAfterLabel(lines: string[], labels: string[], validate?: (v: string) => boolean): { value?: string; unread?: boolean } {
+function valueAfterLabel(lines: string[], labels: string[], validate?: (v: string) => boolean, acceptLine?: (i: number) => boolean): { value?: string; unread?: boolean } {
   let unread = false;
   type Judge = { ok: true; value: string } | { ok: false; reason: 'empty' | 'label' | 'invalid' };
-  const judge = (candidate: string, ownLabel?: string[] | string): Judge => {
-    const trimmed = trimAtNextLabel(candidate, ownLabel);
+  const stripAnnotations = (v: string): string =>
+    v.replace(/\s*\[(?:synthetic|fictional)[^\]]*\]\s*$/i, '')
+      .replace(/\s*\[(?:synthetic|fictional)[^\]]*$/i, '')
+      .replace(/\s*\((?:synthetic|fictional)(?:[^)]*)\)\s*$/i, '').trim();
+  const judge = (candidate: string, ownLabels?: string[] | string): Judge => {
+    const trimmed = stripAnnotations(trimAtNextLabel(candidate, ownLabels));
     if (!trimmed) return { ok: false, reason: 'empty' };
     if (isKnownLabelText(trimmed)) return { ok: false, reason: 'label' };
     if (validate && !validate(trimmed)) return { ok: false, reason: 'invalid' };
     return { ok: true, value: trimmed };
   };
+  const isBanner = (l: string): boolean =>
+    isTitleLine(l) || isHeadingLine(l) || (/synthetic|fictional/i.test(l) && !startsWithKnownLabel(l));
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (isTitleLine(line)) continue;
-    let best: { index: number; end: number; label: string } | undefined;
-    for (const label of labels) {
-      const re = new RegExp(`(^|\\s)${escRe(label)}(?=[\\s:\\-]|$)`, 'i');
-      const m = re.exec(line);
-      if (!m) continue;
-      const index = m.index + (m[1] ? m[1].length : 0);
-      const end = index + label.length;
-      // "Date of death" is not the bare "Date" beside a signature; "of
-      // claimant" is not the payee label "claimant".
-      if (label === 'date' && /^\s+of\b/i.test(line.slice(end))) continue;
-      if (label === 'claimant' && /\bof\s*$/i.test(line.slice(0, index))) continue;
-      // A shorter label that is really the start of a longer known label
-      // ("Employee" in "Employee number …") belongs to that other field.
-      const after = line.slice(end).trim().toLowerCase();
-      if (KNOWN_LABELS.some((l) => l.length > label.length && l.startsWith(`${label} `) && after.startsWith(l.slice(label.length + 1)))) continue;
-      // ...or the tail of one ("beneficiary" in "Previous beneficiary …"
-      // belongs to the previous-beneficiary field, not the beneficiary field).
-      const before = line.slice(0, index).trim().toLowerCase();
-      if (KNOWN_LABELS.some((l) => l.length > label.length && l.endsWith(` ${label}`)
-        && /^(previous|former|old) /.test(l) && (before === l.slice(0, l.length - label.length - 1) || before.endsWith(` ${l.slice(0, l.length - label.length - 1)}`)))) continue;
-      if (!best || index < best.index || (index === best.index && label.length > best.label.length)) best = { index, end, label };
+    if (isBanner(line)) continue;
+    if (acceptLine && !acceptLine(i)) continue;
+    const cells = cellsOf(line);
+    // The occurrence on this row: first cell starting with one of our labels
+    // (longest label within that cell). Cells starting with a LONGER known
+    // label belong to that other field ("Employee number" is not "Employee").
+    let hit: { cell: number; label: string; atEnd: boolean } | undefined;
+    for (let j = 0; j < cells.length && !hit; j++) {
+      const cellNorm = norm(cells[j]);
+      let matched: string | undefined;
+      for (const label of labels) {
+        if (!cellStartsWith(cellNorm, label)) continue;
+        if (KNOWN_LABELS.some((l) => l.length > label.length && l.startsWith(`${label} `) && cellStartsWith(cellNorm, l))) continue;
+        if (!matched || label.length > matched.length) matched = label;
+      }
+      if (matched) { hit = { cell: j, label: matched, atEnd: false }; break; }
+      // A label glued at the END of a cell, its value in the next cell
+      // ("…, Pretoria, Cause of death" | "Natural causes"): a label
+      // position with the value beside it. Mid-cell mentions are not.
+      let endMatched: string | undefined;
+      for (const label of labels) {
+        if (cellNorm === label || cellNorm.endsWith(` ${label}`) || cellNorm.endsWith(`${label}:`)) {
+          // "Previous beneficiary" is that field's label, not "beneficiary".
+          if (KNOWN_LABELS.some((l) => l.length > label.length && l.endsWith(` ${label}`) && /^(previous|former|old) /.test(l) && cellNorm.endsWith(l))) continue;
+          if (!endMatched || label.length > endMatched.length) endMatched = label;
+        }
+      }
+      if (endMatched) hit = { cell: j, label: endMatched, atEnd: true };
     }
-    if (!best) continue;
-    const atLineStart = line.slice(0, best.index).trim() === '';
-    const rest = line.slice(best.end).replace(/^[\s:\-]+/, '').trim();
-    if (rest) {
-      const judged = judge(rest, labels);
-      if (judged.ok) return { value: judged.value };
-      // A mid-line look-alike that merely fails to parse (prose mentioning
-      // the word) is not evidence the field was presented at all.
-      if (atLineStart || judged.reason !== 'invalid') unread = true;
-      continue;
+    if (!hit) continue;
+    const remainder = hit.atEnd ? '' : cells[hit.cell].slice(hit.label.length).replace(/^[\s:\-]+/, '').trim();
+    const sameRow = [remainder, ...cells.slice(hit.cell + 1)].filter((c) => c.length > 0);
+    if (sameRow.length) {
+      const judged = judge(sameRow.join(' '), labels);
+      if (!judged.ok) { unread = true; continue; }
+      let value = judged.value;
+      // A bracketed qualifier is not the value: "Cause of death (medical
+      // practitioner)" with the answer on the next line takes the next
+      // line, never the qualifier.
+      const paren = value.match(/^\(([^)]*)\)\s*[:.\-]?\s*(.*)$/);
+      if (paren && !/\d/.test(paren[1])) {
+        if (paren[2].trim()) {
+          const stripped = judge(paren[2].trim(), labels);
+          if (stripped.ok) value = stripped.value; else { unread = true; continue; }
+        } else {
+          const nextLine = lines[i + 1]?.trim();
+          const alone = nextLine && !isBanner(nextLine) && !startsWithKnownLabel(nextLine) ? judge(nextLine, labels) : undefined;
+          if (alone?.ok) return { value: alone.value };
+          unread = true;
+          continue;
+        }
+      }
+      // One wrapped continuation line inside the same cell, kept only when
+      // it is not itself a label/heading row and the combined value still
+      // validates (so a following field row is never swallowed).
+      const next = lines[i + 1];
+      if (next && next.trim() && (!acceptLine || acceptLine(i + 1)) && next.trim().split(/\s+/).length <= 6 && !isBanner(next) && !startsWithKnownLabel(next)) {
+        const combined = judge(`${value} ${next.trim()}`, labels);
+        if (combined.ok) value = combined.value;
+      }
+      return { value };
     }
-    // Label stands alone: the value may be on the next line, but never a
-    // banner/footer line or another label.
+    // Label stands alone in the last cell: value may be on the next line,
+    // unless that line starts with a known label (it is the next field).
     const next = lines[i + 1]?.trim();
-    if (next && !/synthetic|fictional demonstration/i.test(next)) {
+    if (next && (!acceptLine || acceptLine(i + 1)) && !isBanner(next) && !startsWithKnownLabel(next)) {
       const judged = judge(next, labels);
       if (judged.ok) return { value: judged.value };
-      if (judged.reason === 'label') unread = true;
     }
     unread = true;
   }
@@ -567,6 +679,7 @@ function parseStatementTransactions(lines: string[], openingBalance: number | nu
   // order; some banks reverse it). Without a header, a lone amount column is
   // signed by its own "-" / parentheses.
   let debitFirst: boolean | null = null;
+  let debitCol = -1, creditCol = -1, balanceCol = -1;
   for (const raw of lines) {
     const lower = raw.toLowerCase();
     const d = lower.indexOf('debit');
@@ -574,6 +687,27 @@ function parseStatementTransactions(lines: string[], openingBalance: number | nu
     if (d >= 0 && c >= 0) { debitFirst = d < c; break; }
   }
   const hasDebitCredit = debitFirst !== null;
+  // Header cell positions, when the layout preserves columns (tabs/pipes or
+  // blank cells kept): direction then comes from the COLUMN a value sits in,
+  // never from compacting the money tokens together (a blank credit cell
+  // would otherwise promote the printed balance into the credit column).
+  for (const raw of lines) {
+    const hc = raw.split(/\t|\||\s{2,}/).map((c) => c.trim());
+    const di = hc.findIndex((c) => /^debit/i.test(c));
+    const ci = hc.findIndex((c) => /^credit/i.test(c));
+    if (di >= 0 && ci >= 0) { debitCol = di; creditCol = ci; balanceCol = hc.findIndex((c) => /balance/i.test(c)); break; }
+  }
+  // Single amount column whose direction is printed as a neighbouring word
+  // ("3 200.00 DR", a "Debit" cell beside the amount): the word signs it.
+  const adjacentSign = (amount: number, neighbours: Array<string | undefined>): number => {
+    if (amount <= 0) return amount;
+    for (const n of neighbours) {
+      if (!n) continue;
+      if (/^(dr|debit)$/i.test(n.trim())) return -amount;
+      if (/^(cr|credit)$/i.test(n.trim())) return amount;
+    }
+    return amount;
+  };
   const explicitSign = (text: string): boolean => /^-|^-|\(|\bDR\b/.test(text.trim()) || text.trim().startsWith('(');
   type Row = StatementLine & { ambiguous?: boolean };
   const out: Row[] = [];
@@ -587,32 +721,45 @@ function parseStatementTransactions(lines: string[], openingBalance: number | nu
       if (moneyIdxs.length) {
         const first = moneyIdxs[0];
         const lastMoney = moneyIdxs[moneyIdxs.length - 1];
-        const tailCells = rest.slice(first, lastMoney + 1);
-        const tailMoney = parsed.slice(first, lastMoney + 1);
-        const balanceEntry = tailMoney[tailMoney.length - 1]!;
         let amount: number;
         let ambiguous = false;
-        if (hasDebitCredit && tailCells.length >= 3) {
-          // Debit and credit columns side by side (a blank cell is the empty
-          // side). Direction comes from the columns, never from guessing.
-          const debit = (debitFirst ? tailMoney[0] : tailMoney[1]) ?? 0;
-          const credit = (debitFirst ? tailMoney[1] : tailMoney[0]) ?? 0;
+        let balance: number | null = null;
+        let spanStart = first;
+        const moneyVals = moneyIdxs.map((i) => parsed[i]!);
+        if (debitCol >= 0 && cells.length > Math.max(debitCol, creditCol, balanceCol)) {
+          // Columns preserved (tabs/pipes/blanks): read the debit and credit
+          // cells by their header positions; a blank cell is the empty side.
+          const debit = parseRandValue(cells[debitCol]) ?? 0;
+          const credit = parseRandValue(cells[creditCol]) ?? 0;
           amount = credit - debit;
-        } else if (tailMoney.length >= 2) {
-          amount = tailMoney[tailMoney.length - 2] ?? 0;
-          ambiguous = hasDebitCredit && !explicitSign(rest[first + tailMoney.length - 2]);
+          balance = balanceCol >= 0 ? parseRandValue(cells[balanceCol]) : parsed[lastMoney];
+          spanStart = Math.min(debitCol, creditCol) - dateIdx - 1;
+        } else if (hasDebitCredit && moneyVals.length >= 3) {
+          // Reading order collapsed the blanks: money tokens are
+          // [one side, other side-or-blank, balance] in header order.
+          const debit = debitFirst ? moneyVals[moneyVals.length - 3] : moneyVals[moneyVals.length - 2];
+          const credit = debitFirst ? moneyVals[moneyVals.length - 2] : moneyVals[moneyVals.length - 3];
+          amount = credit - debit;
+          balance = moneyVals[moneyVals.length - 1];
+        } else if (moneyVals.length >= 2) {
+          const amountIdx = moneyIdxs[moneyIdxs.length - 2];
+          amount = adjacentSign(parsed[amountIdx] ?? 0, [rest[amountIdx - 1], rest[amountIdx + 1]]);
+          balance = parsed[lastMoney];
+          ambiguous = hasDebitCredit && amount === (parsed[amountIdx] ?? 0) && !explicitSign(rest[amountIdx]);
         } else {
-          amount = tailMoney[0]!;
-          ambiguous = hasDebitCredit;
+          amount = adjacentSign(moneyVals[0], [rest[first - 1], rest[first + 1]]);
+          balance = null;
+          ambiguous = hasDebitCredit && amount === moneyVals[0];
         }
         const usedTexts = new Set<string>();
-        for (const t of tailCells) if (t && parseRandValue(t) !== null) usedTexts.add(t);
+        for (const t of rest.slice(Math.max(0, spanStart))) if (t && parseRandValue(t) !== null) usedTexts.add(t);
+        if (balance !== null) for (const t of rest) if (t && parseRandValue(t) === balance) usedTexts.add(t);
         const description = rest.filter((c) => c !== '' && !usedTexts.has(c)).join(' ').trim() || 'Transaction';
         out.push({
           date: parseDocumentDate(cells[dateIdx])!,
           description,
           amount,
-          balance: tailMoney.length >= 2 ? balanceEntry : null,
+          balance,
           ...(ambiguous ? { ambiguous } : {}),
         });
         continue;
@@ -643,14 +790,14 @@ function parseStatementTransactions(lines: string[], openingBalance: number | nu
       balance = money[money.length - 1].value;
       amountEnd = money[money.length - 1].index;
     } else if (money.length >= 2) {
-      amount = money[money.length - 2].value;
+      amount = adjacentSign(money[money.length - 2].value, [tokens[money[money.length - 2].index - 1], tokens[money[money.length - 2].index + 1]]);
       balance = money[money.length - 1].value;
       amountEnd = money[money.length - 2].index;
-      ambiguous = hasDebitCredit && !explicitSign(tokens[money[money.length - 2].index]);
+      ambiguous = hasDebitCredit && amount === money[money.length - 2].value && !explicitSign(tokens[money[money.length - 2].index]);
     } else {
-      amount = money[0].value;
+      amount = adjacentSign(money[0].value, [tokens[money[0].index - 1], tokens[money[0].index + 1]]);
       amountEnd = money[0].index;
-      ambiguous = hasDebitCredit;
+      ambiguous = hasDebitCredit && amount === money[0].value;
     }
     const description = tokens.slice(consumed, amountEnd).join(' ').trim() || 'Transaction';
     out.push({ date, description, amount, balance, ...(ambiguous ? { ambiguous } : {}) });
@@ -675,18 +822,47 @@ export function extractDocument(text: string): ExtractedDocument {
   const lines = text.split(/\r?\n/);
   const values: Record<string, string> = {};
   const unreadLabels: string[] = [];
+  // Multi-part files (passport + visa + death certificate in one PDF): a
+  // field binds only to its own part. Lines before the first part heading
+  // are preamble and stay available; in a multi-part file a value beside a
+  // label in another part is never substituted (fault: a passport issue
+  // date landing in the death certificate's date-of-issue field).
+  const sectionPartOfLine: Array<string | null> = [];
+  {
+    let current: string | null = null;
+    for (let i = 0; i < lines.length; i++) {
+      const part = partOfHeading(lines[i]);
+      if (part !== null) current = part;
+      sectionPartOfLine.push(current);
+    }
+  }
+  const partsPresent = new Set(sectionPartOfLine.filter((x): x is string => x !== null));
+  const ownPart = OWN_PART_OF_TYPE[type];
+  const acceptLine = (idx: number): boolean => {
+    const part = sectionPartOfLine[idx];
+    if (!part) return true;
+    if (ownPart && part === ownPart) return true;
+    if (partsPresent.size >= 2) return false;
+    if (!ownPart && (part === 'passport' || part === 'visa')) return false;
+    return true;
+  };
   if (type !== 'unknown') {
     for (const [key, labels] of Object.entries(LABELS[type])) {
+      const isNameKey = /(^|_)(name|names|surname)$/.test(key) || key === 'declarant' || key === 'payer' || key === 'policyholder';
       const validate = DATE_KEYS.has(key)
         ? (v: string) => parseDocumentDate(v) !== null
         : MONEY_KEYS.has(key)
           ? (v: string) => parseRandValue(v) !== null
-          : key === 'invoice_number'
+          : isNameKey
+            // A person's name never carries an account number: reject the
+            // occurrence so the scan continues to the real name line.
+            ? (v: string) => !/\d[\d\s\-]{5,}\d/.test(v)
+            : key === 'invoice_number'
             // "Funeral Invoice & Registration" mentions the word; the number
             // line ("Invoice FN-2026-4471 …") carries a code-like value.
             ? (v: string) => /^[A-Za-z0-9]/.test(v) && /\d/.test(v)
             : undefined;
-      const { value: rawValue, unread } = valueAfterLabel(lines, labels, validate);
+      const { value: rawValue, unread } = valueAfterLabel(lines, labels, validate, acceptLine);
       if (rawValue === undefined) { if (unread) unreadLabels.push(key); continue; }
       let value = rawValue;
       if (key === 'id_number' || key === 'claimant_id_number') {
@@ -755,6 +931,34 @@ export function extractionFindings(doc: ExtractedDocument, label: string): Docum
         details: { document_label: label, gross, deductions, net },
         innocent_explanations: ['A deduction line was missed by the text reading, or the payslip shows a different pay period.'],
         next_human_step: REVIEW,
+      });
+    }
+  }
+  if (doc.type === 'physician_statement') {
+    const diagnosisDate = doc.values.diagnosis_date;
+    const applicationDate = doc.values.application_date;
+    const isoDate = (d?: string) => Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d));
+    if (isoDate(diagnosisDate) && isoDate(applicationDate) && diagnosisDate! < applicationDate!) {
+      const deniedHistory = /^\s*(none|no|nil|not applicable|no previous)/i.test(doc.values.medical_history ?? '');
+      out.push({
+        finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+        summary: `On ${label} the diagnosis is dated ${diagnosisDate}, before the application date ${applicationDate}${deniedHistory ? ', although the medical history answer reads as none' : ''}, an inconsistency to review.`,
+        details: { document_label: label, diagnosis_date: diagnosisDate, application_date: applicationDate, diagnosis: doc.values.diagnosis },
+        innocent_explanations: ['The diagnosis date may record when symptoms were first noted rather than when the condition was diagnosed, or the application date may capture when the form was processed.'],
+        next_human_step: 'A person compares the application answers with the diagnosis history and decides; this never auto-rejects a claim.',
+      });
+    }
+  }
+  if (doc.type === 'employer_details') {
+    const contact = doc.values.contact_domain ?? '';
+    const domain = contact.match(/@([A-Za-z0-9.\-]+)/)?.[1] ?? contact.match(/\b([A-Za-z0-9\-]+\.[A-Za-z]{2,})\b/)?.[1].toLowerCase();
+    if (domain && /(^|\.)(gmail|yahoo|hotmail|outlook|live|msn|icloud|protonmail|googlemail)\./i.test(domain)) {
+      out.push({
+        finding_id: fid(), kind: 'contact_domain_review', severity: 'review', evidence_class: 'verified_fact',
+        summary: `The employer contact on ${label} uses a free-mail domain (${domain}), so the employer's identity cannot be taken from the address, an inconsistency to review.`,
+        details: { document_label: label, contact_domain: domain },
+        innocent_explanations: ['A small employer may genuinely run its mail through a free provider.'],
+        next_human_step: 'A person confirms the employer through an independently sourced telephone number or registration record.',
       });
     }
   }
@@ -965,6 +1169,129 @@ export function assessExtractedDocuments(docs: Array<{ label: string; doc: Extra
         next_human_step: 'A person requests a current statement directly from the bank with the customer’s consent.',
       });
     }
+  }
+  // Fault-6 checks: the four document types whose fields now carry a check,
+  // plus the declaration's authorised amount read as its own comparable field.
+  const isoOk = (d?: string) => Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const addMonths = (iso: string, months: number): string => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() + months);
+    return d.toISOString().slice(0, 10);
+  };
+  for (const { label, doc } of docs.filter((d) => d.doc.type === 'policy_schedule')) {
+    const v = doc.values;
+    if (isoOk(v.inception_date) && isoOk(dod)) {
+      const wait = v.waiting_period?.match(/\b(\d+)\s*(months?|years?|days?)\b/i);
+      if (wait) {
+        const n = Number(wait[1]);
+        const unit = wait[2].toLowerCase();
+        const waitingEnd = unit.startsWith('day')
+          ? new Date(Date.parse(`${v.inception_date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+          : addMonths(v.inception_date!, unit.startsWith('year') ? n * 12 : n);
+        if (dod! < waitingEnd) {
+          findings.push({
+            finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+            summary: `${label} shows cover starting ${v.inception_date} with a waiting period (${v.waiting_period}) running to ${waitingEnd}, but the death occurred on ${dod}, inside the waiting period, an inconsistency to review.`,
+            details: { inception_date: v.inception_date, waiting_period: v.waiting_period, waiting_end: waitingEnd, date_of_death: dod },
+            innocent_explanations: ['Waiting periods sometimes waive on accidental death, or run from an earlier inception date than the schedule prints.'],
+            next_human_step: 'A person reads the waiting-period clause in the policy wording before deciding.',
+          });
+        }
+      }
+    }
+    if (isoOk(dod)) {
+      const lapsedAtDeath = isoOk(v.lapse_date) && isoOk(v.reinstatement_date) && v.lapse_date! <= dod! && dod! < v.reinstatement_date!
+        || /lapsed|cancelled|terminated|expired/i.test(v.policy_status ?? '') && !(isoOk(v.reinstatement_date) && v.reinstatement_date! <= dod!);
+      if (lapsedAtDeath) {
+        const lapseDetail = [
+          v.lapse_date ? `lapsed ${v.lapse_date}` : '',
+          v.reinstatement_date ? `reinstated ${v.reinstatement_date}` : '',
+          v.policy_status ? `status: ${v.policy_status}` : '',
+        ].filter(Boolean).join(', ');
+        findings.push({
+          finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+          summary: `${label} shows the policy was not in force at the death on ${dod} (${lapseDetail}), an inconsistency to review.`,
+          details: { lapse_date: v.lapse_date, reinstatement_date: v.reinstatement_date, policy_status: v.policy_status, date_of_death: dod },
+          innocent_explanations: ['Premiums paid to a broker may not yet reflect on the schedule, and reinstatement may predate the printed date.'],
+          next_human_step: 'A person confirms the premium and reinstatement record with the insurer’s own ledger.',
+        });
+      }
+      if (isoOk(v.sum_assured_increase_date) && v.sum_assured_increase_date! < dod!) {
+        const days = daysBetween(v.sum_assured_increase_date!, dod!);
+        if (days <= 365) {
+          findings.push({
+            finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+            summary: `${label} shows the sum assured was increased on ${v.sum_assured_increase_date}, ${days} days before the death on ${dod}, an inconsistency to review.`,
+            details: { sum_assured_increase_date: v.sum_assured_increase_date, previous_sum_assured: v.previous_sum_assured, sum_assured: v.sum_assured, date_of_death: dod },
+            innocent_explanations: ['Cover increases often follow life events such as a birth or a bond, unrelated to health.'],
+            next_human_step: 'A person reviews the increase instruction and the underwriting behind it.',
+          });
+        }
+      }
+    }
+    const arrears = parseRandValue(v.premium_arrears);
+    if (arrears !== null && arrears > 0) {
+      findings.push({
+        finding_id: fid(), kind: 'balance_math_mismatch', severity: 'review', evidence_class: 'verified_fact',
+        summary: `${label} shows premiums in arrears of R${arrears.toFixed(2)}, an inconsistency to review.`,
+        details: { premium_arrears: arrears },
+        innocent_explanations: ['A debit order may have failed once and been honored later, or the arrears may already be cured.'],
+        next_human_step: 'A person checks the premium ledger and any grace-period clause.',
+      });
+    }
+  }
+  const nominations = docs.filter((d) => d.doc.type === 'beneficiary_nomination');
+  for (const { label, doc } of nominations) {
+    const v = doc.values;
+    if (isoOk(v.date_of_change) && isoOk(dod)) {
+      const days = daysBetween(v.date_of_change!, dod!);
+      if (days >= 0 && days <= 180) {
+        findings.push({
+          finding_id: fid(), kind: 'date_conflict', severity: 'review', evidence_class: 'verified_fact',
+          summary: `${label} changed the beneficiary on ${v.date_of_change}, ${days} days before the death on ${dod}, an inconsistency to review.`,
+          details: { date_of_change: v.date_of_change, date_of_death: dod, beneficiary_name: v.beneficiary_name },
+          innocent_explanations: ['Families legitimately update nominations after a marriage, birth or relocation.'],
+          next_human_step: 'A person confirms the change instruction directly with the policyholder’s recorded channel.',
+        });
+      }
+    }
+    if (/agent|broker|intermediary/i.test(v.channel ?? '')) {
+      findings.push({
+        finding_id: fid(), kind: 'nomination_review', severity: 'review', evidence_class: 'verified_fact',
+        summary: `${label} records the nomination channel as “${v.channel}”, so the change reached the insurer through an intermediary, an inconsistency to review.`,
+        details: { nomination_channel: v.channel, beneficiary_name: v.beneficiary_name },
+        innocent_explanations: ['Agent-assisted changes are routine where the policyholder asked for help completing the form.'],
+        next_human_step: 'A person verifies the instruction with the policyholder through an independently sourced contact.',
+      });
+    }
+  }
+  const stacked = new Map<string, Array<{ label: string; policy?: string }>>();
+  for (const { label, doc } of nominations) {
+    const name = doc.values.beneficiary_name?.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1).join(' ');
+    if (name) stacked.set(name, [...(stacked.get(name) ?? []), { label, policy: doc.values.policy_number }]);
+  }
+  for (const [name, entries] of stacked) {
+    const policies = new Set(entries.map((e) => e.policy).filter(Boolean));
+    if (entries.length >= 2 && policies.size >= 2) {
+      findings.push({
+        finding_id: fid(), kind: 'nomination_review', severity: 'review', evidence_class: 'verified_fact',
+        summary: `The same beneficiary (${name}) is nominated on ${entries.length} policies in this pack (${[...policies].join(', ')}), which may mean the same benefit is stacked, an inconsistency to review.`,
+        details: { beneficiary_name: name, policies: [...policies] },
+        innocent_explanations: ['One person can legitimately be the beneficiary on several policies held by the same policyholder.'],
+        next_human_step: 'A person checks the policy register for duplicate or overlapping cover on the same life.',
+      });
+    }
+  }
+  const declaration = docs.find((d) => d.doc.type === 'third_party_payment_declaration')?.doc;
+  const declared = parseRandValue(declaration?.values.amount);
+  if (declared !== null && invoiced !== null && Math.abs(declared - invoiced) > 0.005) {
+    findings.push({
+      finding_id: fid(), kind: 'balance_math_mismatch', severity: 'review', evidence_class: 'verified_fact',
+      summary: `The third-party declaration amount (R${declared.toFixed(2)}) differs from the funeral invoice total (R${invoiced.toFixed(2)}), an inconsistency to review.`,
+      details: { declared_amount: declared, invoice_total: invoiced },
+      innocent_explanations: ['The third party may have paid part of the invoice, with the balance settled another way.'],
+      next_human_step: REVIEW,
+    });
   }
   return { pack: checkPack(facts), findings };
 }
